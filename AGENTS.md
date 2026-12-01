@@ -89,7 +89,7 @@ Every campaign ends with a report containing baseline, candidate/attempt ledger,
 
 ## 12. Current milestone
 
-**M0 — Preparation: COMPLETE (pending final gate/verification).** Local environment, model metadata, InferenceX baseline audit, skills/resources audit, knowledge base, campaign governance, isolation design, static validation, and handoff are prepared. M1 (Baseline Reproduction) has **not** started. GPU 0–3 availability is the critical M1 blocker.
+**M0 — Preparation: COMPLETE (static validation passed; tagged `m0-preparation-v0.1.0`).** Local environment, model metadata, InferenceX baseline audit, skills/resources audit, knowledge base, campaign governance, isolation design, static validation, and handoff are prepared. M1 (Baseline Reproduction) has **not** started. GPU 0–3 availability is the critical M1 blocker.
 
 ## 13. Prohibitions (current phase)
 

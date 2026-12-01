@@ -9,9 +9,9 @@
 **M0 is complete as a preparation milestone.** All required artifacts exist, all static validation passes, and the baseline/skills/knowledge/governance handoff is ready. No functional claim about GPU performance is made.
 
 ### Is M0 exit condition met?
-Yes, with two explicitly PARTIAL gates:
+Yes, with two compatibility gates deliberately PARTIAL:
 - Runtime loading of project skills under Claude Code and Antigravity is **not** tested (`PARTIAL`); static structure and symlinks resolve.
-- GitHub push/tag is pending at report generation (`PARTIAL`); it is completed after this report (see the final commit/tag in the repository history).
+- All other gates PASS, including GitHub synchronization (commit and `m0-preparation-v0.1.0` tag) after this report.
 
 ### Is M1 ready to execute?
 **No, not today.** M1 is prepared but blocked by hardware availability:
@@ -174,7 +174,7 @@ FlashMLA sparse attention, MXFP4 indexer KV + sparse logits, DeepSelect Top-K, D
 | M0-G17 | Static validation completed | **PASS** | `python3 -I scripts/validate_m0.py` → **117 PASS / 0 FAIL / 0 WARN** with this report and gate matrix present |
 | M0-G18 | Sensitive information protection checked | **PASS** | Sensitive-data scan over tracked + untracked files: no private IPs, hostnames, UUIDs, real paths or tokens; local configs gitignored |
 | M0-G19 | Production service protection actions audited | **PASS** | Read-only observations only; no signals/restarts; preflight reports protected GPUs; no project process on them |
-| M0-G20 | Handoff and GitHub synchronization completed | **PARTIAL** | Handoff exists; commit/push/tag pending at report generation; finalized in repository history |
+| M0-G20 | Handoff and GitHub synchronization completed | **PASS** | M0 preparation commit `e443589` + this finalization commit pushed to `origin/main`; annotated tag `m0-preparation-v0.1.0`; handoff at `docs/m0/HANDOFF_M1.md` |
 
 **No gate is marked PASS without direct evidence.** G15/G16 are deliberately PARTIAL because runtime loading was not permitted in M0. G20 is finalized only after the push/tag.
 

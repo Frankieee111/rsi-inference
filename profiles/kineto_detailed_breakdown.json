@@ -1,0 +1,789 @@
+{
+  "captures": {
+    "capture_1": {
+      "dp0": {
+        "trace_file": "runs/m1/profiles/torch_prof/dp0_pp0_tp0_dcp0_ep0_rank0.1796151410996260684.pt.trace.json.gz",
+        "window_ms": 4117.385,
+        "gpu_busy_ms": 4058.884,
+        "gpu_busy_pct": 98.58,
+        "gpu_idle_ms": 58.501,
+        "sum_kernel_ms": 4562.041,
+        "total_kernel_count": 311345,
+        "categories": {
+          "moe_mega_gemm": {
+            "ms": 2135.514,
+            "pct": 46.81,
+            "count": 11782
+          },
+          "dense_linear_gemm_and_gate": {
+            "ms": 960.813,
+            "pct": 21.06,
+            "count": 89052
+          },
+          "mhc_hyper_connection": {
+            "ms": 702.57,
+            "pct": 15.4,
+            "count": 87516
+          },
+          "sparse_mla_attention": {
+            "ms": 383.07,
+            "pct": 8.4,
+            "count": 13287
+          },
+          "norm_rope_quant": {
+            "ms": 117.895,
+            "pct": 2.58,
+            "count": 33398
+          },
+          "sparse_indexer_and_topk": {
+            "ms": 105.214,
+            "pct": 2.31,
+            "count": 27030
+          },
+          "other": {
+            "ms": 80.679,
+            "pct": 1.77,
+            "count": 23166
+          },
+          "pytorch_elementwise_mem_ops": {
+            "ms": 39.14,
+            "pct": 0.86,
+            "count": 19938
+          },
+          "speculative_and_sampling": {
+            "ms": 22.232,
+            "pct": 0.49,
+            "count": 5080
+          },
+          "engram_memory": {
+            "ms": 14.914,
+            "pct": 0.33,
+            "count": 1096
+          }
+        },
+        "top_contexts": {
+          "execute_context_0(0)_generation_1(6)": {
+            "ms": 8161.449,
+            "count": 1053
+          },
+          "execute_context_2(6144)_generation_0(0)": {
+            "ms": 307.466,
+            "count": 35
+          },
+          "execute_context_2(6144)_generation_1(6)": {
+            "ms": 159.781,
+            "count": 14
+          },
+          "execute_context_3(6484)_generation_0(0)": {
+            "ms": 71.31,
+            "count": 7
+          },
+          "execute_context_2(4624)_generation_0(0)": {
+            "ms": 57.07,
+            "count": 7
+          },
+          "execute_context_2(4447)_generation_0(0)": {
+            "ms": 53.617,
+            "count": 7
+          },
+          "execute_context_2(3678)_generation_1(6)": {
+            "ms": 53.442,
+            "count": 7
+          },
+          "execute_context_0(0)_generation_2(12)": {
+            "ms": 34.024,
+            "count": 4
+          }
+        }
+      },
+      "dp1": {
+        "trace_file": "runs/m1/profiles/torch_prof/dp1_pp0_tp0_dcp0_ep1_rank0.1796151410941777007.pt.trace.json.gz",
+        "window_ms": 4116.577,
+        "gpu_busy_ms": 4056.118,
+        "gpu_busy_pct": 98.53,
+        "gpu_idle_ms": 60.458,
+        "sum_kernel_ms": 4563.269,
+        "total_kernel_count": 310175,
+        "categories": {
+          "moe_mega_gemm": {
+            "ms": 2282.612,
+            "pct": 50.02,
+            "count": 11782
+          },
+          "dense_linear_gemm_and_gate": {
+            "ms": 923.564,
+            "pct": 20.24,
+            "count": 88732
+          },
+          "mhc_hyper_connection": {
+            "ms": 701.314,
+            "pct": 15.37,
+            "count": 87516
+          },
+          "sparse_mla_attention": {
+            "ms": 294.616,
+            "pct": 6.46,
+            "count": 13287
+          },
+          "norm_rope_quant": {
+            "ms": 114.222,
+            "pct": 2.5,
+            "count": 33283
+          },
+          "sparse_indexer_and_topk": {
+            "ms": 98.871,
+            "pct": 2.17,
+            "count": 27198
+          },
+          "other": {
+            "ms": 75.571,
+            "pct": 1.66,
+            "count": 22628
+          },
+          "pytorch_elementwise_mem_ops": {
+            "ms": 36.675,
+            "pct": 0.8,
+            "count": 19552
+          },
+          "speculative_and_sampling": {
+            "ms": 22.088,
+            "pct": 0.48,
+            "count": 5101
+          },
+          "engram_memory": {
+            "ms": 13.737,
+            "pct": 0.3,
+            "count": 1096
+          }
+        },
+        "top_contexts": {
+          "execute_context_0(0)_generation_1(6)": {
+            "ms": 8627.301,
+            "count": 1106
+          },
+          "execute_context_1(3072)_generation_1(6)": {
+            "ms": 131.906,
+            "count": 14
+          },
+          "execute_context_2(6144)_generation_1(6)": {
+            "ms": 81.223,
+            "count": 7
+          },
+          "execute_context_2(4833)_generation_0(0)": {
+            "ms": 51.965,
+            "count": 7
+          }
+        }
+      },
+      "dp2": {
+        "trace_file": "runs/m1/profiles/torch_prof/dp2_pp0_tp0_dcp0_ep2_rank0.1796151410928441496.pt.trace.json.gz",
+        "window_ms": 4117.191,
+        "gpu_busy_ms": 3296.671,
+        "gpu_busy_pct": 80.07,
+        "gpu_idle_ms": 820.52,
+        "sum_kernel_ms": 3796.014,
+        "total_kernel_count": 309557,
+        "categories": {
+          "moe_mega_gemm": {
+            "ms": 1554.224,
+            "pct": 40.94,
+            "count": 11782
+          },
+          "dense_linear_gemm_and_gate": {
+            "ms": 915.644,
+            "pct": 24.12,
+            "count": 88638
+          },
+          "mhc_hyper_connection": {
+            "ms": 690.618,
+            "pct": 18.19,
+            "count": 87516
+          },
+          "sparse_mla_attention": {
+            "ms": 279.129,
+            "pct": 7.35,
+            "count": 13242
+          },
+          "norm_rope_quant": {
+            "ms": 113.123,
+            "pct": 2.98,
+            "count": 33148
+          },
+          "sparse_indexer_and_topk": {
+            "ms": 97.772,
+            "pct": 2.58,
+            "count": 27198
+          },
+          "other": {
+            "ms": 74.083,
+            "pct": 1.95,
+            "count": 22504
+          },
+          "pytorch_elementwise_mem_ops": {
+            "ms": 35.817,
+            "pct": 0.94,
+            "count": 19341
+          },
+          "speculative_and_sampling": {
+            "ms": 21.826,
+            "pct": 0.57,
+            "count": 5092
+          },
+          "engram_memory": {
+            "ms": 13.778,
+            "pct": 0.36,
+            "count": 1096
+          }
+        },
+        "top_contexts": {
+          "execute_context_0(0)_generation_1(6)": {
+            "ms": 5318.595,
+            "count": 701
+          },
+          "execute_context_0(0)_generation_2(12)": {
+            "ms": 3455.46,
+            "count": 423
+          },
+          "execute_context_1(1899)_generation_1(6)": {
+            "ms": 81.16,
+            "count": 7
+          },
+          "execute_context_1(1494)_generation_1(6)": {
+            "ms": 78.477,
+            "count": 7
+          }
+        }
+      },
+      "dp3": {
+        "trace_file": "runs/m1/profiles/torch_prof/dp3_pp0_tp0_dcp0_ep3_rank0.1796151410972972260.pt.trace.json.gz",
+        "window_ms": 4116.848,
+        "gpu_busy_ms": 4057.848,
+        "gpu_busy_pct": 98.57,
+        "gpu_idle_ms": 59.0,
+        "sum_kernel_ms": 4557.654,
+        "total_kernel_count": 310256,
+        "categories": {
+          "moe_mega_gemm": {
+            "ms": 2254.584,
+            "pct": 49.47,
+            "count": 11782
+          },
+          "dense_linear_gemm_and_gate": {
+            "ms": 932.704,
+            "pct": 20.46,
+            "count": 88774
+          },
+          "mhc_hyper_connection": {
+            "ms": 691.934,
+            "pct": 15.18,
+            "count": 87516
+          },
+          "sparse_mla_attention": {
+            "ms": 305.327,
+            "pct": 6.7,
+            "count": 13287
+          },
+          "norm_rope_quant": {
+            "ms": 115.616,
+            "pct": 2.54,
+            "count": 33263
+          },
+          "sparse_indexer_and_topk": {
+            "ms": 101.638,
+            "pct": 2.23,
+            "count": 27165
+          },
+          "other": {
+            "ms": 80.711,
+            "pct": 1.77,
+            "count": 22709
+          },
+          "pytorch_elementwise_mem_ops": {
+            "ms": 38.541,
+            "pct": 0.85,
+            "count": 19561
+          },
+          "speculative_and_sampling": {
+            "ms": 23.089,
+            "pct": 0.51,
+            "count": 5103
+          },
+          "engram_memory": {
+            "ms": 13.51,
+            "pct": 0.3,
+            "count": 1096
+          }
+        },
+        "top_contexts": {
+          "execute_context_0(0)_generation_1(6)": {
+            "ms": 7510.756,
+            "count": 973
+          },
+          "execute_context_0(0)_generation_2(12)": {
+            "ms": 1069.593,
+            "count": 130
+          },
+          "execute_context_1(3072)_generation_1(6)": {
+            "ms": 131.89,
+            "count": 14
+          },
+          "execute_context_2(6144)_generation_0(0)": {
+            "ms": 124.351,
+            "count": 14
+          },
+          "execute_context_2(3730)_generation_1(6)": {
+            "ms": 81.2,
+            "count": 7
+          }
+        }
+      }
+    },
+    "capture_2": {
+      "dp0": {
+        "trace_file": "runs/m1/profiles/torch_prof/dp0_pp0_tp0_dcp0_ep0_rank0.1796151475160834107.pt.trace.json.gz",
+        "window_ms": 4021.109,
+        "gpu_busy_ms": 3969.364,
+        "gpu_busy_pct": 98.71,
+        "gpu_idle_ms": 51.745,
+        "sum_kernel_ms": 4446.341,
+        "total_kernel_count": 308394,
+        "categories": {
+          "moe_mega_gemm": {
+            "ms": 2144.631,
+            "pct": 48.23,
+            "count": 12513
+          },
+          "dense_linear_gemm_and_gate": {
+            "ms": 948.501,
+            "pct": 21.33,
+            "count": 94264
+          },
+          "mhc_hyper_connection": {
+            "ms": 671.35,
+            "pct": 15.1,
+            "count": 75343
+          },
+          "sparse_mla_attention": {
+            "ms": 322.174,
+            "pct": 7.25,
+            "count": 14103
+          },
+          "norm_rope_quant": {
+            "ms": 113.594,
+            "pct": 2.55,
+            "count": 35174
+          },
+          "sparse_indexer_and_topk": {
+            "ms": 92.645,
+            "pct": 2.08,
+            "count": 25828
+          },
+          "other": {
+            "ms": 81.957,
+            "pct": 1.84,
+            "count": 24139
+          },
+          "pytorch_elementwise_mem_ops": {
+            "ms": 38.262,
+            "pct": 0.86,
+            "count": 20493
+          },
+          "speculative_and_sampling": {
+            "ms": 22.361,
+            "pct": 0.5,
+            "count": 5373
+          },
+          "engram_memory": {
+            "ms": 10.866,
+            "pct": 0.24,
+            "count": 1164
+          }
+        },
+        "top_contexts": {
+          "execute_context_0(0)_generation_2(12)": {
+            "ms": 8141.193,
+            "count": 934
+          },
+          "execute_context_0(0)_generation_1(6)": {
+            "ms": 1232.129,
+            "count": 156
+          },
+          "execute_context_1(3072)_generation_1(6)": {
+            "ms": 87.814,
+            "count": 7
+          },
+          "execute_context_2(6144)_generation_2(12)": {
+            "ms": 76.5,
+            "count": 7
+          },
+          "execute_context_2(4545)_generation_0(0)": {
+            "ms": 59.647,
+            "count": 7
+          },
+          "execute_context_2(6144)_generation_0(0)": {
+            "ms": 58.864,
+            "count": 7
+          },
+          "execute_context_1(894)_generation_1(6)": {
+            "ms": 51.711,
+            "count": 7
+          }
+        }
+      },
+      "dp1": {
+        "trace_file": "runs/m1/profiles/torch_prof/dp1_pp0_tp0_dcp0_ep1_rank0.1796151475164101285.pt.trace.json.gz",
+        "window_ms": 4021.142,
+        "gpu_busy_ms": 3967.756,
+        "gpu_busy_pct": 98.67,
+        "gpu_idle_ms": 53.386,
+        "sum_kernel_ms": 4451.145,
+        "total_kernel_count": 308245,
+        "categories": {
+          "moe_mega_gemm": {
+            "ms": 2152.156,
+            "pct": 48.35,
+            "count": 12513
+          },
+          "dense_linear_gemm_and_gate": {
+            "ms": 942.249,
+            "pct": 21.17,
+            "count": 94248
+          },
+          "mhc_hyper_connection": {
+            "ms": 681.549,
+            "pct": 15.31,
+            "count": 75343
+          },
+          "sparse_mla_attention": {
+            "ms": 317.924,
+            "pct": 7.14,
+            "count": 14058
+          },
+          "norm_rope_quant": {
+            "ms": 113.782,
+            "pct": 2.56,
+            "count": 35212
+          },
+          "sparse_indexer_and_topk": {
+            "ms": 90.909,
+            "pct": 2.04,
+            "count": 25768
+          },
+          "other": {
+            "ms": 80.557,
+            "pct": 1.81,
+            "count": 24095
+          },
+          "pytorch_elementwise_mem_ops": {
+            "ms": 38.243,
+            "pct": 0.86,
+            "count": 20491
+          },
+          "speculative_and_sampling": {
+            "ms": 23.336,
+            "pct": 0.52,
+            "count": 5353
+          },
+          "engram_memory": {
+            "ms": 10.44,
+            "pct": 0.23,
+            "count": 1164
+          }
+        },
+        "top_contexts": {
+          "execute_context_0(0)_generation_2(12)": {
+            "ms": 4658.251,
+            "count": 484
+          },
+          "execute_context_0(0)_generation_1(6)": {
+            "ms": 4564.016,
+            "count": 582
+          },
+          "execute_context_0(0)_generation_3(18)": {
+            "ms": 194.728,
+            "count": 24
+          },
+          "execute_context_2(4383)_generation_1(6)": {
+            "ms": 87.855,
+            "count": 7
+          },
+          "execute_context_2(6144)_generation_0(0)": {
+            "ms": 57.802,
+            "count": 7
+          },
+          "execute_context_2(4284)_generation_0(0)": {
+            "ms": 53.986,
+            "count": 7
+          },
+          "execute_context_1(3072)_generation_1(6)": {
+            "ms": 51.756,
+            "count": 7
+          },
+          "execute_context_2(2647)_generation_0(0)": {
+            "ms": 40.251,
+            "count": 7
+          }
+        }
+      },
+      "dp2": {
+        "trace_file": "runs/m1/profiles/torch_prof/dp2_pp0_tp0_dcp0_ep2_rank0.1796151475166480250.pt.trace.json.gz",
+        "window_ms": 4021.141,
+        "gpu_busy_ms": 3613.954,
+        "gpu_busy_pct": 89.87,
+        "gpu_idle_ms": 407.187,
+        "sum_kernel_ms": 4095.965,
+        "total_kernel_count": 308249,
+        "categories": {
+          "moe_mega_gemm": {
+            "ms": 1699.166,
+            "pct": 41.48,
+            "count": 12513
+          },
+          "dense_linear_gemm_and_gate": {
+            "ms": 1001.549,
+            "pct": 24.45,
+            "count": 94215
+          },
+          "mhc_hyper_connection": {
+            "ms": 698.66,
+            "pct": 17.06,
+            "count": 75343
+          },
+          "sparse_mla_attention": {
+            "ms": 331.298,
+            "pct": 8.09,
+            "count": 14103
+          },
+          "norm_rope_quant": {
+            "ms": 115.005,
+            "pct": 2.81,
+            "count": 35164
+          },
+          "sparse_indexer_and_topk": {
+            "ms": 92.064,
+            "pct": 2.25,
+            "count": 25832
+          },
+          "other": {
+            "ms": 83.068,
+            "pct": 2.03,
+            "count": 24082
+          },
+          "pytorch_elementwise_mem_ops": {
+            "ms": 38.033,
+            "pct": 0.93,
+            "count": 20457
+          },
+          "speculative_and_sampling": {
+            "ms": 23.478,
+            "pct": 0.57,
+            "count": 5376
+          },
+          "engram_memory": {
+            "ms": 13.644,
+            "pct": 0.33,
+            "count": 1164
+          }
+        },
+        "top_contexts": {
+          "execute_context_0(0)_generation_1(6)": {
+            "ms": 3814.743,
+            "count": 473
+          },
+          "execute_context_0(0)_generation_2(12)": {
+            "ms": 3175.251,
+            "count": 386
+          },
+          "execute_context_0(0)_generation_3(18)": {
+            "ms": 1803.652,
+            "count": 236
+          },
+          "execute_context_1(23653)_generation_0(0)": {
+            "ms": 410.573,
+            "count": 8
+          },
+          "execute_context_1(3072)_generation_1(6)": {
+            "ms": 87.841,
+            "count": 7
+          },
+          "execute_context_1(1213)_generation_1(6)": {
+            "ms": 76.417,
+            "count": 7
+          },
+          "execute_context_1(1854)_generation_2(12)": {
+            "ms": 51.724,
+            "count": 7
+          }
+        }
+      },
+      "dp3": {
+        "trace_file": "runs/m1/profiles/torch_prof/dp3_pp0_tp0_dcp0_ep3_rank0.1796151475165039207.pt.trace.json.gz",
+        "window_ms": 4021.099,
+        "gpu_busy_ms": 3971.929,
+        "gpu_busy_pct": 98.78,
+        "gpu_idle_ms": 49.17,
+        "sum_kernel_ms": 4449.561,
+        "total_kernel_count": 308233,
+        "categories": {
+          "moe_mega_gemm": {
+            "ms": 2146.056,
+            "pct": 48.23,
+            "count": 12513
+          },
+          "dense_linear_gemm_and_gate": {
+            "ms": 950.458,
+            "pct": 21.36,
+            "count": 94245
+          },
+          "mhc_hyper_connection": {
+            "ms": 675.03,
+            "pct": 15.17,
+            "count": 75343
+          },
+          "sparse_mla_attention": {
+            "ms": 317.073,
+            "pct": 7.13,
+            "count": 14058
+          },
+          "norm_rope_quant": {
+            "ms": 114.12,
+            "pct": 2.56,
+            "count": 35222
+          },
+          "sparse_indexer_and_topk": {
+            "ms": 87.973,
+            "pct": 1.98,
+            "count": 25754
+          },
+          "other": {
+            "ms": 83.947,
+            "pct": 1.89,
+            "count": 24072
+          },
+          "pytorch_elementwise_mem_ops": {
+            "ms": 39.798,
+            "pct": 0.89,
+            "count": 20514
+          },
+          "speculative_and_sampling": {
+            "ms": 24.375,
+            "pct": 0.55,
+            "count": 5348
+          },
+          "engram_memory": {
+            "ms": 10.731,
+            "pct": 0.24,
+            "count": 1164
+          }
+        },
+        "top_contexts": {
+          "execute_context_0(0)_generation_1(6)": {
+            "ms": 4835.79,
+            "count": 607
+          },
+          "execute_context_0(0)_generation_2(12)": {
+            "ms": 4529.503,
+            "count": 474
+          },
+          "execute_context_1(6895)_generation_0(0)": {
+            "ms": 87.857,
+            "count": 7
+          },
+          "execute_context_1(2374)_generation_1(6)": {
+            "ms": 76.413,
+            "count": 7
+          },
+          "execute_context_1(7808)_generation_0(0)": {
+            "ms": 72.196,
+            "count": 7
+          },
+          "execute_context_1(3072)_generation_1(6)": {
+            "ms": 51.731,
+            "count": 7
+          },
+          "execute_context_1(394)_generation_0(0)": {
+            "ms": 18.979,
+            "count": 13
+          }
+        }
+      }
+    }
+  },
+  "top_other_kernels_8traces": [
+    {
+      "name": "_prepare_megamoe_inputs_kernel",
+      "ms": 237.562,
+      "count": 97180
+    },
+    {
+      "name": "_prepare_dflash_inputs_kernel",
+      "ms": 125.983,
+      "count": 6780
+    },
+    {
+      "name": "void at::native::(anonymous namespace)::indexSelectSmallIndex<c10::BFloat16, lon",
+      "ms": 53.682,
+      "count": 13249
+    },
+    {
+      "name": "Kernel",
+      "ms": 40.476,
+      "count": 13860
+    },
+    {
+      "name": "_expand_candidates_kernel",
+      "ms": 19.849,
+      "count": 2281
+    },
+    {
+      "name": "memcpy32_post",
+      "ms": 16.992,
+      "count": 10900
+    },
+    {
+      "name": "_rejection_kernel",
+      "ms": 16.635,
+      "count": 2237
+    },
+    {
+      "name": "_token_request_mapping_kernel",
+      "ms": 14.68,
+      "count": 9232
+    },
+    {
+      "name": "_compute_slot_mappings_kernel",
+      "ms": 13.947,
+      "count": 2257
+    },
+    {
+      "name": "_post_update_kernel",
+      "ms": 13.66,
+      "count": 2257
+    },
+    {
+      "name": "void at::native::vectorized_gather_kernel<16, long>(char*, char*, long*, int, lo",
+      "ms": 12.901,
+      "count": 5142
+    },
+    {
+      "name": "_hash_ids_kernel",
+      "ms": 12.081,
+      "count": 2260
+    },
+    {
+      "name": "_gather_block_tables_kernel",
+      "ms": 11.573,
+      "count": 2257
+    },
+    {
+      "name": "_gather_lookback_kernel",
+      "ms": 7.971,
+      "count": 2260
+    },
+    {
+      "name": "_get_num_sampled_and_rejected_kernel",
+      "ms": 7.751,
+      "count": 2257
+    }
+  ]
+}

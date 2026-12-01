@@ -89,14 +89,14 @@ Every campaign ends with a report containing baseline, candidate/attempt ledger,
 
 ## 12. Current milestone
 
-**M0 — Preparation: COMPLETE (static validation passed; tagged `m0-preparation-v0.1.0`).** Local environment, model metadata, InferenceX baseline audit, skills/resources audit, knowledge base, campaign governance, isolation design, static validation, and handoff are prepared. M1 (Baseline Reproduction) has **not** started. GPU 0–3 availability is the critical M1 blocker.
+**M1 — InferenceX Baseline Reproduction, Correctness Validation & Profiling: COMPLETE (`QUALIFIED`, `LOCAL_BASELINE`, tagged `m1-baseline-v0.1.0`).** Frozen B1 baseline (`B1-dsv41flash-1017-vllm-b200-4gpu-dp4-ep4-c66`, mean `2,322.70` tok/s across 3× 3,600 s AgentX runs, CV `1.317%`, GSM8K 5-shot `0.9742 ± 0.0044`, local suite `17/17`, real DSpark AL `3.0210`, Kineto profiling analyzed, `15.5878` GPUh used, `0` weight downloads) is recorded in `baselines/local/BASELINE_FREEZE.json`, `reports/M1_BASELINE_REPORT.md`, and `docs/m1/HANDOFF_M2.md`. M2 (Autonomous Optimization) has **not** started and awaits fresh owner GPU authorization and budget approval.
 
 ## 13. Prohibitions (current phase)
 
-Until M1 is explicitly approved:
+Until M2 is explicitly approved (with a fresh GPU 0–3 authorization window and approved M2 budget):
 - Do **not** start vLLM/SGLang/RSInfer or any inference server.
 - Do **not** load a model or initialize CUDA.
 - Do **not** run GPU benchmarks, kernels, nsys/ncu, or GPU containers.
-- Do **not** run `baselines/inferencex/*.sh` reference scripts; they are guarded.
-- Do **not** modify anything on the host or in Kubernetes.
+- Do **not** run `baselines/inferencex/*.sh` or `baselines/local/*.sh` scripts without explicit new authorization.
+- Do **not** modify anything on the host, in Kubernetes, or on protected GPUs 4–7.
 - If a task seems to require any of the above, write it into the plan/report and stop.

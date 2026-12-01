@@ -1,0 +1,301 @@
+{
+  "total_passed": 17,
+  "total_cases": 17,
+  "pass_rate": 1.0,
+  "by_category": {
+    "math_reasoning": {
+      "passed": 5,
+      "total": 5
+    },
+    "coding": {
+      "passed": 4,
+      "total": 4
+    },
+    "language_understanding": {
+      "passed": 4,
+      "total": 4
+    },
+    "multi_turn": {
+      "passed": 2,
+      "total": 2
+    },
+    "long_context": {
+      "passed": 2,
+      "total": 2
+    }
+  },
+  "results": [
+    {
+      "id": "math_01",
+      "category": "math_reasoning",
+      "passed": true,
+      "detail": "extracted='112'",
+      "usage": {
+        "prompt_tokens": 51,
+        "total_tokens": 159,
+        "completion_tokens": 108,
+        "prompt_tokens_details": null,
+        "completion_tokens_details": {
+          "reasoning_tokens": 67
+        }
+      },
+      "content_preview": "The prime numbers strictly between 10 and 30 are 11, 13, 17, 19, 23, and 29. Their sum is 112.\n\n#### 112"
+    },
+    {
+      "id": "math_02",
+      "category": "math_reasoning",
+      "passed": true,
+      "detail": "extracted='75'",
+      "usage": {
+        "prompt_tokens": 73,
+        "total_tokens": 163,
+        "completion_tokens": 90,
+        "prompt_tokens_details": null,
+        "completion_tokens_details": {
+          "reasoning_tokens": 41
+        }
+      },
+      "content_preview": "Total distance = 180 + 120 = 300 km  \nTotal time = 2.5 + 1.5 = 4 hours  \nAverage speed = 300 \u00f7 4 = 75 km/h\n\n#### 75"
+    },
+    {
+      "id": "math_03",
+      "category": "math_reasoning",
+      "passed": true,
+      "detail": "extracted='47'",
+      "usage": {
+        "prompt_tokens": 53,
+        "total_tokens": 129,
+        "completion_tokens": 76,
+        "prompt_tokens_details": null,
+        "completion_tokens_details": {
+          "reasoning_tokens": 69
+        }
+      },
+      "content_preview": "47\n\n#### 47"
+    },
+    {
+      "id": "math_04",
+      "category": "math_reasoning",
+      "passed": true,
+      "detail": "extracted='18'",
+      "usage": {
+        "prompt_tokens": 65,
+        "total_tokens": 190,
+        "completion_tokens": 125,
+        "prompt_tokens_details": null,
+        "completion_tokens_details": {
+          "reasoning_tokens": 61
+        }
+      },
+      "content_preview": "f(4) = 2(16) - 12 + 5 = 25  \nf(2) = 2(4) - 6 + 5 = 7  \nf(4) - f(2) = 25 - 7 = 18\n\n#### 18"
+    },
+    {
+      "id": "math_05",
+      "category": "math_reasoning",
+      "passed": true,
+      "detail": "extracted='15'",
+      "usage": {
+        "prompt_tokens": 56,
+        "total_tokens": 127,
+        "completion_tokens": 71,
+        "prompt_tokens_details": null,
+        "completion_tokens_details": {
+          "reasoning_tokens": 46
+        }
+      },
+      "content_preview": "The hypotenuse is \\(\\sqrt{9^2+12^2}=\\sqrt{225}=15\\).\n\n#### 15"
+    },
+    {
+      "id": "code_01",
+      "category": "coding",
+      "passed": true,
+      "detail": "tests_passed",
+      "usage": {
+        "prompt_tokens": 76,
+        "total_tokens": 300,
+        "completion_tokens": 224,
+        "prompt_tokens_details": null,
+        "completion_tokens_details": {
+          "reasoning_tokens": 109
+        }
+      },
+      "content_preview": "```python\ndef merge_intervals(intervals: list[list[int]]) -> list[list[int]]:\n    if not intervals:\n        return []\n\n    intervals = sorted(intervals, key=lam"
+    },
+    {
+      "id": "code_02",
+      "category": "coding",
+      "passed": true,
+      "detail": "tests_passed",
+      "usage": {
+        "prompt_tokens": 67,
+        "total_tokens": 305,
+        "completion_tokens": 238,
+        "prompt_tokens_details": null,
+        "completion_tokens_details": {
+          "reasoning_tokens": 145
+        }
+      },
+      "content_preview": "```python\ndef longest_unique_substr(s: str) -> int:\n    last = {}\n    left = 0\n    best = 0\n\n    for right, ch in enumerate(s):\n        if ch in last and last[c"
+    },
+    {
+      "id": "code_03",
+      "category": "coding",
+      "passed": true,
+      "detail": "tests_passed",
+      "usage": {
+        "prompt_tokens": 71,
+        "total_tokens": 296,
+        "completion_tokens": 225,
+        "prompt_tokens_details": null,
+        "completion_tokens_details": {
+          "reasoning_tokens": 186
+        }
+      },
+      "content_preview": "```python\nimport heapq\n\ndef kth_largest(nums: list[int], k: int) -> int:\n    return heapq.nlargest(k, nums)[-1]\n```"
+    },
+    {
+      "id": "code_04",
+      "category": "coding",
+      "passed": true,
+      "detail": "tests_passed",
+      "usage": {
+        "prompt_tokens": 62,
+        "total_tokens": 744,
+        "completion_tokens": 682,
+        "prompt_tokens_details": null,
+        "completion_tokens_details": {
+          "reasoning_tokens": 585
+        }
+      },
+      "content_preview": "```python\ndef is_valid_parens(s: str) -> bool:\n    pairs = {')': '(', ']': '[', '}': '{'}\n    stack = []\n\n    for ch in s:\n        if ch in '([{':\n            s"
+    },
+    {
+      "id": "lang_01",
+      "category": "language_understanding",
+      "passed": true,
+      "detail": "got='NO'",
+      "usage": {
+        "prompt_tokens": 68,
+        "total_tokens": 130,
+        "completion_tokens": 62,
+        "prompt_tokens_details": null,
+        "completion_tokens_details": {
+          "reasoning_tokens": 59
+        }
+      },
+      "content_preview": "NO"
+    },
+    {
+      "id": "lang_02",
+      "category": "language_understanding",
+      "passed": true,
+      "detail": "got='B'",
+      "usage": {
+        "prompt_tokens": 73,
+        "total_tokens": 95,
+        "completion_tokens": 22,
+        "prompt_tokens_details": null,
+        "completion_tokens_details": {
+          "reasoning_tokens": 19
+        }
+      },
+      "content_preview": "B"
+    },
+    {
+      "id": "lang_03",
+      "category": "language_understanding",
+      "passed": true,
+      "detail": "parsed={'entity': 'NVIDIA', 'year': 2024}",
+      "usage": {
+        "prompt_tokens": 64,
+        "total_tokens": 166,
+        "completion_tokens": 102,
+        "prompt_tokens_details": null,
+        "completion_tokens_details": {
+          "reasoning_tokens": 89
+        }
+      },
+      "content_preview": "{\"entity\":\"NVIDIA\",\"year\":2024}"
+    },
+    {
+      "id": "lang_04",
+      "category": "language_understanding",
+      "passed": true,
+      "detail": "got='YES'",
+      "usage": {
+        "prompt_tokens": 67,
+        "total_tokens": 119,
+        "completion_tokens": 52,
+        "prompt_tokens_details": null,
+        "completion_tokens_details": {
+          "reasoning_tokens": 49
+        }
+      },
+      "content_preview": "YES"
+    },
+    {
+      "id": "multi_01",
+      "category": "multi_turn",
+      "passed": true,
+      "detail": "extracted='69'",
+      "usage": {
+        "prompt_tokens": 98,
+        "total_tokens": 156,
+        "completion_tokens": 58,
+        "prompt_tokens_details": null,
+        "completion_tokens_details": {
+          "reasoning_tokens": 53
+        }
+      },
+      "content_preview": "#### 69"
+    },
+    {
+      "id": "multi_02",
+      "category": "multi_turn",
+      "passed": true,
+      "detail": "got='ORION-9:30007'",
+      "usage": {
+        "prompt_tokens": 107,
+        "total_tokens": 153,
+        "completion_tokens": 46,
+        "prompt_tokens_details": null,
+        "completion_tokens_details": {
+          "reasoning_tokens": 37
+        }
+      },
+      "content_preview": "ORION-9:30007"
+    },
+    {
+      "id": "long_01",
+      "category": "long_context",
+      "passed": true,
+      "detail": "got='COBALT-7741'",
+      "usage": {
+        "prompt_tokens": 13259,
+        "total_tokens": 13308,
+        "completion_tokens": 49,
+        "prompt_tokens_details": null,
+        "completion_tokens_details": {
+          "reasoning_tokens": 41
+        }
+      },
+      "content_preview": "COBALT-7741"
+    },
+    {
+      "id": "long_02",
+      "category": "long_context",
+      "passed": true,
+      "detail": "got='QUARTZ-4490'",
+      "usage": {
+        "prompt_tokens": 30859,
+        "total_tokens": 30901,
+        "completion_tokens": 42,
+        "prompt_tokens_details": null,
+        "completion_tokens_details": {
+          "reasoning_tokens": 34
+        }
+      },
+      "content_preview": "QUARTZ-4490"
+    }
+  ]
+}

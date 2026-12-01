@@ -1,0 +1,44 @@
+schema_version: 1
+captured_utc: "2026-12-01T15:02:20Z"
+campaign: RSI-001
+milestone: M1
+
+local_checkpoint:
+  hf_repo: "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+  revision: "1bae0e1088993b9b82de08f59de5be5a34e42170"
+  tokenizer_json_present: true
+  tokenizer_config_json_present: true
+  jinja_chat_template_present: false
+  reference_encoder_present: true
+  reference_encoder_path: "encoding/encoding.py"
+
+inferencex_reference_checkpoint:
+  hf_repo: "deepseek-ai/DeepSeek-V4.1-Flash"
+  revision: "314113f8a7dadb388215396ba5fbee2c610a04d6"
+  jinja_chat_template_present: true
+  jinja_chat_template_bytes: 15348
+
+1017_main_checkpoint:
+  hf_repo: "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+  revision: "08c8657f02291e11b6f6b63e0e16014f8e748518"
+  jinja_chat_template_present: true
+  jinja_chat_template_bytes: 16722
+
+special_tokens:
+  bos_token: "<｜begin▁of▁sentence｜>"
+  bos_token_id: 0
+  eos_token: "<｜end▁of▁sentence｜>"
+  eos_token_id: 1
+  pad_token: "<｜end▁of▁sentence｜>"
+  pad_token_id: 1
+  vocab_size: 129280
+  think_tokens: ["<think>", "</think>"]
+  dsml_token: "｜DSML｜"
+
+serving_encoding_decision:
+  mode: "vllm --tokenizer-mode deepseek_v41 (server-side DeepseekV41Renderer + deepseek_v41_encoding.py)"
+  apply_chat_template_client_side: false
+  overlay_needed_for_serving: false
+  alignment_status: "ALIGNED_WITH_REFERENCE_ENCODER"
+  test_results_path: "baselines/local/tokenizer_tests/encoding_reference.json"
+  test_script_path: "baselines/local/tokenizer_tests/test_prompt_encoding.py"

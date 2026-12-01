@@ -1,0 +1,66 @@
+schema_version: 1
+created_utc: "2026-12-01T15:20:09Z"
+campaign: "RSI-001"
+milestone: "M1"
+baseline_id: "B1-dsv41flash-1017-vllm-b200-4gpu-dp4-ep4-c66"
+
+speculative_mode_evaluated:
+  method: "dspark"
+  num_speculative_tokens: 5
+  draft_sample_method: "probabilistic"
+  rejection_sample_method: "block"
+  enable_adaptive_verification: false
+
+evaluations:
+  functional:
+    script: "baselines/local/quality/run_functional_checks.py"
+    results: "baselines/local/quality/functional_results.json"
+    passed: 8
+    total: 8
+    status: "PASS"
+  numerical:
+    script: "baselines/local/quality/run_numerical_checks.py"
+    results: "baselines/local/quality/numerical_reference.json"
+    prompts: 8
+    any_nan_or_inf: false
+    exact_text_repeat_matches: 8
+    exact_token_repeat_matches: 8
+    max_logprob_abs_diff: 0.0
+    status: "PASS"
+  gsm8k:
+    harness: "EleutherAI/lm-evaluation-harness@b315ef3b05176acc9732bb7fdec116abe1ecc476"
+    task_file: "baselines/local/quality/tasks/gsm8k.yaml"
+    sitecustomize_patch: "baselines/local/quality/tasks/lm_eval_sitecustomize.py"
+    results: "baselines/local/quality/gsm8k_summary.json"
+    n_eff: 1319
+    num_fewshot: 5
+    max_tokens: 12288
+    max_length: 16384
+    concurrency: 48
+    temperature: 0.0
+    em_strict: 0.9742228961334344
+    em_strict_stderr: 0.004365042953621841
+    em_flexible: 0.9734647460197119
+    em_flexible_stderr: 0.004427045987265166
+    threshold: 0.90
+    status: "PASS"
+  local_multi_domain_suite:
+    dataset: "baselines/local/quality/local_suite.jsonl"
+    script: "baselines/local/quality/run_local_suite.py"
+    results: "baselines/local/quality/local_suite_results.json"
+    total_passed: 17
+    total_cases: 17
+    pass_rate: 1.0
+    categories: ["math_reasoning", "coding", "language_understanding", "multi_turn", "long_context"]
+    status: "PASS"
+  speculative_acceptance_real:
+    results: "baselines/local/quality/spec_acceptance_real.json"
+    workload: "GSM8K 5-shot n=1319 (conc=48)"
+    realized_acceptance_length: 3.021
+    golden_synthetic_al: 3.51
+
+m2_gate_thresholds:
+  gsm8k_em_strict_min: 0.9600    # must remain >= 0.9600 (within ~1.5pp of B1 0.9742 and >= 0.90 floor)
+  local_suite_pass_min: 17       # 17/17 required
+  functional_checks_min: 8       # 8/8 required
+  numerical_nan_inf_allowed: 0

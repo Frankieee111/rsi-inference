@@ -1,0 +1,183 @@
+{
+  "schema_version": 1,
+  "frozen_utc": "2026-12-01T19:04:41Z",
+  "campaign": "RSI-001",
+  "milestone": "M1",
+  "baseline_id": "B1-dsv41flash-1017-vllm-b200-4gpu-dp4-ep4-c66",
+  "baseline_layer": "B1",
+  "reference_b0_run_id": "41894132869",
+  "classification": "LOCAL_BASELINE",
+  "qualification_status": "QUALIFIED",
+  "qualification_note": "23/24 M1 gates PASS; M1-G20 PARTIAL because ncu (and nsys) are absent in the frozen container image and host (kernel-time attribution completed via PyTorch Kineto).",
+  "model": {
+    "hf_repo": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+    "revision": "1bae0e1088993b9b82de08f59de5be5a34e42170",
+    "shard_count": 48,
+    "local_reuse_only": true,
+    "model_weight_downloads": 0,
+    "checkpoint_match_vs_b0": "DIFFERENT (48/48 LFS SHA256 differ vs base 314113f8)"
+  },
+  "container": {
+    "image": "vllm/vllm-openai:cu134-nightly-40941f2c4ba96fba0a7e282a5355e89cd74d9ac5",
+    "index_digest": "sha256:13e92fcd97268013d13d07fb97d80803227cf0beae0161f8dce95a8200eaafb0",
+    "amd64_manifest_digest": "sha256:d2a073f6b4da63907c8374313f66407798035649cc4b574287df6d20050753c6",
+    "vllm_version": "0.33.0rc1.dev573+g40941f2c4.d20261103.cu134"
+  },
+  "benchmark_frozen": {
+    "harness": "agentx-harness==1.0.14",
+    "dataset": "semianalysisai/cc-traces-weka-062126",
+    "dataset_revision": "23f152f6f0f9399a85901b89a6458def0ef16729",
+    "concurrency": 66,
+    "duration_s": 3600,
+    "speculative_mode": "dspark synthetic AL=3.51",
+    "valid_formal_runs": 3,
+    "stability_verdict": "STABLE",
+    "output_tput_tps": {
+      "mean": 2322.7005,
+      "median": 2306.9294,
+      "std": 30.5804,
+      "cv_pct": 1.317,
+      "min": 2303.2253,
+      "max": 2357.9469
+    },
+    "output_tput_per_gpu_tps": {
+      "mean": 580.6751,
+      "median": 576.7323,
+      "std": 7.6451,
+      "cv_pct": 1.317,
+      "min": 575.8063,
+      "max": 589.4867
+    },
+    "total_tput_tps": {
+      "mean": 274938.2744,
+      "median": 274702.8627,
+      "std": 4631.9465,
+      "cv_pct": 1.685,
+      "min": 270428.5226,
+      "max": 279683.4379
+    },
+    "mean_ttft_ms": {
+      "mean": 10901.5763,
+      "median": 10968.038,
+      "std": 195.5185,
+      "cv_pct": 1.793,
+      "min": 10681.491,
+      "max": 11055.2
+    },
+    "p99_ttft_ms": {
+      "mean": 147138.203,
+      "median": 148691.225,
+      "std": 5141.8402,
+      "cv_pct": 3.495,
+      "min": 141398.869,
+      "max": 151324.515
+    },
+    "mean_itl_ms": {
+      "mean": 4.594,
+      "median": 4.7744,
+      "std": 0.4074,
+      "cv_pct": 8.868,
+      "min": 4.1276,
+      "max": 4.8801
+    },
+    "mean_tpot_from_user_tput_ms": {
+      "mean": 4.0004,
+      "median": 4.0456,
+      "std": 0.0945,
+      "cv_pct": 2.363,
+      "min": 3.8918,
+      "max": 4.0639
+    },
+    "observed_server_prefix_cache_hit_pct_mean": 76.259,
+    "theoretical_prefix_cache_hit_pct_mean": 96.55,
+    "b1_vs_b0": {
+      "output_tput_delta_pct": -32.07,
+      "total_tput_delta_pct": -43.61,
+      "mean_ttft_ratio": 5.48,
+      "mean_itl_delta_pct": 24.16
+    }
+  },
+  "correctness_frozen": {
+    "speculative_mode": "dspark block rejection",
+    "functional_checks": "8/8 PASS",
+    "numerical_checks": "8/8 exact repeats, 0 NaN/Inf, max_logprob_abs_diff=0.0",
+    "gsm8k_5shot_n1319": {
+      "em_strict": 0.9742228961334344,
+      "em_strict_stderr": 0.004365042953621841,
+      "em_flexible": 0.9734647460197119,
+      "em_flexible_stderr": 0.004427045987265166
+    },
+    "local_multi_domain_suite": "17/17 (1.0)",
+    "real_dspark_acceptance_length_gsm8k": 3.021
+  },
+  "profiling_frozen": {
+    "profiler": "PyTorch Kineto (2x 4s captures across DP0..DP3, C=66)",
+    "nsys_status": "NOT_AVAILABLE_IN_FROZEN_IMAGE_OR_HOST",
+    "ncu_status": "NOT_AVAILABLE_IN_FROZEN_IMAGE_OR_HOST",
+    "reports": [
+      "reports/m1/PROFILING_REPORT.md",
+      "reports/m1/BOTTLENECK_SUMMARY.md"
+    ]
+  },
+  "m1_resource_accounting": {
+    "gpu_hours_used": 15.5878,
+    "preferred_gpu_hours": 28.0,
+    "ceiling_gpu_hours": 48.0,
+    "wall_clock_gpu_seconds": 14029.0,
+    "approved_gpus": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "protected_gpus": [
+      4,
+      5,
+      6,
+      7
+    ]
+  },
+  "frozen_artifacts_sha256": {
+    "baselines/local/manifest.yaml": {
+      "sha256": "0069ff0176304caa0e5a6ff3357158dccc14dbf368609aa29da1f2223a8dc1cc",
+      "size_bytes": 4536
+    },
+    "baselines/local/launch.sh": {
+      "sha256": "72846c71c1ddf07fe71b79629ffb534710a65bc48d518cf161b1410334f77c6c",
+      "size_bytes": 6718
+    },
+    "baselines/local/benchmark.sh": {
+      "sha256": "0d0ee983c5e5cc0f7ce3f5e986f39cd4d137aeb8a769be06adc18d7fa7d4afe2",
+      "size_bytes": 1960
+    },
+    "baselines/local/environment-manifest.yaml": {
+      "sha256": "1972949c042b1be10f28046b3ec47cc025b0e5c1598b6a25942d680d7f4917d5",
+      "size_bytes": 2437
+    },
+    "baselines/local/tokenizer_manifest.yaml": {
+      "sha256": "c4f2556c1f0add6c90cd4cde78825cd7b822199d1e606ef20f894fdea62b3a46",
+      "size_bytes": 1515
+    },
+    "baselines/local/quality/manifest.yaml": {
+      "sha256": "3ba75b73ec3b6b54deb4c79af273204b74a0a8a353b32dc328907a47baba2f5e",
+      "size_bytes": 2298
+    },
+    "baselines/local/summary.json": {
+      "sha256": "9eb2b2a33b6ac5a03059e06c161bb7062d41c51136c986d38ab1e410806ef078",
+      "size_bytes": 8921
+    },
+    "profiles/manifest.yaml": {
+      "sha256": "608a0d75c08c329a104721727ddeb8e741846589122fb6423f26c6dbd0d17927",
+      "size_bytes": 3891
+    },
+    "profiles/kineto_detailed_breakdown.json": {
+      "sha256": "6df38a33a7a2689f387b40b934b20bb336b2d63db7d24860835382e745a16197",
+      "size_bytes": 20869
+    }
+  },
+  "immutability_and_m2_policy": {
+    "b1_is_immutable": true,
+    "m2_target_vs_b1": "Final M2 gains must be measured directly against frozen B1.",
+    "m2_gpu_authorization_inherited": false
+  }
+}

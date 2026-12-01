@@ -1,0 +1,134 @@
+schema_version: 1
+baseline_id: "B1-dsv41flash-1017-vllm-b200-4gpu-dp4-ep4-c66"
+campaign: "RSI-001"
+milestone: "M1"
+created_utc: "2026-12-01T15:03:00Z"
+reference_b0_manifest: "baselines/inferencex/manifest.yaml"
+reference_b0_run_id: "41894132869"
+
+model:
+  hf_repo: "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+  revision: "1bae0e1088993b9b82de08f59de5be5a34e42170"
+  served_model_name: "deepseek-ai/DeepSeek-V4.1-Flash"
+  local_path_ref: "configs/local/models.yaml"
+  mount_mode: "ro"
+  offline_env:
+    HF_HUB_OFFLINE: "1"
+    TRANSFORMERS_OFFLINE: "1"
+
+container:
+  image: "vllm/vllm-openai:cu134-nightly-40941f2c4ba96fba0a7e282a5355e89cd74d9ac5"
+  index_digest: "sha256:13e92fcd97268013d13d07fb97d80803227cf0beae0161f8dce95a8200eaafb0"
+  amd64_manifest_digest: "sha256:d2a073f6b4da63907c8374313f66407798035649cc4b574287df6d20050753c6"
+  vllm_version: "0.33.0rc1.dev573+g40941f2c4.d20261103.cu134"
+  python_version: "3.12.3"
+  torch_version: "2.16.0.dev20261009+cu134"
+  cuda_version: "13.4"
+  nccl_version: "2.30.7"
+  flashinfer_version: "0.7.2.post1"
+
+hardware_and_isolation:
+  gpu_model: "NVIDIA B200 SXM"
+  approved_physical_indices: [0, 1, 2, 3]
+  protected_physical_indices: [4, 5, 6, 7]
+  isolation_mechanism: "docker --gpus '\"device=<approved_4_uuids>\"' + non-root uid/gid + --cap-drop=ALL + no-new-privileges"
+  cpuset_cpus: "0-31"
+  numa_node: 0
+  host_memory_limit: "256g"
+  shm_size: "64g"
+  pids_limit: 8192
+  bind_address: "127.0.0.1:30001"
+  restart_policy: "no"
+
+parallelism:
+  tensor_parallel_size: 1
+  data_parallel_size: 4
+  expert_parallel: true
+  dp_attention: true
+  enable_cumem_allocator: true
+  enable_ep_weight_filter: true
+
+serving:
+  language_model_only: true
+  tokenizer_mode: "deepseek_v41"
+  tool_call_parser: "deepseek_v41"
+  reasoning_parser: "deepseek_v41"
+  enable_auto_tool_choice: true
+  kv_cache_dtype: "fp8"
+  kv_cache_memory_bytes: 12884901888
+  kv_offloading: "none"
+  gpu_memory_utilization: 0.93
+  max_model_len: 1048576
+  max_num_seqs: 128
+  max_num_batched_tokens: 32768
+  prefill_schedule_interval: 96
+  long_prefill_token_threshold: 3072
+  prefix_caching: "vllm_default (enabled unless disabled)"
+  attention_config:
+    backend: "FLASHMLA_MEGA_ATTN_DSV41"
+    indexer_kv_dtype: "mxfp4"
+    indexer_sparse_logits: true
+    sparse_mla_prefill_workspace_factor: 4
+  engram_config:
+    cpu_offload: false
+    embedding_across_dp: true
+  kernel_config:
+    enable_flashinfer_autotune: true
+    moe_backend: "deep_gemm_mega_moe"
+    sparse_indexer_topk_backend: "deep_select"
+  compilation_config:
+    mode: "VLLM_COMPILE"
+    cudagraph_mode: "FULL_AND_PIECEWISE"
+    max_cudagraph_capture_size: 8190
+  speculative_modes:
+    correctness_and_real_al:
+      method: "dspark"
+      num_speculative_tokens: 5
+      draft_sample_method: "probabilistic"
+      rejection_sample_method: "block"
+      enable_adaptive_verification: false
+    throughput_inferencex_compatible:
+      method: "dspark"
+      num_speculative_tokens: 5
+      draft_sample_method: "probabilistic"
+      rejection_sample_method: "synthetic"
+      synthetic_acceptance_length: 3.51
+      enable_adaptive_verification: false
+  frontend: "vllm internal Rust frontend (VLLM_USE_RUST_FRONTEND=1) DP4 coordinator"
+  env:
+    VLLM_USE_V2_MODEL_RUNNER: "1"
+    VLLM_USE_RUST_FRONTEND: "1"
+    VLLM_RPC_TIMEOUT: "600000"
+    VLLM_LOG_STATS_INTERVAL: "1"
+    VLLM_SERVER_DEV_MODE: "1"
+    VLLM_ALLREDUCE_USE_SYMM_MEM: "0"
+    VLLM_RANDOMIZE_DP_DUMMY_INPUTS: "1"
+    NCCL_CUMEM_ENABLE: "1"
+    PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+    VLLM_ENGINE_READY_TIMEOUT_S: "7200"
+
+benchmark:
+  harness: "agentx-harness==1.0.14 (aiperf)"
+  scenario: "agentx"
+  workload_loader: "semianalysis_cc_traces_weka_062126"
+  dataset_hf: "semianalysisai/cc-traces-weka-062126"
+  dataset_revision: "23f152f6f0f9399a85901b89a6458def0ef16729"
+  apply_chat_template: false
+  warmup: "10 warmup requests per lane (agentx scenario default, warmup_grace_period=1800s)"
+  concurrency: 66
+  duration_seconds: 3600
+  failed_request_threshold: 0.10
+  metrics_prefix: "vllm:"
+  planned_formal_runs: 3
+
+accuracy_protocol:
+  functional_checks: "baselines/local/quality/run_functional_checks.py"
+  numerical_checks: "baselines/local/quality/run_numerical_checks.py"
+  gsm8k:
+    harness: "EleutherAI/lm-evaluation-harness@b315ef3b05176acc9732bb7fdec116abe1ecc476"
+    task_file: "baselines/local/quality/tasks/gsm8k.yaml"
+    n_eff: 1319
+    num_fewshot: 5
+    max_tokens: 12288
+    threshold: 0.90
+  local_suite: "baselines/local/quality/local_suite.jsonl"

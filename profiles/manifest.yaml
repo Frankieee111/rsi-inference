@@ -1,0 +1,100 @@
+schema_version: 1
+campaign: "RSI-001"
+milestone: "M1"
+created_utc: "2026-12-01T19:05:00Z"
+baseline_id: "B1-dsv41flash-1017-vllm-b200-4gpu-dp4-ep4-c66"
+
+profiling_run:
+  mode: "PROFILING_DRIVER_NOT_BENCHMARK"
+  gpu_session_id: "gpu-003-phase8_kineto_profiling"
+  container_name: "rsi-001-b1-prof"
+  server_config: "B1 recipe + --profiler-config {\"profiler\":\"torch\",\"torch_profiler_dir\":\"/profiles\",\"torch_profiler_with_stack\":true}"
+  speculative_mode: "synthetic (AL=3.51, identical throughput path to Phase 7 B1 formal runs)"
+  load_driver: "agentx-harness==1.0.14 (aiperf), C=66, RSI_DURATION=240s"
+  gpu_session_duration_s: 620.0
+  gpu_hours_charged: 0.6889
+  attempts:
+    system_profiling: "2/2 (SUCCESS)"
+    kernel_profiling: "0/3 (NOT_RUN - ncu unavailable in frozen image and host)"
+
+tool_availability:
+  pytorch_kineto:
+    status: "CAPTURED_AND_ANALYZED"
+    captures: 2
+    capture_window_seconds_each: 4
+    ranks_captured: ["dp0_ep0", "dp1_ep1", "dp2_ep2", "dp3_ep3"]
+    total_trace_files: 8
+    raw_trace_storage: "runs/m1/profiles/torch_prof/ (gitignored, 157 MiB)"
+    tracked_summaries:
+      - "profiles/kineto_summary.json"
+      - "profiles/kineto_detailed_breakdown.json"
+  nsys:
+    status: "NOT_AVAILABLE_IN_FROZEN_IMAGE_OR_HOST"
+    resolution: "DEFERRED_TO_M2 (host driver/container unchanged per M1 isolation rules)"
+  ncu:
+    status: "NOT_AVAILABLE_IN_FROZEN_IMAGE_OR_HOST"
+    resolution: "DEFERRED_TO_M2 (M1-G20 marked PARTIAL; kernel-level attribution obtained from Kineto CUDA traces)"
+
+captures:
+  - capture_id: "capture_1"
+    trigger_utc: "2026-12-01T18:56:45Z"
+    driver_context: "Steady-state C=66 ~45s after profiling start (~67.6% srv prefix cache hit, ~508-839 tok/s, isl p50 ~48,494)"
+    window_ms_mean: 4117.0
+    ranks:
+      dp0:
+        trace_basename: "dp0_pp0_tp0_dcp0_ep0_rank0.1796151410996260684.pt.trace.json.gz"
+        gpu_busy_pct: 98.58
+        gpu_idle_ms: 58.501
+        sum_kernel_ms: 4562.041
+        cuda_graph_launches: 1136
+      dp1:
+        trace_basename: "dp1_pp0_tp0_dcp0_ep1_rank0.1796151410941777007.pt.trace.json.gz"
+        gpu_busy_pct: 98.53
+        gpu_idle_ms: 60.458
+        sum_kernel_ms: 4563.269
+        cuda_graph_launches: 1136
+      dp2:
+        trace_basename: "dp2_pp0_tp0_dcp0_ep2_rank0.1796151410928441496.pt.trace.json.gz"
+        gpu_busy_pct: 80.07
+        gpu_idle_ms: 820.520
+        sum_kernel_ms: 3796.014
+        cuda_graph_launches: 1136
+      dp3:
+        trace_basename: "dp3_pp0_tp0_dcp0_ep3_rank0.1796151410972972260.pt.trace.json.gz"
+        gpu_busy_pct: 98.57
+        gpu_idle_ms: 59.000
+        sum_kernel_ms: 4557.654
+        cuda_graph_launches: 1136
+  - capture_id: "capture_2"
+    trigger_utc: "2026-12-01T18:57:49Z"
+    driver_context: "Steady-state C=66 ~110s after profiling start (~73.9-74.4% srv prefix cache hit, ~730-796 tok/s, isl p50 ~54,045)"
+    window_ms_mean: 4021.1
+    ranks:
+      dp0:
+        trace_basename: "dp0_pp0_tp0_dcp0_ep0_rank0.1796151475160834107.pt.trace.json.gz"
+        gpu_busy_pct: 98.71
+        gpu_idle_ms: 51.745
+        sum_kernel_ms: 4446.341
+        cuda_graph_launches: 1020
+      dp1:
+        trace_basename: "dp1_pp0_tp0_dcp0_ep1_rank0.1796151475164101285.pt.trace.json.gz"
+        gpu_busy_pct: 98.67
+        gpu_idle_ms: 53.386
+        sum_kernel_ms: 4451.145
+        cuda_graph_launches: 1020
+      dp2:
+        trace_basename: "dp2_pp0_tp0_dcp0_ep2_rank0.1796151475166480250.pt.trace.json.gz"
+        gpu_busy_pct: 89.87
+        gpu_idle_ms: 407.187
+        sum_kernel_ms: 4095.965
+        cuda_graph_launches: 1020
+      dp3:
+        trace_basename: "dp3_pp0_tp0_dcp0_ep3_rank0.1796151475165039207.pt.trace.json.gz"
+        gpu_busy_pct: 98.78
+        gpu_idle_ms: 49.170
+        sum_kernel_ms: 4449.561
+        cuda_graph_launches: 1020
+
+reports:
+  - "reports/m1/PROFILING_REPORT.md"
+  - "reports/m1/BOTTLENECK_SUMMARY.md"

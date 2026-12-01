@@ -36,6 +36,7 @@ reports/local/
 *.ndjson
 *.nsys-rep
 *.ncu-rep
+*.pt.trace.json.gz
 *.sqlite
 *.sqlite3
 

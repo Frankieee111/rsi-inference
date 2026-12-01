@@ -2,8 +2,8 @@ schema_version: 1
 campaign:
   id: RSI-001
   title: "DeepSeek V4.1 Flash on 4x NVIDIA B200 — InferenceX baseline reproduction and budget-bounded optimization"
-  status: NOT_STARTED          # M0 prepared the campaign; it has not been launched.
-  milestone: M0_PREPARATION
+  status: BASELINE_FROZEN_AWAITING_M2_APPROVAL
+  milestone: M1_BASELINE_COMPLETE
   created: "2026-12-01"
   protocol: docs/RSI_PROTOCOL.md
   budget_policy: docs/OPTIMIZATION_BUDGET_POLICY.md
@@ -30,7 +30,7 @@ model:
   served_model_name: "deepseek-ai/DeepSeek-V4.1-Flash"
   local_inventory: docs/m0/MODEL_INVENTORY.md
   local_path_config: configs/local/models.yaml    # gitignored
-  inferencex_reference_match: PENDING_AUDIT
+  inferencex_reference_match: DIFFERENT_CHECKPOINT_48_SHARDS
   reuse_policy: READ_ONLY_REUSE_ONLY
   redownload_forbidden: true
 
@@ -41,7 +41,7 @@ hardware:
   protected_physical_indices: [4, 5, 6, 7]
   gpu_uuid_allowlist_config: configs/local/resources.yaml   # gitignored
   isolation_design: docs/m0/RESOURCE_ISOLATION_PLAN.md
-  isolation_status: RUNTIME_ENFORCEMENT_UNVERIFIED
+  isolation_status: RUNTIME_VERIFIED_M1
   precondition_for_m1: >-
     Physical GPU 0-3 must be released by their current owner and reserved for this
     project (with an enforcement mechanism, not only CUDA_VISIBLE_DEVICES).
@@ -51,14 +51,16 @@ baseline:
   source: InferenceX
   audit: docs/m0/INFERENCEX_BASELINE_AUDIT.md
   manifest: baselines/inferencex/manifest.yaml
+  local_manifest: baselines/local/manifest.yaml
+  freeze_file: baselines/local/BASELINE_FREEZE.json
   launch_reference: baselines/inferencex/launch-reference.sh
   benchmark_reference: baselines/inferencex/benchmark-reference.sh
-  primary_target: PENDING_AUDIT
-  secondary_target: PENDING_AUDIT
-  reproduction_class: PENDING           # STRICT | APPROXIMATE | LOCAL_BASELINE
-  reproduction_status: NOT_STARTED
-  frozen: false
-  frozen_tag: null
+  primary_target: B1-dsv41flash-1017-vllm-b200-4gpu-dp4-ep4-c66
+  secondary_target: DEFERRED_HIGH_DRAM_858GB
+  reproduction_class: LOCAL_BASELINE    # STRICT | APPROXIMATE | LOCAL_BASELINE
+  reproduction_status: COMPLETED_QUALIFIED
+  frozen: true
+  frozen_tag: m1-baseline-v0.1.0
 
 candidates:
   framework:
@@ -177,3 +179,7 @@ evidence:
   m0_report: reports/M0_PREPARATION_REPORT.md
   m0_handoff: docs/m0/HANDOFF_M1.md
   gate_matrix: reports/M0_PREPARATION_REPORT.md#appendix-gate-matrix
+  m1_report: reports/M1_BASELINE_REPORT.md
+  m1_handoff: docs/m1/HANDOFF_M2.md
+  m1_gate_matrix: reports/M1_BASELINE_REPORT.md#g-m1-gate-matrix-m1-g01-through-m1-g24
+  m1_freeze: baselines/local/BASELINE_FREEZE.json

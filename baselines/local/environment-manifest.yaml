@@ -1,0 +1,75 @@
+schema_version: 1
+captured_utc: "2026-12-01T15:01:12Z"
+campaign: RSI-001
+milestone: M1
+
+container:
+  image_repo: "vllm/vllm-openai"
+  image_tag: "cu134-nightly-40941f2c4ba96fba0a7e282a5355e89cd74d9ac5"
+  index_digest: "sha256:13e92fcd97268013d13d07fb97d80803227cf0beae0161f8dce95a8200eaafb0"
+  amd64_manifest_digest: "sha256:d2a073f6b4da63907c8374313f66407798035649cc4b574287df6d20050753c6"
+  local_image_id: "sha256:96d7782a16811b8f0b3ad1ca1c8f022b9798244c4c5a03db890d4553f80877ea"
+  platform: "linux/amd64"
+  unpacked_size_bytes: 27192214470
+  matches_inferencex_run: "41894132869"
+
+host_compatibility:
+  driver_version: "580.159.03"
+  gpu_model: "NVIDIA B200"
+  sm_arch: "SM100"
+  approved_gpus_visible_in_container: 4
+
+runtime_packages:
+  python: "3.12.3"
+  vllm: "0.33.0rc1.dev573+g40941f2c4.d20261103.cu134"
+  torch: "2.16.0.dev20261009+cu134"
+  cuda_runtime: "13.4"
+  nvcc: "13.4.92"
+  nccl_torch: "2.30.7"
+  nvidia_nccl_cu13: "2.32.3"
+  triton: "3.8.0+git3f6e4113"
+  flashinfer_python: "0.7.2.post1"
+  transformers: "5.22.1"
+  deep_ep: "2.0.0+local"
+  quack_kernels: "0.6.5"
+  xgrammar: "0.2.8"
+  nvidia_cutlass_dsl: "4.8.0"
+  vllm_router: "NOT_INSTALLED_IN_IMAGE"
+
+model_support:
+  DeepseekV41ForCausalLM_registered: true
+  tokenizer_mode_deepseek_v41: true
+  dsv41_modules_present:
+    - "vllm/models/deepseek_v41/nvidia/dspark.py"
+    - "vllm/models/deepseek_v41/common/engram.py"
+    - "vllm/models/deepseek_v41/nvidia/ops/engram_host_table.py"
+    - "vllm/models/deepseek_v41/nvidia/ops/engram_peer.py"
+    - "vllm/tokenizers/deepseek_v41.py"
+    - "vllm/tokenizers/deepseek_v41_encoding.py"
+    - "vllm/tool_parsers/deepseekv41_engine_tool_parser.py"
+    - "vllm/reasoning/deepseek_v41_engine_reasoning_parser.py"
+
+profiling_tools:
+  host:
+    nsys: "NOT_INSTALLED"
+    ncu: "NOT_INSTALLED"
+    nvcc: "NOT_INSTALLED"
+  container:
+    nvcc: "/usr/local/cuda/bin/nvcc (13.4.92)"
+    nsys: "NOT_INSTALLED"
+    ncu: "NOT_INSTALLED"
+    torch_profiler: "AVAILABLE (vLLM ProfilerConfig: --profiler-config, /start_profile, /stop_profile)"
+    triton_proton: "AVAILABLE_IN_VLLM_CONFIG (not benchmarked)"
+
+client_venvs:
+  agentx:
+    path: ".venv/agentx"
+    python: "3.11.15"
+    agentx_harness: "1.0.14"
+    datasets: "5.2.0"
+    transformers: "5.24.1"
+  lmeval:
+    path: ".venv/lmeval"
+    python: "3.12.3"
+    lm_eval: "0.4.9.2 (EleutherAI/lm-evaluation-harness@b315ef3b05176acc9732bb7fdec116abe1ecc476)"
+    datasets: "5.2.0"

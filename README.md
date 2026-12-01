@@ -2,30 +2,26 @@
 
 A **budget-bounded, hardware-grounded, correctness-preserving** workflow for optimizing real LLM inference serving. The first campaign, **RSI-001**, targets **DeepSeek V4.1 Flash on 4× NVIDIA B200**, starting from a traceable InferenceX baseline and pursuing framework- and kernel-level optimizations toward a **soft +10 % throughput target**.
 
-> Current milestone: **M0 — Preparation** (2026-12-01). M1 baseline reproduction has **not** started. GPU hours consumed: **0**. Model downloads: **0**.
+> Current milestone: **M1 — Baseline Complete & Frozen** (`2026-12-01`, `LOCAL_BASELINE`, `QUALIFIED`, tagged `m1-baseline-v0.1.0`). M1 GPU hours consumed: **15.5878** (`28.0` preferred / `48.0` ceiling). Model weight downloads: **0**. M2 optimization awaits explicit owner GPU & budget approval.
 
-## What M0 established
+## What M1 established
 
 | Area | Result |
 |---|---|
-| Environment | 8× B200 SXM, driver 580.159.03, 512 CPU threads, 1.5 TiB RAM; host profiling tools missing; ~223 GB free disk |
-| Model | Local `DeepSeek-V4.1-Flash-1017` @ `1bae0e1…`, 510.3 GB / 48 shards, MIT, reusable read-only |
-| Baseline | Primary: InferenceX vLLM B200 4-GPU DP4/EP4/DP-attn c66 (3 419 tok/s published). Secondary: SGLang 4-GPU DP4/EP4 c256 (10 211 tok/s, HiCache) |
-| Checkpoint match | **Different weights.** InferenceX used base `DeepSeek-V4.1-Flash` @ `314113f8…`; local 1017 has different shard hashes → approximate reproduction/local baseline |
-| Skills | 15 canonical skills (7 vendored MIT/Apache-2.0 + 8 project-authored), with Claude Code and Antigravity compatibility layers |
-| Knowledge | 27 evidence-tagged upstream optimization records; Blackwell/B200, model architecture, framework and kernel notes |
-| Governance | RSI protocol, budget policy, campaign manifest, resource isolation design, read-only preflight |
-| Safety | GPU 0–3 currently occupied by a foreign service; GPU 4–7 are protected production. No GPU work, no service changes |
+| Baseline B1 (`vLLM`, 4× B200, DP4/EP4, `C=66`, `synthetic AL=3.51`) | Mean **`2,322.70` output tok/s** (`580.68`/GPU), CV **`1.317%`** (`STABLE`), mean TTFT `10.902 s`, ITL `4.594 ms`, request TPOT `4.000 ms` across 3× 3,600 s AgentX runs (`baselines/local/summary.json`) |
+| Classification (`B1` vs `B0`) | **`LOCAL_BASELINE`** (`-32.07%` vs B0 `3,419.10` tok/s): `48/48` weights differ (`1017` vs `314113f8`) + internal Rust DP4 coordinator lowers server prefix-cache hit (`76.26%` vs `96.55%` theoretical) |
+| Correctness (`block` rejection) | Functional `8/8`, Numerical `8/8` (`0` NaN/Inf), **GSM8K 5-shot (`n=1319`) `0.9742 ± 0.0044`** (`flex 0.9735`), Local suite `17/17`, real DSpark AL `3.0210` |
+| Profiling (PyTorch Kineto) | `dp0/1/3` `98.5%–98.8%` GPU busy vs `dp2` `80.1%–89.9%` busy (`mega_moe_impl<128u>` imbalance); MoE Mega-GEMM `~47%–50%`, Dense GEMM `~20%–21%`, mHC `~15%`, Sparse MLA `~6.5%–8.4%`; `nsys`/`ncu` absent in frozen image (deferred to M2) |
+| Isolation & Cleanup | Docker UUID allowlist + `uid=1002` + `--cap-drop=ALL` + watchdog; GPUs 0–3 released (`0 MiB`), protected GPUs 4–7 untouched, `/` free `183 GiB`, `preflight-readonly.sh` `PASS=26 FAIL=0` |
 
-## Critical M1 blockers
+## M2 entry blockers & handoff
 
-1. **GPU 0–3 are not free.** All eight GPUs are occupied. An exclusive hardware window must be coordinated with the owner/admin.
-2. **Checkpoint mismatch.** Local 1017 weights differ from the published base checkpoint. M1 must classify its result `APPROXIMATE_REPRODUCTION` or `LOCAL_BASELINE`; never claim strict reproduction.
-3. **Prompt encoding** differs (base ships a Jinja template; the frozen 1017 revision does not).
-4. **SGLang secondary** needs ~858 GB host DRAM for the high-concurrency HiCache curve, above the proposed 256 GiB project budget.
-5. **Image pull / profiling tools** need approval and verification.
+1. **Fresh GPU authorization required:** M1 GPU window expires `2026-12-02T01:15:00Z` and does not auto-carry to M2.
+2. **M2 budgets pending approval:** `configs/campaigns/RSI-001.yaml` keeps `budgets.approval_status: NOT_APPROVED`.
+3. **Kernel profiler (`ncu`/`nsys`):** Deferred to an isolated M2 profiling sidecar without altering the host driver.
+4. **Top M2 optimization levers:** Consistent-hash prefix routing (`F1`), DP/EP balance (`F2`), MoE/mHC/GEMM kernel optimization (`K1`–`K3`).
 
-See `docs/m0/HANDOFF_M1.md` for the exact checklist.
+See `reports/M1_BASELINE_REPORT.md`, `baselines/local/BASELINE_FREEZE.json`, `docs/m1/HANDOFF_M2.md`, and `docs/m0/HANDOFF_M1.md`.
 
 ## Repository map
 

@@ -1,0 +1,98 @@
+{
+  "special_tokens": {
+    "bos_token": "<\uff5cbegin\u2581of\u2581sentence\uff5c>",
+    "bos_token_id": 0,
+    "eos_token": "<\uff5cend\u2581of\u2581sentence\uff5c>",
+    "eos_token_id": 1,
+    "pad_token": "<\uff5cend\u2581of\u2581sentence\uff5c>",
+    "pad_token_id": 1,
+    "vocab_size": 129280,
+    "hf_tok_has_chat_template": false
+  },
+  "cases": [
+    {
+      "id": "single_turn_thinking_default",
+      "ref_tokens": 37,
+      "vllm_tokens": 37,
+      "jinja_1017_tokens": 37,
+      "jinja_base_tokens": 37,
+      "vllm_eq_ref_str": true,
+      "vllm_eq_ref_ids": true,
+      "vllm_eq_1017_jinja_ids": true,
+      "vllm_eq_base_jinja_ids": true,
+      "1017_eq_base_jinja_ids": true
+    },
+    {
+      "id": "single_turn_chat_mode",
+      "ref_tokens": 11,
+      "vllm_tokens": 11,
+      "jinja_1017_tokens": 11,
+      "jinja_base_tokens": 11,
+      "vllm_eq_ref_str": true,
+      "vllm_eq_ref_ids": true,
+      "vllm_eq_1017_jinja_ids": true,
+      "vllm_eq_base_jinja_ids": true,
+      "1017_eq_base_jinja_ids": true
+    },
+    {
+      "id": "multi_turn_drop_thinking",
+      "ref_tokens": 48,
+      "vllm_tokens": 48,
+      "jinja_1017_tokens": 48,
+      "jinja_base_tokens": 48,
+      "vllm_eq_ref_str": true,
+      "vllm_eq_ref_ids": true,
+      "vllm_eq_1017_jinja_ids": true,
+      "vllm_eq_base_jinja_ids": true,
+      "1017_eq_base_jinja_ids": true
+    },
+    {
+      "id": "reasoning_effort_max_100",
+      "ref_tokens": 39,
+      "vllm_tokens": 39,
+      "jinja_1017_tokens": 39,
+      "jinja_base_tokens": 39,
+      "vllm_eq_ref_str": true,
+      "vllm_eq_ref_ids": true,
+      "vllm_eq_1017_jinja_ids": true,
+      "vllm_eq_base_jinja_ids": true,
+      "1017_eq_base_jinja_ids": true
+    },
+    {
+      "id": "tool_call_dsml",
+      "ref_tokens": 378,
+      "vllm_tokens": 378,
+      "jinja_1017_tokens": 378,
+      "jinja_base_tokens": 378,
+      "vllm_eq_ref_str": true,
+      "vllm_eq_ref_ids": true,
+      "vllm_eq_1017_jinja_ids": false,
+      "vllm_eq_base_jinja_ids": false,
+      "1017_eq_base_jinja_ids": true
+    },
+    {
+      "id": "long_context_16k",
+      "ref_tokens": 14430,
+      "vllm_tokens": 14430,
+      "jinja_1017_tokens": 14430,
+      "jinja_base_tokens": 14430,
+      "vllm_eq_ref_str": true,
+      "vllm_eq_ref_ids": true,
+      "vllm_eq_1017_jinja_ids": true,
+      "vllm_eq_base_jinja_ids": true,
+      "1017_eq_base_jinja_ids": true
+    },
+    {
+      "id": "agentx_gsm8k_style_chat",
+      "ref_tokens": 114,
+      "vllm_tokens": 114,
+      "jinja_1017_tokens": 114,
+      "jinja_base_tokens": 114,
+      "vllm_eq_ref_str": true,
+      "vllm_eq_ref_ids": true,
+      "vllm_eq_1017_jinja_ids": true,
+      "vllm_eq_base_jinja_ids": true,
+      "1017_eq_base_jinja_ids": true
+    }
+  ]
+}

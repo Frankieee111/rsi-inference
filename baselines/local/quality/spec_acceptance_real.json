@@ -1,0 +1,16 @@
+{
+  "mode": "dspark_5_drafts_block_real_verification",
+  "workload": "GSM8K 5-shot n=1319 (conc=48)",
+  "delta_drafts": 88736,
+  "delta_draft_tokens": 443680,
+  "delta_accepted_tokens": 179336,
+  "realized_acceptance_length": 3.021,
+  "golden_synthetic_al_in_b0_throughput": 3.51,
+  "per_position_acceptance_rate": {
+    "0": 0.7581,
+    "1": 0.5293,
+    "2": 0.3521,
+    "3": 0.2323,
+    "4": 0.1493
+  }
+}

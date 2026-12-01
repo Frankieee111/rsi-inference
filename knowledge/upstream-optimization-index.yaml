@@ -1,0 +1,1067 @@
+schema_version: 1
+generated: '2026-12-01'
+scope: 4x NVIDIA B200 (SM100) + DeepSeek V4.1 Flash + InferenceX AgentX baseline
+status_taxonomy:
+- VERIFIED_UPSTREAM
+- POTENTIALLY_APPLICABLE
+- ALREADY_IN_BASELINE
+- NOT_APPLICABLE
+- UNVERIFIED
+notes:
+- Records are knowledge hints, not selected candidates. M2 selection requires baseline profiling evidence.
+- reported_performance_evidence is the upstream claim with its context; it is not a local measurement.
+- Check already_in_baseline before proposing a new candidate.
+- Version drift is expected; re-verify commits before implementation.
+records:
+- title: 'perf(prims_ts): DS4.1 sparse MLA decode: PDL after the prologue, TMA-gathered FP8 tiles, early Q release'
+  source_url: https://github.com/flashinfer-ai/flashinfer/pull/9701
+  date: '2026-11-27'
+  repo: flashinfer-ai/flashinfer
+  commit_or_pr: dd58283ac5789a2706240aeb903fb57eddce927a
+  module: Prims-TS ThroughputLatencyMlaDecodeTs sparse MLA decode for the DeepSeek-V4.1 DEP generation path (64 heads/rank, FP8 SWA + NVFP4 MAIN pools)
+  mechanism: Adds pdl_wait_after_prologue (PDL dependent launch waits after tensormap/SMEM/barrier setup and before TMEM allocation, not at kernel entry); TMA-gathers 512-byte E4M3 FP8 primary K/V tiles
+    directly into the retained tile through an SW128 E4M3 panel map instead of staging in the raw record ring; releases the Q slot after the tile's last QK MMA so the next tile's Q staging overlaps the
+    tail PV; packs four MXFP8 block scales into one word in the warp-specialized quantized output tail.
+  reported_performance_evidence: 'VERBATIM: ''Commit 1 (GB300, 64 heads, 128 SWA + 512 MAIN selections per row, CUDA-graph replay, kernel time before -> after; the row counts are DeepSeek-V4.1 DEP generation
+    steps per rank; measured before the rebase)'' with rows ''152 | 16.4 | 15.8'', ''252 | 29.1 | 27.1'', ''504 | 55.9 | 51.4'', ''1252 | 118.4 | 106.4'' microseconds. ''Commit 3 (B200, TensorRT-LLM''s
+    DeepSeek-V4.1 CSA2 decode: NVFP4 MAIN keep-AB schedule with fused MXFP8 output, 1280 rows x 64 heads, with TensorRT-LLM''s 32-byte data stores): ThroughputLatencyMlaDecodeTs 114.6 -> 110.9 us, output
+    bitwise equal.'' CONTEXT: merged PR Performance section; kernel-time measurements, not end-to-end.'
+  tested_hardware: GB300 (SM103) for commit 1; B200 (SM100) for commit 3. PR testing notes 213 passed test_attention_ts_sparse_mla.py and 131 passed test_deepseek_v41_decode.py on B200 at 86f85c6c2 before
+    the rebase.
+  applicability_to_our_target: Directly targets DeepSeek-V4.1 DEP sparse decode. vLLM's B200 FLASHINFER_MLA_SPARSE_DSV41 backend at vLLM main 08c86d27333cce0d8ac73c587e562394bf1ae0be uses flashinfer_trtllm_batch_decode_sparse_mla_dsv4
+    (trtllm-gen), not this Prims-TS kernel; vLLM exposes flashinfer_sparse_mla_kernel = auto|trtllm|prims_ts for the SM100 D576 sparse-MLA backend, but DSV4.1 D512 wiring is unverified. Treat as an alternate-kernel/config
+    evaluation, not an automatic baseline gain.
+  known_risks: pdl_wait_after_prologue is off in every FlashInfer entry point; only direct callers such as TensorRT-LLM CSA2 set it. TMA-gathered FP8 tiles and early Q release are default-on for applicable
+    plans. PR says 'The SM100-only cases have not been rerun on this base.' Needs a FlashInfer build with the Prims-TS plan API; vLLM DSV4.1 default path does not select it.
+  verification_status: POTENTIALLY_APPLICABLE
+- title: 'perf(prims-ts): use full cluster grid for persistent sparse MLA'
+  source_url: https://github.com/flashinfer-ai/flashinfer/pull/9967
+  date: '2026-11-25'
+  repo: flashinfer-ai/flashinfer
+  commit_or_pr: 1ec9ad31183e2d4356f17b8ffeeb9994ab2752bc
+  module: Prims-TS persistent direct-sparse 2-CTA MLA decode; cluster-grid launch sizing
+  mechanism: Uses the hardware cluster cap for persistent direct-sparse 2-CTA MLA launches so live rows can fill the first round of a padded batch, instead of scaling the launch to live work. BF16 persistent
+    launches size their CLC grid by logical work; row buckets that select the same profile reuse a compiled kernel.
+  reported_performance_evidence: 'VERBATIM: ''GB300, 128 heads, 2,048 selected KV entries, FP8 Q and NVFP4 KV with FP8 RoPE. At 60 live rows in 100 slots, the grid grew from 50 to 76 clusters and decode
+    fell from 53.40 to 31.69 µs.'' Also: ''Four sparse MLA graph tests passed. All 20 A/B workloads matched bitwise.'' CONTEXT: PR Tests section, kernel decode latency on GB300.'
+  tested_hardware: GB300 (SM103), 128 heads, FP8 Q/NVFP4 KV/FP8 RoPE.
+  applicability_to_our_target: Persistent-kernel scheduling technique for DS4.1-class sparse MLA. SM100 supports thread-block clusters, but the evidence and measurement are GB300-only and the kernel is
+    Prims-TS, which vLLM's DSV4.1 backend does not use by default. Worth evaluating if the Prims-TS path is enabled or a persistent sparse-MLA kernel is adopted.
+  known_risks: GB300-only evidence; requires the Prims-TS persistent direct-sparse 2-CTA schedule; grid sizing interacts with CUDA-graph row buckets and capture sizes; no B200 measurement.
+  verification_status: POTENTIALLY_APPLICABLE
+- title: '[Perf][DSA] Rank BF16 prefill indexer logits with DeepSelect by default on SM100'
+  source_url: https://github.com/vllm-project/vllm/pull/66352
+  date: '2026-11-28'
+  repo: vllm-project/vllm
+  commit_or_pr: 63bcaee474196b19be52910cd7342d1920ea344a
+  module: Sparse indexer prefill top-k (DSA/DeepSelect) on SM100/SM103
+  mechanism: With sparse_indexer_topk_backend='auto', ranks BF16 MQA logits with DeepSelect on SM100 and SM103 instead of converting them to FP32 and calling top_k_per_row_prefill; NaN rows get -1; decode,
+    explicit backends and batch-invariant mode are unchanged.
+  reported_performance_evidence: 'VERBATIM: ''DeepSeek-V4.1-Flash, TP2 on 2×B300, MXFP4 indexer cache (the recipe): after a 512K prefix hit, the vllm bench serve median TTFT of 8,064 new tokens is 3.4–5.3%
+    lower in each of 4 rounds (token-id prompts).'' ''Prefill top-k on real DeepSeek-V4.1-Flash logits, 4K to 1M keys per row: 1.71–7.31× faster on B200.'' CONTEXT: PR Claims section; TTFT on 2xB300, kernel
+    top-k on B200.'
+  tested_hardware: B300 (2x B300, TP2) for end-to-end TTFT; B200 for prefill top-k kernel benchmark.
+  applicability_to_our_target: 'Baseline B200 vLLM recipe sets kernel-config sparse_indexer_topk_backend: deep_select in TP4 variant 1 and in DEP4, and this PR makes ''auto'' select DeepSelect on SM100/SM103
+    for all variants. Merged 2026-11-28, before the 2026-12-01 baseline snapshot.'
+  known_risks: Requires the DeepSelect extension; merged only three days before the baseline snapshot, so the deployed image must be confirmed to include it; batch-invariant mode unchanged; prefill only.
+    Config-level baseline evidence, not image-digest evidence.
+  verification_status: ALREADY_IN_BASELINE
+- title: '[Perf][DSv4.1] Length-aware candidate block selection in the decode indexer'
+  source_url: https://github.com/vllm-project/vllm/pull/61039
+  date: '2026-10-14'
+  repo: vllm-project/vllm
+  commit_or_pr: 7c3f7e5500c85aacb72aab50bd1ce05485b1d73a
+  module: DSv4.1 decode sparse indexer candidate-block selection
+  mechanism: 'Length-aware select_candidate_blocks: a fixed (rows,32) grid scores only valid blocks up to each row''s end and writes each row''s valid block count; passes the per-row end to DeepSelect instead
+    of running full-width torch.topk(2048); on the DeepSelect path the decode indexer requests BF16 logits from DeepGEMM (halving bytes read by top-k and candidate passes); NaN blocks are pinned like the
+    newest block so warmup/capture rows stay in range.'
+  reported_performance_evidence: 'VERBATIM kernel table, select_candidate_blocks at 384 rows, logits width 1,048,576, 2048 candidate blocks of 8, 1x GB300, CUDA graph, cold L2: context 131,072 ''847.8 |
+    77.0 | 42.9 | 19.8x''; context 1,048,576 ''939.0 | 408.2 | 254.9 | 3.7x'' (main fp32 | this PR fp32 | this PR bf16 | speedup bf16 vs main). E2E DEP4 on one GB300 node: ''indexer + candidate selection
+    (us/step) | 1698 | 886''; ''_block_scores_kernel (us/step) | 208 | 26''; ''torch.topk kernels ... | 619 | 0''; ''target forward GPU busy (ms/step) | 24.11 | 23.36''; ''median ITL (ms) | 26.52 | 25.65''.
+    CONTEXT: PR microbenchmark and E2E sections.'
+  tested_hardware: GB300 (SM103), 1 GPU for kernel microbenchmark; one GB300 node DEP4 for E2E.
+  applicability_to_our_target: Merged 2026-10-14; the B200 vLLM recipe uses indexer_kv_dtype mxfp4 + indexer_sparse_logits true and sparse_indexer_topk_backend deep_select in TP4 variant 1 and DEP4. This
+    is baseline for vLLM DSv4.1 decode paths that use DeepSelect.
+  known_risks: E2E measured on GB300, not B200; requires DeepSelect; only the decode candidate-selection path; config-level baseline evidence, verify image digest. The PR notes the full-width torch.topk
+    fallback is retained for no-DeepSelect, non-contiguous output, topk>4096 and narrow logits.
+  verification_status: ALREADY_IN_BASELINE
+- title: '[Perf] [SM100] attention: optimize sparse MLA prefill for small heads'
+  source_url: https://github.com/sgl-project/sglang/pull/48891
+  date: '2026-11-11'
+  repo: sgl-project/sglang (kernel from sgl-project/FlashMLA#27, merged 2026-11-06, commit 601352079ca04ae7df7bb7d330a5d05a11a33d23)
+  commit_or_pr: 163c2424aaae00bea7c990dcd12bac4756e1a486
+  module: FlashMLA SM100 head64 sparse MLA prefill; small-head specialization and SGLang dispatch
+  mechanism: 'Output-only small-head specialization of the SM100 head64 sparse prefill kernel for 8 or 32 active query heads when TP leaves only 1-32 local heads: Q/attention sinks are zero-padded to 64
+    heads; inactive consumer warps are removed and their physical ranks reused for producer work; inactive probability stores and barrier participation are skipped; compact output is written directly through
+    TMA. SGLang enables it only for SM10x, BF16 KV, 1-32 local heads, kv_lora_rank 512, QK dim 512 or 576, top-k >=128 and divisible by 64; decode stays on the native kernel.'
+  reported_performance_evidence: 'VERBATIM SGLang body: ''The median latency reduction against head64 is 6.7–15.7% for 8 and 32 heads, at D512 and D576, with 8K–100K KV tokens.'' Companion FlashMLA#27:
+    ''On B300, the specialization reduces measured kernel latency by 6.69–15.69% across the tested shapes. ML4 serving throughput improves 0.54–2.48%, and median TTFT in a short AgentX replay decreases
+    7.26%.'' CONTEXT: B300 kernel benchmark (8192 query rows, top-k 2048, three seeds x 15 samples) and 8xB300 serving.'
+  tested_hardware: B300 (SM103), CUDA 13.4.92, BF16 Q/KV. SGLang eligibility gate is SM10x, intended to cover B200 (SM100); B200 was not benchmarked in the PR.
+  applicability_to_our_target: 'The SGLang B200 recipe uses dsv4-attn-backend: flashmla at c1 and pins sgl-flash-mla==1.0.4, which the SGLang PR says includes the optimized small-head kernel. This is baseline
+    for the SGLang B200 curve. vLLM uses FLASHMLA_MEGA_ATTN_DSV41 in DEP4 and FLASHMLA_SPARSE_DSV41 in one TP4 variant; whether that vLLM path calls this prefill specialization is unverified.'
+  known_risks: Only BF16 KV and 1-32 local heads; requires top-k >=128 divisible by 64 and kv_lora_rank 512; measured on B300 not B200; serving deltas are single-run and not statistically powered; vLLM
+    applicability unverified.
+  verification_status: ALREADY_IN_BASELINE
+- title: '[Perf] [NVIDIA] moe: Generalize the MXFP4 decode MoE kernel to covered shapes and DeepSeek-V4'
+  source_url: https://github.com/sgl-project/sglang/pull/49091
+  date: '2026-11-08'
+  repo: sgl-project/sglang
+  commit_or_pr: 51d8d1dbbc67199d656bb050427d962b9f5fb906
+  module: Persistent MXFP4 decode MoE kernel (moe/mxfp4_decode/moe_mxfp4.cuh), opt-in
+  mechanism: Generalizes the K3.1 TP8 MXFP4 decode MoE kernel to shape traits <E, top-k, H, I, BlockN>, template FC1 activation (situ<beta,linear_beta> or swiglu<limit>), EP expert offset, flat any-top-k
+    ids, and one host entry that launches routing + MoE with one workspace. Small-T scheduling lets a CTA hold at most two FC1 items; routing is instantiated for the bitmask words a call needs. Wired to
+    DeepSeek-V4/V4.1 MXFP4 MoE under SGLANG_USE_CUDA_MXFP4_DECODE_MOE (default off, <=256 tokens); larger batches stay on FlashInfer.
+  reported_performance_evidence: 'VERBATIM, B300, us per layer, real routing (K3.1 decode batches; DeepSeek-V4.1 verify batches of 6 tokens per request), cold L2, CUDA graph, FlashInfer 0.7.2 locked to
+    its best tactic: DeepSeek-V4.1-Flash TP4 at T 6/24/96/252 = ''28.7 / 58.4 / 123.9 / 180.7'' vs FlashInfer best ''31.4 / 70.7 / 139.5 / 206.2'', ratio ''0.91 / 0.83 / 0.89 / 0.88''. CONTEXT: PR Performance
+    table; per-layer kernel time, not end-to-end.'
+  tested_hardware: B300 (SM103); validation covers DeepSeek-V4.1-Flash TP4 and EP2, T 1-256, bitwise equal to FlashInfer on V4.1.
+  applicability_to_our_target: 'Not enabled in the B200 SGLang recipe: no SGLANG_USE_CUDA_MXFP4_DECODE_MOE is set, and DEP4 uses moe-runner-backend: flashinfer_mxfp4. This is a candidate gap for decode/verify
+    batches <=256 tokens. SM100 (B200) behavior was not benchmarked, but the kernel is arch-generic NVIDIA code and the DSV4.1 shapes are covered.'
+  known_risks: Opt-in flag defaults off; <=256 tokens only; B300 measurement, B200 unverified; persistent kernel scheduling may interact with CUDA graphs; not a substitute for prefill MoE.
+  verification_status: POTENTIALLY_APPLICABLE
+- title: '[Fix] [NVIDIA] mega_moe: Accept MXFP4 activations at DeepSeek-V4.1-Flash''s 2304 intermediate size'
+  source_url: https://github.com/sgl-project/sglang/pull/49388
+  date: '2026-11-09'
+  repo: sgl-project/sglang
+  commit_or_pr: 83b3e2e9e9a0c7e52bc534750fad40984a4f48b8
+  module: DeepGEMM MegaMoE mxf4xmxf4 MMA activation path at DSV4.1 intermediate size 2304
+  mechanism: Relaxes check_mega_moe_shapes for mxf4xmxf4 from moe_intermediate_size % 512 == 0 to % 128 == 0 (the same rule as fp8xfp4/fp8xfp8), because MXFP4 intermediate scale factors are stored/loaded
+    MN-major (token-contiguous); the hidden-size rule stays %512 and DSV4.1's hidden 5120 meets it. This enables --enable-w4a4-mxfp4-megamoe on DeepSeek-V4.1-Flash instead of raising ValueError.
+  reported_performance_evidence: 'VERBATIM: ''MegaMoE kernel alone on Vera Rubin, EP2, 384 experts, sgl-deep-gemm 0.2.6, main-kernel time on rank 0:'' tokens/rank 32768 (prefill) ''2189 | 1813 | -17%'';
+    8192 ''666 | 582 | -13%''. ''Disaggregated DEP2 prefill worker on Vera Rubin, 131k-token cold contexts ... MXFP4 activations raised prefill throughput by 10.7% (+9.0% and +12.5%).'' Accuracy: ''MXFP4
+    averages 0.905 over six servers, and FP8 averages 0.911 over two.'' CONTEXT: PR Speed/Accuracy sections; Vera Rubin, not B200.'
+  tested_hardware: Vera Rubin (VR200) GPUs; DSV4.1 DEP4 (TP4/DP4/EP4) and DEP2 prefill tests; sgl-deep-gemm 0.2.6.
+  applicability_to_our_target: 'The SGLang B200 DEP4 recipe uses moe-a2a-backend: megamoe but does not set --enable-w4a4-mxfp4-megamoe; the default is fp8xfp4. This is a candidate gap (MXFP4 activations)
+    whose shape fix is generic, but SM100 support of the mxf4xmxf4 MMA path must be verified on B200. Accuracy is ~0.6pp lower in the reported GSM8K averages.'
+  known_risks: Vera Rubin measurement, B200 unverified; MXFP4 activations are lossy (flag stays opt-in); some prefill A/B used a local K=128 MMA variant of the DeepGEMM kernel; accuracy trade-off must clear
+    the campaign threshold.
+  verification_status: POTENTIALLY_APPLICABLE
+- title: Public release 26/11/26
+  source_url: https://github.com/deepseek-ai/DeepGEMM/pull/525
+  date: '2026-11-26'
+  repo: deepseek-ai/DeepGEMM
+  commit_or_pr: 09e7d8e7edfb12b84042526bff814844b2c1dbbf
+  module: DeepGEMM Mega MoE inference, GEMM heuristics (L2 swizzle/TMA store stage), Mega mHC
+  mechanism: 'Release adds optional fused RMSNorm after combine (BF16/FP32), deep_gemm.epilogue.FP8StochasticRounding and [1,N] bias for BF16/FP8/FP4 GEMMs, experimental fused BF16 GEMM+SwiGLU/(bias)+add+RMSNorm,
+    and fused decoding kernels (v41f_qkv_lora, v41f_wv_o_proj). Mega MoE low-latency changes: batched dispatch pulling, reduced atomic traffic, streaming stores for combine reduce. GEMM heuristics: tuned
+    L2 swizzle and TMA store stage selection for deeper input pipelines. Fixes missing async global proxy fences, tail task draining, and removes the %gridid dependency in Mega mHC split barriers for safe
+    CUDA graph replay.'
+  reported_performance_evidence: 'VERBATIM release notes: ''Mega MoE inference: low-latency optimizations, batched dispatch pulling, reduced atomic traffic, and streaming stores for combine reduce.'' ''GEMM
+    heuristics: tuned L2 swizzle heuristics and TMA store stage selection for deeper input pipelines.'' ''Removed %gridid dependency in Mega mHC split barriers for safe CUDA graph replay.'' CONTEXT: public
+    release PR body; no benchmark numbers and no tested hardware are stated.'
+  tested_hardware: Not stated in the release notes (UNVERIFIED). DeepGEMM targets SM90 and SM100; the release includes SM90/SM100-specific changes.
+  applicability_to_our_target: 'The B200 vLLM DEP4 recipe sets kernel-config moe_backend: deep_gemm_mega_moe; the SGLang B200 DEP4 recipe uses moe-a2a-backend: megamoe with SGLANG_OPT_DEEPGEMM_MEGA_MOE_NUM_MAX_TOKENS_PER_RANK=16384.
+    The Mega MoE backend is baseline; whether the 26/11/26 release is the pinned sgl-deep-gemm build is unverified. The TMA store stage and CUDA-graph-replay fixes are relevant to SM100 decode graphs if
+    the release is adopted.'
+  known_risks: No numbers or hardware in the release notes; version pin unknown; the CUDA-graph replay fix implies a prior barrier bug; release-level aggregation, not a single isolated optimization.
+  verification_status: ALREADY_IN_BASELINE
+- title: '[HybridEP] Support MXFP8 low latency mode dispatch'
+  source_url: https://github.com/deepseek-ai/DeepEP/pull/823
+  date: '2026-11-20'
+  repo: deepseek-ai/DeepEP
+  commit_or_pr: 39b9b6b3f67e88964c3bf31bf122fe42b670e700
+  module: DeepEP HybridEP low-latency dispatch, MXFP8 quantized send
+  mechanism: Adds use_mxfp8=True to Buffer.low_latency_dispatch. The dispatch kernel quantizes BF16 tokens to MXFP8 (E4M3 values with one power-of-two UE8M0 scale per 32 values) before sending; a token
+    message carries hidden + hidden/32 bytes instead of 2*hidden; the receiver gets block-scaled activations that an MXFP8 grouped GEMM consumes directly, removing a separate quantization pass. Scales use
+    the same swizzled layout as NVFP4. Requires SM100 or newer; combine is unchanged.
+  reported_performance_evidence: 'VERBATIM: ''2 ranks, 128 experts, top-8, GB200.'' NVLink, hidden 8192, 128 tokens/rank: dispatch+quantize ''50.5 -> 31.7'' us (1.59x), dispatch+quantize+combine ''85.6
+    -> 67.0'' us (1.28x). RDMA, one rank per node, hidden 8192, 128 tokens/rank: ''1442.2 -> 706.2'' us (2.04x), dispatch+quantize+combine ''2958.8 -> 2121.2'' us (1.40x). CONTEXT: PR Performance tables;
+    expert GEMMs excluded, combine runs in BF16, median of 7 alternating process pairs with locked clocks.'
+  tested_hardware: GB200 (SM100), NVLink within one node and RDMA across two nodes, 2 ranks, 128 experts, top-8.
+  applicability_to_our_target: DeepEP is not explicitly enabled or pinned in either B200 recipe; both use DeepGEMM MegaMoE for the EP path. Applicable only if DeepEP is adopted as the EP transport. MXFP8
+    dispatch pairs naturally with MXFP4/MXFP8 expert GEMMs and would cut dispatch bytes and a quantization pass.
+  known_risks: SM100+ only; cannot be combined with use_fp8, use_nvfp4, round_scale, use_ue8m0, use_ue8m0_for_sf or x_global_scale; combine unchanged/bf16; DeepEP version and adoption not in the recipe;
+    the benchmark excludes expert GEMMs.
+  verification_status: POTENTIALLY_APPLICABLE
+- title: '[Perf][DSv4.1] Read GPU Engram tables from peers'' HBM instead of DP collectives'
+  source_url: https://github.com/vllm-project/vllm/pull/62091
+  date: '2026-10-26'
+  repo: vllm-project/vllm
+  commit_or_pr: 85e199e60ca87a4b136aeaa0842541139b94c778
+  module: DSv4.1 Engram GPU tables; peer-read over symmetric memory instead of DP collectives
+  mechanism: 'Row-shards GPU Engram tables over the Engram DP group in symmetric memory; each rank looks up only its own tokens and reads every row from the owning peer''s HBM. _engram_lookup_kernel gains
+    PEER_ROWS: weight is a per-rank pointer table, a row''s owner is id // PEER_ROWS, and its scales follow the rows in the same symmetric buffer. No collective, barrier or graph break. embedding_across_dp=true
+    splits the tables over every DP rank in one NVLink domain. This also removes the DP all_gather/all_to_all pair that hung FULL decode CUDA graphs when cpu_offload:false.'
+  reported_performance_evidence: 'VERBATIM: DeepSeek-V4.1-Flash decode-only on GB200, DEP16/DEP32, 16 requests/rank, MegaMoE, MegaAttention, DSpark (5 tokens, synthetic acceptance 3.51), EPLB, full decode
+    CUDA graphs. Host offload vs GPU tables peer read: ''DEP16 step (ms) | 14.13 | 13.71''; ''DEP16 output (tok/s/GPU) | 3,777 | 3,827''; ''DEP32 step (ms) | 13.15 | 12.90''; ''DEP32 output (tok/s/GPU)
+    | 3,877 | 3,939''. Microbenchmark both Engram layers per decode step, 96 tokens/rank, 16 ranks on 4 GB200 nodes, CUDA graph: ''Host UVA (offload) | 233-324'' us; ''HBM, rows over 16 GPUs, peer read
+    (this PR) | 19.8'' us vs ''HBM, heads over 4 GPUs + all_gather + all_to_all (main) | 46.7'' and ''HBM, rows over 16 GPUs + all_gather + reduce_scatter | 180.6''. CONTEXT: PR Where-it-matters and Microbenchmark
+    sections.'
+  tested_hardware: GB200 (SM100), 16 ranks on 4 nodes, DEP16/DEP32; TP=1 with a DP Engram group.
+  applicability_to_our_target: 'The B200 vLLM DEP4 recipe sets engram-config: ''{"cpu_offload":false,"embedding_across_dp":true}'' with TP=1/DP4/EP, exactly this peer-read mode. It is therefore ALREADY_IN_BASELINE
+    for the B200 DEP4 variant. The TP4 variants use a mix: one cpu_offload:false variant and three cpu_offload:true+use_thp variants. This corrects the task shorthand ''engram cpu_offload'' for DEP4.'
+  known_risks: Already in the baseline curve for DEP4; do not re-propose as a new gain. GPU tables consume 28.9/20.3 GiB/GPU model memory at DEP16/DEP32; all DP ranks must share one NVLink domain for embedding_across_dp;
+    TP>1 and host tables are not covered; BF16 row staging means wkv quantizes its own input.
+  verification_status: ALREADY_IN_BASELINE
+- title: '[TRTLLM-16622][feat] DeepSeek-V4.1: MXFP4 Engram tables'
+  source_url: https://github.com/NVIDIA/TensorRT-LLM/pull/22414
+  date: '2026-11-18'
+  repo: NVIDIA/TensorRT-LLM
+  commit_or_pr: befcc89dcf1f91a1ee0cfa8ff50c8c267ab7ff4a
+  module: TensorRT-LLM Engram embedding lookup (Blackwell CuTe DSL) with MXFP4 table storage
+  mechanism: Loads an NVFP4 DeepSeek-V4.1-Flash export whose Engram tables declare engram_embed_quant='mxfp4', block size 32, UE8M0 scales and layers [1,14]. The two tables become [rows,128] uint8 (two
+    E2M1 values per byte, element 2k in the low nibble) with E8M0 scales in [rows,8], kept in pinned host memory (private or node-shared). The CuTe DSL lookup loads 8 bytes per 16-lane chunk and widens
+    E2M1 to E4M3 exactly (prmt with an 8-entry magnitude table plus sign bits) so a thread keeps as many host reads in flight as before; the attention-DP owner push widens the same way. FP8 table code paths
+    are unchanged.
+  reported_performance_evidence: 'VERBATIM: ''Host memory: the two tables take about 98 GB instead of 197 GB, plus about 6 GB of scales either way, split over the Engram ranks.'' GB300 lookup kernel, one
+    attention-TP4 head shard (6 of 24 heads, 96M rows), host-NUMA pinned, random hashes, BF16 output: ''1 | 9.6 | 8.6 | 0.89'', ''1280 | 22.9 | 17.8 | 0.78'', ''8192 | 79.3 | 49.5 | 0.62'' (tokens | E4M3
+    table us | E2M1 table us | ratio). CONTEXT: PR Performance section; GSМ8K full run scores 95.68 on GB300.'
+  tested_hardware: GB300 (SM103); 4-GPU attention-DP Engram tests; GSM8K with DSV4.1-Flash-1017-NVFP4.
+  applicability_to_our_target: TRT-LLM-specific implementation; SGLang has an equivalent packed-MXFP4 Engram gather (sgl-project/sglang#47935, merged 2026-11-04, commit 3f5b1bec8e00115bc8439b5b9a9da902822d2f82)
+    which is baseline for the SGLang B200 host-table path. The vLLM B200 recipe uses Engram with cpu_offload false/true but the table dtype is checkpoint-dependent; if the deployed checkpoint/path uses
+    FP8 Engram tables, packing to MXFP4 is a host-memory and lookup-latency gap.
+  known_risks: Requires the checkpoint to declare engram_embed_quant='mxfp4'; GB300 measured; host memory is still about 98 GB plus scales; TRT-LLM code is not portable to vLLM; vLLM packed-MXFP4 Engram
+    support is unverified.
+  verification_status: POTENTIALLY_APPLICABLE
+- title: '[TRTLLM-17385][feat] DSpark: ancestral draft sampling, block verification, and drafter context on prefix hits'
+  source_url: https://github.com/NVIDIA/TensorRT-LLM/pull/21478
+  date: '2026-11-18'
+  repo: NVIDIA/TensorRT-LLM
+  commit_or_pr: 02854fa2e3277adb5d57a372a4a94e85e6d4bc35
+  module: 'DSpark speculative decoding: draft sampling, block rejection verification, drafter context on KV prefix hits'
+  mechanism: 'Ancestral drafting: position k is drawn from base_k + bias(d_{k-1}) and the proposal distribution is stored; unfiltered drafts use the fused Triton markov_sampled_chain (per-position bias
+    GEMV, split Gumbel-max draw on 64 Philox bits, reduce that gathers the next Markov row), which is host-sync-free, CUDA-graph capturable and rank-identical. Block verification (Sun et al. 2024, arXiv:2403.10444)
+    replaces the chain kernel in the one-model rejection path with static-shape tensor arithmetic and counter-hash uniforms, so it also runs inside CUDA graphs. context_recompute_tail keeps a standalone
+    DSpark drafter''s context on KV prefix hits; rejection_sample_method: standard|block lives on DecodingBaseConfig.'
+  reported_performance_evidence: 'VERBATIM: ''Earlier three-pass runs relative to main''s rejection sampling (AL 3.9; 453 / 1585 / 4426 output tok/s at concurrency 1 / 8 / 64)'': ancestral drafting + token-level
+    verification AL ''4.13 / 4.16 / 4.12'' with output tok/s ''-6% / 0% / +2%''; ancestral drafting + block verification AL ''4.36 / 4.14 / 4.25'' with ''-3% / -2% / +1%. ''Block verification at max_batch_size
+    256 (~200k vocab): 0.04 GiB of extra graph memory and -0.02% KV capacity; step time at concurrency 64 is 30.5 ms standard vs 32.2 ms block, with output throughput level (±1%) and AL 4.14 → 4.25.'' Fused
+    chain sampler time per iteration under CUDA graphs (K=7, ~200k vocab) ''0.149 / 0.284 / 0.890 ms vs 0.197 / 0.324 / 1.156 ms'' at batch 1/8/64. CONTEXT: GB300 results, MiniMax-M3.1-Flash with its DSpark
+    drafter, TP4, K=7.'
+  tested_hardware: GB300, MiniMax-M3.1-Flash DSpark drafter, TP4, K=7.
+  applicability_to_our_target: The B200 vLLM recipe already sets rejection_sample_method:'block' and draft_sample_method:'probabilistic' with num_speculative_tokens:5, so block rejection is baseline in
+    both engines; the incremental pieces are the ancestral/Markov fused draft sampler and prefix-hit drafter context, which are not confirmed in vLLM DSV4.1. The acceptance-length methodology is directly
+    relevant to DSpark scheduling.
+  known_risks: Measured on MiniMax-M3.1, not DSV4.1; block verification costs about 5.6% step time at c64 for about 1% output throughput; prototype options; rejected with confidence scheduling, dynamic
+    trees and relaxed thinking acceptance; TRT-LLM implementation.
+  verification_status: ALREADY_IN_BASELINE
+- title: '[Perf][DSv4.1] Replay one row for far prefill chunks'
+  source_url: https://github.com/vllm-project/vllm/pull/65524
+  date: '2026-11-09'
+  repo: vllm-project/vllm
+  commit_or_pr: b389f03ff6f6aa02f3f1c15ca0893a5262b227d7
+  module: DSv4.1 CUDA-graph prefill chunk replay / decoder replay
+  mechanism: When a prefill chunk ends far enough before its prompt's end, the engine replays one row instead of the full chunk; later chunks never read the rows that were skipped. A config-derived bound
+    replaces the earlier model-runner hook and ModelState interface method, keeping the change inside vllm/models/deepseek_v41. With default settings 7 of 8 tails are skipped for a 124K prompt in 16K chunks,
+    and 3 of 4 for 64K.
+  reported_performance_evidence: 'VERBATIM: GB300, 2xGB300 TP2, vllm bench forward, DeepSeek-V4.1-Flash dummy weights: 16K chunk first ''141.65 | 135.90 | -5.75 ms (-4.1%)''; 16K chunk @64K ''-5.70 ms (-4.0%)'';
+    2K chunk @64K ''40.15 | 34.37 | -5.78 ms (-14.4%)''; 8K chunk @64K ''-5.96 ms (-6.9%)''; 64 decodes control ''12.63 | 12.64 | +0.1% (noise)''. ''A 124K prompt in 16K chunks skips 7 tails, which works
+    out to about 40 ms, or roughly -2.2% TTFT.'' GB200 DEP4: 16K chunk @64K ''178.89 | 172.86 | -6.03 ms (-3.4%)''; 2K chunk @64K ''38.12 | 31.99 | -6.13 ms (-16.1%)''. CONTEXT: PR Performance on GB300
+    and GB200 DEP4 sections.'
+  tested_hardware: GB300 (2xGB300 TP2) and GB200 DEP4 (4xGB200, TP1/DP4/EP).
+  applicability_to_our_target: The B200 vLLM recipe uses FULL_AND_PIECEWISE with decoder_replay_cudagraph_capture_sizes in TP4 variants 3/4 and DEP4, and this PR merged 2026-11-09 before the 2026-12-01
+    baseline snapshot. It is a prefill-side replay optimization (decode control unchanged), already baseline config-level.
+  known_risks: Only non-final prefill chunks; decode is unaffected; depends on last-row clamp/config-bound correctness tests; image pin not recorded; benefit scales with prompt length and chunking, so AgentX
+    traces must be checked rather than assumed.
+  verification_status: ALREADY_IN_BASELINE
+- title: '[Kernel][perf] optimize NCCL symm_mem vs custom_AR selection thresholds'
+  source_url: https://github.com/vllm-project/vllm/pull/33839
+  date: '2026-02-26'
+  repo: vllm-project/vllm
+  commit_or_pr: 31fb6f43dac735369851c1d908d3d6ed5d6dc1c2
+  module: 'vLLM allreduce selection: NCCL symmetric memory vs custom allreduce'
+  mechanism: 'Replaces the simple size threshold with a preferred-range policy: custom_AR is preferred at 4 GPUs for (16 KiB, 512 KiB) and at 8 GPUs for (16 KiB, 128 KiB); NCCL symmetric-memory allreduce
+    is used below and above those ranges. World sizes 2/4 use PyTorch two-shot allreduce; 6/8 use multimem_all_reduce. Enabled by VLLM_ALLREDUCE_USE_SYMM_MEM=1 (vLLM default-on for TP after the earlier
+    symm-mem PRs).'
+  reported_performance_evidence: 'VERBATIM: 8xH100 single node: ''2K - 16K | PyNCCL-symm | 1.35x - 1.48x faster than custom_AR''; ''128K - 1GB | PyNCCL-symm | 1.12x - 6.14x faster''; detailed ''16 MB |
+    812.4 | 132.3 | symm_mem (6.14x)''. 4xH100: ''2K - 16K | PyNCCL-symm | 1.21x - 1.30x faster''; ''512K - 1GB | PyNCCL-symm | 1.10x - 2.32x faster''. CONTEXT: 100 trials per config with CUDA graph; the
+    body states H100 and GB200 benchmarks and attaches a B200 single-node benchmark figure (''b200-8gpus-all-implementations'').'
+  tested_hardware: 8x and 4x H100 single node NVLink; B200 single-node benchmark figure attached; body states GB200 benchmarks.
+  applicability_to_our_target: 'The B200 TP4 recipe does not set VLLM_ALLREDUCE_USE_SYMM_MEM, so the default TP symmetric-memory allreduce path applies if the image contains this PR (merged 2026-02-26).
+    The B200 DEP4 recipe explicitly sets VLLM_ALLREDUCE_USE_SYMM_MEM: ''0'', disabling it; DEP4 is TP=1 and uses EP, so there is no TP allreduce to accelerate. Only relevant if a TP-allreduce bottleneck
+    appears in the TP4 curve.'
+  known_risks: B200 evidence is a figure, not a numbers table; thresholds are world-size-specific and hardware-specific; requires NVLink/fabric and symmetric-memory support; DEP4 disables the feature; no
+    demonstrated relevance to the DEP4 decode critical path.
+  verification_status: POTENTIALLY_APPLICABLE
+- title: Add kernels for DeepSeek v4.1
+  source_url: https://github.com/deepseek-ai/FlashMLA/pull/221
+  date: '2026-09-10'
+  repo: deepseek-ai/FlashMLA
+  commit_or_pr: 07a1089857b63e74e3133630c02b083b75e8d4b2
+  module: FlashMLA SM100 sparse attention kernels for DeepSeek-V4.1 (prefill and decode; FP8/FP4 KV), fused norm-rope-attn-rope-cast
+  mechanism: 'Adds DeepSeek-V4.1 kernel instantiations v41_h64, v41_h64_no_split, v41fp4_h64 and v41fp4_h64_no_split under csrc/kernels/sm100/decode/sparse/head64/, and touches the SM100 dense/prefill TMA
+    warp-specialized mainloop, epilogue and load collectives. The fused kernel combines Q-norm (V4 only, not V4.1), Q-RoPE, core attention, O-RoPE conjugate and cast to FP8. V4.1 KV formats: 528 bytes/token
+    FP8 (512 E4M3 values + 16 E8M0 scales) and 288 bytes/token FP4 (256 bytes of 512 E2M1 values + 32 E4M3 scales, valid only as extra_k_cache).'
+  reported_performance_evidence: 'VERBATIM README at main bfba1fdfafc28fd9eb9b8e91319033976339940c (2026-11-28): ''On B200 with CUDA 13.3, it achieves up to 1460 TFlops during prefill and 950 TFlops during
+    decoding.'' (fused norm-rope-attn-rope-cast); ''It achieves up to 1350 TFlops on B200 with CUDA 13.3.'' (MLA sparse prefill); ''It achieves up to 1024 TFlops on B200 with CUDA 13.3.'' (MLA sparse decoding).
+    Release note: ''2026.09.10 Release of DeepSeek v4.1''s Attention Kernels''. CONTEXT: README benchmark section and release history; best-case TFlops, not end-to-end.'
+  tested_hardware: B200 (SM100) with CUDA 13.3 for the README TFlops claims; later README updates cover SM103 and Ascend 950.
+  applicability_to_our_target: 'The SGLang B200 recipe uses dsv4-attn-backend: flashmla (and trtllm for c4+); the vLLM B200 TP4 variant 3 uses FLASHMLA_SPARSE_DSV41 and DEP4 uses FLASHMLA_MEGA_ATTN_DSV41.
+    These DSV4.1 kernels are the model''s primary sparse attention implementation and are baseline for the paths that call FlashMLA. The FP4 KV format is relevant to the recipe''s indexer_kv_dtype mxfp4/MXFP4
+    cache question, but the recipe uses kv-cache-dtype fp8; whether main KV is FP8 or FP4 under the recipe flags is unverified.'
+  known_risks: 'PR body is empty; mechanism inferred from changed file paths and README. README TFlops are best-case and may include kernel revisions later than PR #221. Exact FlashMLA version pinned by
+    the recipes is unverified; vLLM may vendor a different FlashMLA build. The recipe''s fp8 KV dtype may not exercise the 288-byte FP4 extra-cache path.'
+  verification_status: ALREADY_IN_BASELINE
+- title: '[DSV4.1] Combine DSpark decode and prefill kernel optimizations'
+  source_url: https://github.com/sgl-project/sglang/pull/39370
+  date: '2026-09-15'
+  repo: sgl-project/sglang
+  commit_or_pr: ''
+  module: python/sglang/kernels/ops (DSpark accept/fast-argmax/sharded-greedy, mHC and all-reduce fusion, MXFP8 epilogue) + python/sglang/srt/layers/attention/deepseek_v4_backend.py; 58 files changed
+  mechanism: Combines compact greedy argmax over NVLink, model-specific DSpark metadata/KV handling, small-row all-reduce/mHC/norm/quant fusion, Q RMSNorm + MXFP8 quantization and prefill improvements.
+    Drops the custom small-batch paged attention kernel and uses the upstream attention backend with ordinary inverse RoPE.
+  reported_performance_evidence:
+    verbatim:
+    - '| BS1 median output tps | 901.33 | **1070.80** |'
+    - '| C64 output tps | 5659.61 | **7621.19** |'
+    - Relative to this fresh upstream control, the complete PR improves observed C64 throughput by 34.66%.
+    context: 4xGB300, TP4/EP1, DSpark block 5, 4096 input / 1024 output, simulated acceptance 5.5, temperature 0, ignore_eos; table compares upstream 8bd60a9913 with final 7322accddb. The body says throughput
+      was not rerun on the final merge head (9623e904); that head passed 96 mHC CUDA-graph cases and smoke serving only.
+  tested_hardware: NVIDIA GB300 (4x, TP4/EP1); sglang-kernel 0.4.7 / sgl-deep-gemm 0.2.0 in an isolated environment
+  applicability_to_our_target: 'Structurally the same cell as our 4x B200 single-node TP4 aggregated DSpark5 deployment. It targets the DSV4.1 SM10x model path; B200 is SM100 and was not measured. The PR
+    itself merged to the dsv4.1 branch, but the body''s source snapshot 01d34d7b was re-landed byte-identically to main via #39646/#39648/#39653/#39656/#39671 and model integration #38798, all before the
+    pinned nightly.'
+  known_risks:
+  - Throughput numbers predate the final merge head and were not rerun there.
+  - B200 SM100 was not measured; GB300 gains may not transfer.
+  - Later mainline refactors moved or renamed kernel files (e.g. fast_argmax.py and sharded_greedy.py are absent at the pinned nightly's e45e1d0c tree, though all_reduce_mhc.py and dspark_accept.py remain).
+  verification_status: ALREADY_IN_BASELINE
+- title: '[Perf] deepseek-v4.1: Run decoder replay tail graphs in prefill-graph steps and under DP attention'
+  source_url: https://github.com/sgl-project/sglang/pull/45107
+  date: '2026-10-19'
+  repo: sgl-project/sglang
+  commit_or_pr: ''
+  module: python/sglang/srt/model_executor/runner/row_bucket_graph_runner.py; python/sglang/srt/models/deepseek_v4_replay_tail.py; python/sglang/srt/models/deepseek_v4.py; python/sglang/srt/layers/attention/deepseek_v4_backend.py
+  mechanism: Decoder-replay tail layers (from late_layer_start over each request's last 128 extend rows) replay from row-bucket breakable CUDA graphs in prefill-graph steps and under DP attention. An eager
+    break switches to exact-row tail metadata; every DP rank captures/replays the largest rank's bucket and idle ranks participate; the MegaMoE path requires the prefill graph to be disabled.
+  reported_performance_evidence:
+    verbatim:
+    - 'TP4, breakable prefill graph (max 8K tokens): cold 8K TTFT 146.4 -> 100.4 ms; 64K cached prefix + 2048 TTFT 178.0 -> 121.4 ms; saturated 8K-input prefill at concurrency 64, 59.9K -> 82.1K tok/s (+37%);
+      GSM8K 96.97% vs 96.74%.'
+    - 'DP4 attention + TP MoE, eager: cold 8K TTFT 368.3 -> 233.7 ms; saturated prefill 93.7K -> 140.9K tok/s (+50%); GSM8K 96.89% vs 96.97%.'
+    context: 'DeepSeek-V4.1-Flash on GB300 with DSpark; baseline is main before #45059 (58ad0748a6); GSM8K is sgl-eval, 1319 examples, no thinking. The body also reports DP4+breakable-prefill +12% saturated
+      prefill and DP2+MegaMoE eager cells.'
+  tested_hardware: NVIDIA GB300; TP4, DP4+TP MoE, DP2+MegaMoE
+  applicability_to_our_target: 'In the pinned nightly (merged 2026-10-19, before the 2026-11-06 image commit). Our B200 SGLang DP4 points run attention DP + MegaMoE with cuda-graph-backend-prefill disabled,
+    which matches the tested DP2+MegaMoE eager cell. TP4 aggregate c4/c8 points also disable prefill graphs and only get the eager-prefill tail path from predecessor #45059. The +37% TP4 prefill-graph cell
+    requires enabling prefill graphs, which the baseline does not do.'
+  known_risks:
+  - 'Tail graphs add GPU memory not counted by KV sizing (predecessor #45059 reports 16 buckets took 2.2 GiB per GPU on GB300 TP4).'
+  - The MegaMoE path requires prefill graphs disabled.
+  - B200 was not measured.
+  verification_status: ALREADY_IN_BASELINE
+- title: '[perf] Collapse the DP attention scheduler sync to a single D2H copy'
+  source_url: https://github.com/sgl-project/sglang/pull/34338
+  date: '2026-08-11'
+  repo: sgl-project/sglang
+  commit_or_pr: ''
+  module: python/sglang/srt/managers/scheduler_components/dp_attn.py; python/sglang/srt/batch_overlap/two_batch_overlap.py
+  mechanism: Collapses the DP-attention scheduler's per-step sync (two .cpu() columns, three min/max reductions and a downstream .tolist()) into one contiguous D2H copy with host-side slicing, removing
+    five device syncs per scheduler step; MLPSyncBatchInfo now carries the host tensor.
+  reported_performance_evidence:
+    verbatim:
+    - 'Microbenchmark (4 DP ranks, interleaved A/B): consuming the gathered tensor drops 454.6 us -> 172.0 us, i.e. **282 us saved per scheduler step**'
+    - 'E2E (DeepSeek-V4-Flash, DP4 + EP + MTP, A/B/A across restarts) at 4 concurrent: **TPOT 7.90 -> 7.63 ms (-2.9%)**, output throughput +3.1%'
+    context: Microbenchmark on 4 DP ranks, interleaved A/B; E2E DeepSeek-V4-Flash, DP4+EP+MTP, A/B/A across restarts, concurrency 4. At concurrency 64 the body reports no resolvable effect because machine
+      drift (+5.4%) exceeded the signal.
+  tested_hardware: Not stated in the PR body (4 DP ranks; DeepSeek-V4-Flash). UNVERIFIED exact hardware.
+  applicability_to_our_target: In the pinned nightly (merged 2026-08-11). Our B200 SGLang DP4 points use attention DP and inherit it. The saving is fixed per scheduler step and only shows when the scheduler
+    CPU is the critical path, i.e. low-concurrency agentic points; the PR itself saw no resolvable effect at concurrency 64.
+  known_risks:
+  - E2E effect measured only at concurrency 4.
+  - Hardware model is not named in the PR body.
+  - Benefit disappears when the engine is not scheduler-bound.
+  verification_status: ALREADY_IN_BASELINE
+- title: '[Perf] spec: radix top-k for speculative verify target probabilities'
+  source_url: https://github.com/sgl-project/sglang/pull/46186
+  date: '2026-11-11'
+  repo: sgl-project/sglang
+  commit_or_pr: ''
+  module: python/sglang/kernels/ops/sampling/topk.py; python/sglang/srt/speculative/dflash_utils.py; python/sglang/srt/models/dflash.py
+  mechanism: Adds radix_topk over raw logits (FlashInfer radix top-k with torch.topk fallback) in build_speculative_verify_target_probs, applies temperature only to the selected values, and removes the
+    full [rows, vocab] fp32 temporary and full-vocabulary torch.topk. Covers DFLASH, DSPARK, UNO dense verification and sampling-mask capture.
+  reported_performance_evidence:
+    verbatim:
+    - '| 1024 | 3.77 ms | 1.04 ms | 1.89 to 0.95 GiB |'
+    - 'Compact (ragged) DSpark verification still builds probabilities for all bs x W rows of its strided buffer. Its zero-logit padding rows are all ties and cost the radix kernel about 4x a normal row:
+      1024 rows with half padding take 2.0 ms, against 1.0 ms with none (3.8 ms before this change).'
+    context: 'Microbenchmark on GB300, vocab 248,320, top_k 20, top_p 0.95, temperature 1. End-to-end Qwen3.8-27B with a DFlash2 draft (block 8), TP1, GB300, SPEED-Bench first turns: decode tok/s +4.0%
+      at concurrency 64 and +4.1% at 128; acceptance length unchanged at 3.58-3.61.'
+  tested_hardware: NVIDIA GB300
+  applicability_to_our_target: Merged 2026-11-11, after the pinned SGLang image commit e45e1d0c (2026-11-06), so it is not in the baseline. It applies to the DSpark verify path, but DSV4.1's vocabulary
+    is 129,280 vs 248,320 in the microbench, so absolute millisecond savings are smaller, and our c1-c24 TP4 points are small-row where the call is launch-bound at about 0.5 ms both before and after. The
+    PR's own DSpark note says padded verify rows still cost about 4x and restricting work to verified rows is left as follow-up.
+  known_risks:
+  - No DSV4.1 end-to-end measurement.
+  - Small-row (c1-c24) points are launch-bound and see little gain.
+  - Ties at the top-k boundary may select different ids than torch.topk (same kept count and probabilities).
+  - Compact DSpark verification still pays padded rows.
+  verification_status: POTENTIALLY_APPLICABLE
+- title: '[Perf] scheduler: Cut per-step host work in the batch-1 speculative decode loop'
+  source_url: https://github.com/sgl-project/sglang/pull/50032
+  date: '2026-11-28'
+  repo: sgl-project/sglang
+  commit_or_pr: ''
+  module: python/sglang/srt/managers/scheduler.py; schedule_batch.py; sampling/sampling_batch_info.py; model_executor/cuda_graph_buffer_registry.py; speculative/dspark_components/dspark_draft.py
+  mechanism: 'Removes repeated per-step Python host work at batch 1: itemgetter-based ScheduleBatch snapshots, __dict__ copy for SamplingBatchInfo, a host-side num_token_non_padded fill, cached GraphSlot
+    head views and zero-width relay fields, conditional DFlash kv-length uploads, and an opt-in SGLANG_OPT_FREEZE_ENV_READS environment-read memo.'
+  reported_performance_evidence:
+    verbatim:
+    - At batch 1 the scheduler's host work per decode step is close to the GPU step itself on fast speculative stacks (DeepSeek-V4.1-Flash with DSpark, about 2.5 ms per step on GB300).
+    - '| main + this PR | 2561.9 | 2559.6 | 2560.8 |'
+    - '| **Difference** | -200.2 | -219.6 | **-209.9 us/step, about 7.6 %** |'
+    context: 'Same deployment, batch 1, ISL 8K / OSL 1K, simulated acceptance length 3.51, fixed expert routing. First stack on GB300: main 2566.6 us/step vs 2542.2 (-24.4 us, about 1%). Second faster stack
+      (plugin batch-1 attention core on the v41_new KV layout, not fully upstream): 2770.6 vs 2560.8 (-209.9 us, about 7.6%), full-response inter-token latency -0.102 ms/token.'
+  tested_hardware: NVIDIA GB300; the second measurement used a faster non-fully-upstream megakernel stack
+  applicability_to_our_target: Merged 2026-11-28, after the pinned image. Our SGLang TP4 c1 point is exactly batch-1 DSpark with one running request and a batch-1 decode graph. The gain is bounded by how
+    far the host loop sits above the GPU step; B200's GPU step is likely slower than GB300's, so expect closer to the about-1% first measurement than the 7.6% plugin-stack number.
+  known_risks:
+  - The 7.6% number uses a non-upstream plugin stack.
+  - SGLANG_OPT_FREEZE_ENV_READS is opt-in and can interact with torch.compile (recompiles at freeze if a compiled function reads EnvField).
+  - B200 was not measured.
+  verification_status: POTENTIALLY_APPLICABLE
+- title: '[Perf] hicache: Fence write_back eviction copies on the forward stream instead of blocking the scheduler'
+  source_url: https://github.com/sgl-project/sglang/pull/50469
+  date: '2026-11-22'
+  repo: sgl-project/sglang
+  commit_or_pr: ''
+  module: python/sglang/srt/managers/cache_controller.py; python/sglang/srt/managers/scheduler.py; python/sglang/srt/mem_cache/unified_radix_cache.py
+  mechanism: Under HiCache write_back, submits the eviction D2H copies and makes the forward stream wait on each copy's finish event instead of blocking the scheduler on Event.synchronize(); acks and demotion
+    proceed immediately. Blocking is kept where freed slots or host pages can be touched outside forward/load-stream order (L3 storage, buffer pipeline, cache linker, unified memory pool, PD decode).
+  reported_performance_evidence:
+    verbatim:
+    - '| end-to-end tok/s/GPU | 958.8k (957.5k / 960.0k) | **998.9k (+4.2%)** (1001.9k / 996.0k) |'
+    - '| TTFT p50 / p90 | 4.26 s / 12.0 s | **2.73 s / 9.6 s** |'
+    - An earlier profile of this setup showed prefill GPU idle falling from 20.6% to 9.5% with this change.
+    context: 'DSv4.1-Flash, GB300, disaggregated prefill/decode with 14 prefill servers + DEP16 decode, overlap scheduling on, mid-curve agentic multi-turn replay, 1200 s per run; same-day A/B, 2 runs per
+      arm, only this diff differs (both arms include #47650); GSM8K 0.9735/0.9750 strict-match under load.'
+  tested_hardware: NVIDIA GB300; disaggregated 14 prefill + DEP16 decode
+  applicability_to_our_target: Merged 2026-11-22, after the pinned image. Baseline B200 SGLang DP4 points use HiCache write_back with direct IO and page_first_direct, so the mechanism applies to their evictions.
+    However, the B200 deployment is aggregated (one engine), not the tested 14P+DEP16 disaggregated topology, so the +4.2% may shrink. Requires overlap scheduling.
+  known_risks:
+  - Measured only in a disaggregated topology.
+  - Aggregated B200 behavior is unmeasured.
+  - Several configurations still block (L3 storage, buffer pipeline, cache linker, unified memory pool, PD decode).
+  verification_status: POTENTIALLY_APPLICABLE
+- title: '[Perf] dspark: opt-in MXFP8 draft lm_head on SM10x via --speculative-dspark-lm-head-dtype'
+  source_url: https://github.com/sgl-project/sglang/pull/49595
+  date: '2026-11-10'
+  repo: sgl-project/sglang
+  commit_or_pr: ''
+  module: python/sglang/srt/models/dspark.py; srt/arg_groups/fields/spec.py; srt/arg_groups/speculative_hook.py; srt/environ.py
+  mechanism: Adds --speculative-dspark-lm-head-dtype {fp8,mxfp8}. The mxfp8 path quantizes the target lm_head weight once and runs the DSpark draft projection through FlashInfer CuTe DSL mm_mxfp8 on Blackwell;
+    fp8 uses torch._scaled_mm on gfx95x. Target verify logits are unchanged, so output is unaffected by the draft projection precision.
+  reported_performance_evidence:
+    verbatim:
+    - 'Standalone on VR, 672 x 129280 x 5120, ratio to the bf16 cuBLAS GEMM: MXFP8 incl. activation quantize 0.59; `torch._scaled_mm` rowwise fp8 0.89.'
+    - 'DEP16 decode at 224 requests per rank (DSpark, simulated acceptance 3.25), median step ratio on/off, two runs per arm per node set: node set A 0.9935, node set B 0.9940.'
+    context: 'DeepSeek-V4.1-Flash DEP16 on 4 ''VR'' nodes; GSM8K 1319 questions 5-shot: 0.903 off / 0.905 on (node set A), 0.916 / 0.898 (node set B); mean accept length 2.966/2.964 and 2.896/3.009; run-to-run
+      GSM8K noise about 0.6 points.'
+  tested_hardware: NVIDIA Blackwell (mxfp8 requires SM10x). The body calls the nodes 'VR' and does not name the GPU model; exact hardware UNVERIFIED.
+  applicability_to_our_target: Merged 2026-11-10, after the pinned image. Baseline SGLang uses DSpark5 but does not pass the new flag, so it runs the bf16 lm_head. B200 is Blackwell SM100 and should support
+    the mxfp8 path. The measured gain is only about 0.6% of decode step time at 224 requests per rank, and the cached MXFP8 weight adds about 0.66 GB per rank.
+  known_risks:
+  - Small gain (about 0.6% of decode step).
+  - Exact hardware model is not named.
+  - Adds about 0.66 GB per rank.
+  - GSM8K run-to-run noise is about 0.6 points.
+  verification_status: POTENTIALLY_APPLICABLE
+- title: '[Perf] [NVIDIA] dsv41: Lift 1024-row decode limits in fused mHC post and FlashInfer MXFP8 autotune'
+  source_url: https://github.com/sgl-project/sglang/pull/53032
+  date: '2026-11-26'
+  repo: sgl-project/sglang
+  commit_or_pr: ''
+  module: python/sglang/kernels/ops/layernorm/mhc_post_combine_norm_decode.py; srt/model_executor/runner/base_runner.py; srt/model_executor/runner/flashinfer_autotune.py; srt/models/deepseek_v4.py
+  mechanism: Lifts the 1024-row caps in the fused mHC post decode kernel and in FlashInfer MXFP8 autotune (adds a bucket-1280 tactic), and restores side-stream overlap for the mHC decode path.
+  reported_performance_evidence:
+    verbatim:
+    - '| **MXFP8 autotune + mHC (this PR)** | **1083.8k (+0.8–1.2%)** | **106.8 (+3.9–4.1%)** | **32.6 (-1.2 ms, -3.6%)** | **19.4** |'
+    - The two fixes split the `-1.2 ms/step` decode speedup evenly (`-0.6 ms` from MXFP8 bucket-1280 autotune and `-0.6 ms` from fused mHC + restored side-stream overlap).
+    context: End-to-end DeepSeek-V4.1-Flash FP4 on GB300, 8 prefill + DEP16 decode, decode cap 192 / 1,152 verify rows per rank, concurrency 9000, DSpark block 5, 1200 s; baseline is 3 runs; kernel microbench
+      is 1xGB300 with a 50-call CUDA graph.
+  tested_hardware: NVIDIA GB300
+  applicability_to_our_target: Merged 2026-11-26, after the pinned image. The benefit starts at 1024+ decode/verify rows per rank. Our B200 SGLang DP4 points allow 256 running requests across 4 attention-DP
+    ranks (about 64 per rank; 6-token DSpark verify rows about 384 per rank), and the TP4 c24 point allows 48 running requests (up to about 288 verify rows), so the 1024-row cap likely does not bind at
+    recipe concurrencies. It could matter for larger DP8/TP8 or higher admission.
+  known_risks:
+  - Benefit confined to the >1024-row regime.
+  - GB300 only; B200 unmeasured.
+  - Requires a newer SGLang nightly.
+  verification_status: POTENTIALLY_APPLICABLE
+- title: '[Perf][Core] Reduce per-block CPU cost of KV block allocation and caching'
+  source_url: https://github.com/vllm-project/vllm/pull/65831
+  date: '2026-11-06'
+  repo: vllm-project/vllm
+  commit_or_pr: ''
+  module: vllm/v1/core/block_pool.py; vllm/v1/core/kv_cache_manager.py; vllm/v1/core/kv_cache_utils.py; vllm/distributed/kv_transfer/kv_connector/v1/nixl/pull_scheduler.py
+  mechanism: Reduces per-block Python work on the scheduler's main thread when an async KV load starts, is promoted to running, and finishes, so schedule() cost from block allocation and prefix-cache bookkeeping
+    scales less with prompt length.
+  reported_performance_evidence:
+    verbatim:
+    - For a 140K-token request, start + promote + finish CPU time drops about 50% on a DeepSeek-V4.1-shaped KV layout (2.66 to 1.34 ms) and about 45% with one group at block size 16 (10.55 to 5.79 ms).
+    - '**Not yet shown:** an end-to-end improvement. These are scheduler-only numbers, with no real P/D run, so the effect on `schedule()` time and GPU wait in serving is unmeasured.'
+    context: Real Scheduler + NIXL scheduler connector, no GPU or transfer; GB200 host (aarch64), Python 3.12, 32 requests, 140K tokens; the DSv4.1 KV layout (compressed MLA at 128, MLA sliding window at
+      32, ring block at 8, hash block 32) is hand-built, and the 128-token window is an assumption; numbers predate the final get_new_blocks loop split.
+  tested_hardware: NVIDIA GB200 host (aarch64); CPU-only scheduler measurement with no GPU
+  applicability_to_our_target: Merged 2026-11-06, after the pinned vLLM image commit 40941f2c (2026-11-03), so it is not in the baseline. Directly relevant to vLLM DEP4/DEP8 DP decode where a slow schedule()
+    on one rank holds up the per-step all-reduce, and to 100K-1M-token prompts. Aggregated TP4 is less affected. No end-to-end gain was shown.
+  known_risks:
+  - No end-to-end evidence; scheduler-only.
+  - The DSv4.1 KV layout is a hand-built model with an assumed 128-token window.
+  - Aggregated TP4 benefits less than DP decode.
+  verification_status: POTENTIALLY_APPLICABLE
+- title: '[Perf][EPLB] Copy rebalanced experts back from the buffer in one launch per weight'
+  source_url: https://github.com/vllm-project/vllm/pull/66660
+  date: '2026-11-10'
+  repo: vllm-project/vllm
+  commit_or_pr: ''
+  module: vllm/distributed/eplb/eplb_state.py; vllm/distributed/eplb/rebalance_execute.py
+  mechanism: Copies all moved expert rows of an EPLB weight tensor back from the rebalance buffer in one Triton launch instead of one copy_ per moved expert row (plus one per duplicated row); weights stay
+    byte-identical to main.
+  reported_performance_evidence:
+    verbatim:
+    - Per-layer copy-back host time drops from 0.44–6.1 ms to 0.20–0.30 ms once 8 or more rows move, and GPU time drops 1.8–4.7x (GB200, table below).
+    - 'Not included: an end-to-end serving benchmark. The change only affects rearrangement steps (one MoE layer per step, every `step_interval` steps).'
+    context: One GB200, one move_from_buffer call (one layer), median of 9 alternating runs, GPU kept busy so launches never block; DeepSeek-V3-shaped experts (H=7168, I=2048) with ep_size 8; tests run
+      on 4xGB200.
+  tested_hardware: NVIDIA GB200
+  applicability_to_our_target: Merged 2026-11-10, after the pinned vLLM image. The B200 vLLM recipe enables expert parallelism but NOT EPLB (no --enable-eplb), so this does not apply to the baseline as
+    configured. It becomes relevant only if the campaign adopts EPLB on DEP4/DEP8; then it removes multi-millisecond host stalls during rearrangement. The benchmark uses DeepSeek-V3 expert shapes, not DSV4.1.
+  known_risks:
+  - No end-to-end serving benchmark.
+  - Only rearrangement steps are affected.
+  - Requires EPLB + async rearrangement, which the baseline does not enable.
+  - ROCm path untested; expert shapes are DeepSeek-V3, not DSV4.1.
+  verification_status: POTENTIALLY_APPLICABLE
+- title: '[Perf][DSv4.1] Share Engram host tables as host-NUMA cuMem across DP ranks'
+  source_url: https://github.com/vllm-project/vllm/pull/62359
+  date: '2026-10-29'
+  repo: vllm-project/vllm
+  commit_or_pr: ''
+  module: vllm/models/deepseek_v41/common/engram.py; vllm/models/deepseek_v41/nvidia/ops/engram_host_table.py; vllm/config/engram.py; vllm/utils/cpu_resource_utils.py
+  mechanism: Allocates the shared Engram host tables as host-NUMA cuMem mapped with 2M pages instead of /dev/shm 64K pages; rank 0 creates the table on its GPU's NUMA node and broadcasts FABRIC handles
+    to node-local DP ranks, with /dev/shm fallback. Also fixes orphaned /dev/shm tables, adds an available-host-memory OOM pre-check, and applies mbind(MPOL_LOCAL) under --numa-bind.
+  reported_performance_evidence:
+    verbatim:
+    - '| prefill 32768 | 346.76 ms | 333.93 ms | -3.7% |'
+    - '| prefill 4096 | 56.72 ms | 50.87 ms | -10.3% |'
+    - '`vllm bench forward` (median per-rank forward):'
+    context: GB200, DEP4, numactl per rank, dummy weights, uniformly random tokens, same-node back-to-back A/B; decode lookups already overlap on a side stream, and real text repeats 15-22% of rows so real
+      prefill gains should be somewhat smaller. Row-sorting microbench runs on GB300.
+  tested_hardware: NVIDIA GB200 (forward benchmark); GB300 (row-sorting microbenchmark)
+  applicability_to_our_target: Merged 2026-10-29, before the pinned vLLM image commit 40941f2c (2026-11-03), so it is in the baseline. Baseline B200 vLLM TP4 c10/c16/c24 use engram-config cpu_offload=true
+    with use_thp and get this path when FABRIC handles are available; c4 and DEP4/DEP8 keep Engram on GPU, so it does not apply there. The shared tables are 2 layers x 94.4 GiB per node, so host-memory
+    headroom and NUMA/FABRIC availability are prerequisites.
+  known_risks:
+  - Only host-Engram points (TP4 c10-c24), not GPU-resident Engram points.
+  - Needs FABRIC handles and host memory headroom.
+  - Real text repeats 15-22% of rows, so prefill gains are smaller than the random-token table.
+  - Decode shows 0% change.
+  verification_status: ALREADY_IN_BASELINE
+- title: '[Perf][DSA] Rank BF16 prefill indexer logits with DeepSelect by default on SM100'
+  source_url: https://github.com/vllm-project/vllm/pull/66352
+  date: '2026-11-28'
+  repo: vllm-project/vllm
+  commit_or_pr: ''
+  module: vllm/model_executor/layers/indexer_topk.py; vllm/model_executor/layers/sparse_attn_indexer.py; vllm/config/kernel.py
+  mechanism: With sparse_indexer_topk_backend='auto', ranks the sparse-indexer prefill BF16 MQA logits with DeepSelect on SM100/SM103 instead of converting them to FP32 and using top_k_per_row_prefill;
+    decode, explicit backends and batch-invariant mode are unchanged, and dense-path NaN rows get -1 instead of DeepSelect's out-of-range index.
+  reported_performance_evidence:
+    verbatim:
+    - 'Prefill top-k on real DeepSeek-V4.1-Flash logits, 4K to 1M keys per row: 1.71–7.31× faster on B200.'
+    - after a 512K prefix hit, the `vllm bench serve` median TTFT of 8,064 new tokens is 3.4–5.3% lower in each of 4 rounds (token-id prompts).
+    context: Prefill top-k microbenchmark on 1x B200 with real DeepSeek-V4.1-Flash logits; end-to-end 2xB300 TP2, real DeepSeek-V4.1-Flash-1017 weights, MXFP4 indexer cache (the recipe), DSpark k=5, prefix
+      caching on, 512K-token shared prefix + 8,064 new tokens, 4 alternating rounds.
+  tested_hardware: NVIDIA B200 (kernel microbenchmark); 2x NVIDIA B300 TP2 (end-to-end)
+  applicability_to_our_target: 'The PR merged 2026-11-28, after the pinned vLLM image 40941f2c, so its auto-default change is not in the image. However, the baseline recipe explicitly sets sparse_indexer_topk_backend=''deep_select''
+    for TP4 c4 and for DEP4/DEP8, and DeepSelect prefill ranking exists since #62240 (merged 2026-10-28, ancestor of 40941f2c). Those points already get the mechanism. TP4 c10-c24 set only enable_flashinfer_autotune
+    (backend auto) and do not get it without the PR or an explicit flag.'
+  known_risks:
+  - 'Baseline enables it only partially: explicit deep_select at c4/DEP4/DEP8, not TP4 c10-c24.'
+  - B200 evidence is a kernel microbenchmark; the end-to-end TTFT result is B300.
+  - The PR's auto-default change is absent from the pinned image.
+  verification_status: ALREADY_IN_BASELINE
+already_in_baseline:
+- 'Sparse MLA decode backends: vLLM B200 TP4 uses FLASHINFER_MLA_SPARSE_DSV41 (3 of 4 variants) and FLASHMLA_SPARSE_DSV41 (1 of 4); vLLM B200 DEP4 uses FLASHMLA_MEGA_ATTN_DSV41; SGLang B200 uses dsv4-attn-backend
+  flashmla at c1 and trtllm at c4+. Evidence: /tmp/rsi-m0-research/inferencex/inferencex-e2e/benchmarks/single_node/srt-slurm-recipes/dsv41flash/{vllm,sglang}/b200-fp4-mtp/agentic.yaml at InferenceX 8cda79a16d9e00778f2cf808d5225c3051a652ff.'
+- 'Sparse indexer: every B200 variant sets indexer_kv_dtype mxfp4 and indexer_sparse_logits true; TP4 variant 1 and DEP4 set sparse_indexer_topk_backend deep_select. Upstream #66352 (63bcaee474196b19be52910cd7342d1920ea344a)
+  makes auto select DeepSelect on SM100/SM103, and #61039 (7c3f7e5500c85aacb72aab50bd1ce05485b1d73a) adds length-aware candidate-block selection. Evidence: same vLLM recipe; URLs https://github.com/vllm-project/vllm/pull/66352
+  and https://github.com/vllm-project/vllm/pull/61039.'
+- 'MXFP4 expert MoE / MegaMoE: vLLM B200 DEP4 sets kernel-config moe_backend deep_gemm_mega_moe; SGLang B200 DEP4 (c48+) sets moe-a2a-backend megamoe, moe-runner-backend flashinfer_mxfp4 and SGLANG_OPT_DEEPGEMM_MEGA_MOE_NUM_MAX_TOKENS_PER_RANK=16384.
+  Evidence: local vLLM and SGLang B200 recipes at InferenceX 8cda79a16d9e00778f2cf808d5225c3051a652ff.'
+- 'Engram: the B200 vLLM DEP4 recipe sets engram-config ''{"cpu_offload":false,"embedding_across_dp":true}'', i.e. GPU tables with peer reads (vLLM #62091, 85e199e60ca87a4b136aeaa0842541139b94c778), not
+  host cpu_offload. TP4 variants use cpu_offload:false in one variant and cpu_offload:true+use_thp:true in three. SGLang B200 uses host Engram tables with SGLANG_ENABLE_DSV41_ENGRAM_HOST_TABLE=1 and per_rank
+  layout. This is a correction to the task shorthand ''engram cpu_offload''. Evidence: local recipes at InferenceX 8cda79a16d9e00778f2cf808d5225c3051a652ff.'
+- 'DSpark: vLLM B200 sets num_speculative_tokens 5, draft_sample_method probabilistic, rejection_sample_method block and enable_adaptive_verification false; SGLang B200 sets speculative-algorithm DSPARK
+  and speculative-dspark-block-size 5. Block rejection is therefore already in the baseline (TRT-LLM #21478 mechanism, 02854fa2e3277adb5d57a372a4a94e85e6d4bc35). Evidence: local B200 recipes at InferenceX
+  8cda79a16d9e00778f2cf808d5225c3051a652ff.'
+- 'CUDA graphs: vLLM B200 uses FULL_AND_PIECEWISE with cudagraph_capture_sizes and, in TP4 variants 3/4 and DEP4, decoder_replay_cudagraph_capture_sizes; SGLang B200 uses cuda-graph-max-bs-decode 64. The
+  DSv4.1 one-row prefill replay (#65524, b389f03ff6f6aa02f3f1c15ca0893a5262b227d7) merged before the baseline snapshot. Evidence: local B200 recipes at InferenceX 8cda79a16d9e00778f2cf808d5225c3051a652ff.'
+- 'FlashMLA DeepSeek-V4.1 sparse kernels (PR #221, 07a1089857b63e74e3133630c02b083b75e8d4b2) and the SGLang small-head sparse prefill specialization (sgl-project/sglang#48891 + sgl-project/FlashMLA#27,
+  163c2424aaae00bea7c990dcd12bac4756e1a486 / 601352079ca04ae7df7bb7d330a5d05a11a33d23) are baseline for the SGLang flashmla path and for vLLM''s FLASHMLA_* variants. Evidence: local B200 recipes at InferenceX
+  8cda79a16d9e00778f2cf808d5225c3051a652ff; README https://github.com/deepseek-ai/FlashMLA/blob/bfba1fdfafc28fd9eb9b8e91319033976339940c/README.md.'
+- 'SGLang HiCache is baseline in DEP4: enable-hierarchical-cache true, hicache-io-backend direct, hicache-mem-layout page_first_direct, hicache-ratio 2, hicache-write-policy write_back, plus KV_OFFLOADING=dram.
+  Evidence: local SGLang B200 recipe at InferenceX 8cda79a16d9e00778f2cf808d5225c3051a652ff.'
+- 'Symmetric-memory allreduce is present in vLLM but not active in the B200 DEP4 baseline: DEP4 sets VLLM_ALLREDUCE_USE_SYMM_MEM: ''0''; TP4 variants leave it unset. Evidence: local vLLM B200 recipe at
+  InferenceX 8cda79a16d9e00778f2cf808d5225c3051a652ff (lines 120, 162), upstream https://github.com/vllm-project/vllm/pull/33839 (31fb6f43dac735369851c1d908d3d6ed5d6dc1c2).'
+- 'Mega mHC prefill is toggled per SGLang variant via SGLANG_OPT_DSV41_MEGA_MHC_PREFILL (1 at c4/c8, 0 at c1 and DEP4). Evidence: local SGLang B200 recipe at InferenceX 8cda79a16d9e00778f2cf808d5225c3051a652ff.'
+- item: 'Pinned baselines: SGLang image lmsysorg/sglang:nightly-dev-cu13-20261107-e45e1d0c (build commit e45e1d0c, 2026-11-06); vLLM image vllm/vllm-openai:cu134-nightly-40941f2c4ba96fba0a7e282a5355e89cd74d9ac5
+    (main commit 40941f2c, 2026-11-03).'
+  evidence: https://github.com/SemiAnalysisAI/InferenceX/blob/8cda79a16d9e00778f2cf808d5225c3051a652ff/inferencex-e2e/configs/nvidia-master.yaml lines 7051 and 7067 (local /tmp/rsi-m0-research/inferencex/inferencex-e2e/configs/nvidia-master.yaml:7051,7067)
+    at 8cda79a16d9e00778f2cf808d5225c3051a652ff; SGLang commit https://github.com/sgl-project/sglang/commit/e45e1d0c56265e6cdbeb6efd980a3f00e491c01e ; vLLM commit https://github.com/vllm-project/vllm/commit/40941f2c4ba96fba0a7e282a5355e89cd74d9ac5
+- item: vLLM TP4 points already run native 5-token DSpark (block rejection, adaptive verification disabled for throughput), FP8 KV, max-model-len 1,048,576, gpu-memory-utilization 0.93, V2 model runner
+    and Rust frontend. Do not re-tune these as new work.
+  evidence: 'https://github.com/SemiAnalysisAI/InferenceX/blob/8cda79a16d9e00778f2cf808d5225c3051a652ff/inferencex-e2e/benchmarks/single_node/srt-slurm-recipes/dsv41flash/vllm/b200-fp4-mtp/agentic.yaml
+    lines 30-41 (local /tmp/rsi-m0-research/inferencex/inferencex-e2e/benchmarks/single_node/srt-slurm-recipes/dsv41flash/vllm/b200-fp4-mtp/agentic.yaml:30-41) at 8cda79a16d9e00778f2cf808d5225c3051a652ff;
+    perf-changelog https://github.com/SemiAnalysisAI/InferenceX/blob/8cda79a16d9e00778f2cf808d5225c3051a652ff/inferencex-e2e/perf-changelog.yaml PR #4786 (merge 5acf5b1d07bf80774ed528cc4815d3f4d1431bac)
+    at 8cda79a16d9e00778f2cf808d5225c3051a652ff.'
+- item: vLLM TP4 points already use max-num-active-seqs 1-4 (runner/graphs sized by max-num-seqs), prefill-schedule-interval 16 at c4 and 96 at c10-c24, and FULL_AND_PIECEWISE CUDA graphs with DSpark-6-multiple
+    capture sizes up to 4092/8190. DEP4/DEP8 add enable-expert-parallel, enable-cumem-allocator, deep_gemm_mega_moe, NCCL_CUMEM_ENABLE=1, expandable_segments and long-prefill-token-threshold 3072/8192.
+  evidence: https://github.com/SemiAnalysisAI/InferenceX/blob/8cda79a16d9e00778f2cf808d5225c3051a652ff/inferencex-e2e/benchmarks/single_node/srt-slurm-recipes/dsv41flash/vllm/b200-fp4-mtp/agentic.yaml lines
+    65-123 and 106-165 (local /tmp/rsi-m0-research/inferencex/inferencex-e2e/benchmarks/single_node/srt-slurm-recipes/dsv41flash/vllm/b200-fp4-mtp/agentic.yaml:65-165) at 8cda79a16d9e00778f2cf808d5225c3051a652ff.
+- item: 'vLLM Engram host-table sharing is in the pinned image via #62359: TP4 c10/c16/c24 use engram-config cpu_offload=true with use_thp and map the shared table with 2M-page host-NUMA cuMem when FABRIC
+    handles are available. c4 and DEP4/DEP8 keep Engram on GPU.'
+  evidence: https://github.com/vllm-project/vllm/pull/62359 merge 4e0ad572036166a8bdf1782f4a07b4e33016646b; https://github.com/SemiAnalysisAI/InferenceX/blob/8cda79a16d9e00778f2cf808d5225c3051a652ff/inferencex-e2e/benchmarks/single_node/srt-slurm-recipes/dsv41flash/vllm/b200-fp4-mtp/agentic.yaml
+    lines 59-64 (local /tmp/rsi-m0-research/inferencex/inferencex-e2e/benchmarks/single_node/srt-slurm-recipes/dsv41flash/vllm/b200-fp4-mtp/agentic.yaml:59-64) at 8cda79a16d9e00778f2cf808d5225c3051a652ff.
+- item: vLLM DeepSelect prefill indexer top-k is already enabled explicitly for TP4 c4 and DEP4/DEP8 (sparse_indexer_topk_backend=deep_select); TP4 c10-c24 use auto and are not covered.
+  evidence: https://github.com/SemiAnalysisAI/InferenceX/blob/8cda79a16d9e00778f2cf808d5225c3051a652ff/inferencex-e2e/benchmarks/single_node/srt-slurm-recipes/dsv41flash/vllm/b200-fp4-mtp/agentic.yaml lines
+    65, 106 and 148 (local /tmp/rsi-m0-research/inferencex/inferencex-e2e/benchmarks/single_node/srt-slurm-recipes/dsv41flash/vllm/b200-fp4-mtp/agentic.yaml:65,106,148) at 8cda79a16d9e00778f2cf808d5225c3051a652ff;
+    https://github.com/vllm-project/vllm/pull/62240 merge c105af429241fe07853114e2f6420197c21554b3.
+- item: SGLang runs DSpark block size 5, prefill-decode-interval 16-256, chunked-prefill-size 8192 at the TP4 points or 65536 at the DP4 points, schedule-policy lpm at c1 and shortest-prefill-first from
+    c4, cuda-graph-max-bs-decode 64 (1 at c1), and prefill CUDA graphs disabled at c4/c8/DP4.
+  evidence: https://github.com/SemiAnalysisAI/InferenceX/blob/8cda79a16d9e00778f2cf808d5225c3051a652ff/inferencex-e2e/benchmarks/single_node/srt-slurm-recipes/dsv41flash/sglang/b200-fp4-mtp/agentic.yaml
+    lines 22-27, 59-65, 81-149 and 179-193 (local /tmp/rsi-m0-research/inferencex/inferencex-e2e/benchmarks/single_node/srt-slurm-recipes/dsv41flash/sglang/b200-fp4-mtp/agentic.yaml:22-193) at 8cda79a16d9e00778f2cf808d5225c3051a652ff.
+- item: SGLang DP4 points already enable attention DP over 4 ranks, DP LM head, local-control broadcast, MegaMoE A2A with the flashinfer_mxfp4 MoE runner, HiCache direct IO with page_first_direct layout,
+    ratio 2 and write_back eviction, FP8 E4M3 KV, max-running-requests 256 and mem-fraction-static 0.76.
+  evidence: 'https://github.com/SemiAnalysisAI/InferenceX/blob/8cda79a16d9e00778f2cf808d5225c3051a652ff/inferencex-e2e/benchmarks/single_node/srt-slurm-recipes/dsv41flash/sglang/b200-fp4-mtp/agentic.yaml
+    lines 168-195 (local /tmp/rsi-m0-research/inferencex/inferencex-e2e/benchmarks/single_node/srt-slurm-recipes/dsv41flash/sglang/b200-fp4-mtp/agentic.yaml:168-195) at 8cda79a16d9e00778f2cf808d5225c3051a652ff;
+    perf-changelog https://github.com/SemiAnalysisAI/InferenceX/blob/8cda79a16d9e00778f2cf808d5225c3051a652ff/inferencex-e2e/perf-changelog.yaml PR #4111 (merge c902ee14cafec59fe32dfce75ad6ceeda2d0ff96)
+    at 8cda79a16d9e00778f2cf808d5225c3051a652ff.'
+- item: SGLang already moves DSV4.1 Engram tables to the shared host table (SGLANG_ENABLE_DSV41_ENGRAM_HOST_TABLE=1, per_rank layout) and keeps KV on GPU.
+  evidence: 'https://github.com/SemiAnalysisAI/InferenceX/blob/8cda79a16d9e00778f2cf808d5225c3051a652ff/inferencex-e2e/benchmarks/single_node/srt-slurm-recipes/dsv41flash/sglang/b200-fp4-mtp/agentic.yaml
+    lines 42-44 (local /tmp/rsi-m0-research/inferencex/inferencex-e2e/benchmarks/single_node/srt-slurm-recipes/dsv41flash/sglang/b200-fp4-mtp/agentic.yaml:42-44) at 8cda79a16d9e00778f2cf808d5225c3051a652ff;
+    perf-changelog https://github.com/SemiAnalysisAI/InferenceX/blob/8cda79a16d9e00778f2cf808d5225c3051a652ff/inferencex-e2e/perf-changelog.yaml PR #3241 (merge 0d7b14a96a3fabd959cb80b8018f6a581c233108)
+    at 8cda79a16d9e00778f2cf808d5225c3051a652ff.'
+- item: 'DSV4.1 kernel optimizations are already in the SGLang nightly: #39370''s source snapshot was re-landed byte-identically to main via #39646/#39648/#39653/#39656/#39671 and model integration #38798;
+    #45107 decoder-tail graphs and #34338 DP-attention sync are direct mainline merges. Do not treat these as new gaps; only B200-specific re-measurement remains.'
+  evidence: https://github.com/sgl-project/sglang/pull/39646 (91f691c4907739438e86ecb4e07dbd77cb93912f), https://github.com/sgl-project/sglang/pull/39648 (faaff1eca8876b8b77d8704f080c3ee2064b8b65), https://github.com/sgl-project/sglang/pull/39653
+    (7d5696b3a1638a7c980e46ed77eb876faad158a2), https://github.com/sgl-project/sglang/pull/39656 (c2443458e1793deb72073a29f6cb7c53113ba695), https://github.com/sgl-project/sglang/pull/39671 (35b7589e1abcc1d68b487b61c773cdb420229037),
+    https://github.com/sgl-project/sglang/pull/38798 (a6cf05817f11d22023fd951a76255ef50fb09f49), https://github.com/sgl-project/sglang/pull/45107 (f1a2ee763d57d2066f7adde3dcbcb7fefe936326), https://github.com/sgl-project/sglang/pull/34338
+    (b3c02cbce7ae876e72ca88ef91d9c41b464ae74e); image commit e45e1d0c56265e6cdbeb6efd980a3f00e491c01e at https://github.com/SemiAnalysisAI/InferenceX/blob/8cda79a16d9e00778f2cf808d5225c3051a652ff/inferencex-e2e/configs/nvidia-master.yaml:7067.
+- item: 'The B200 recipes are intentional InferenceX configurations: #4786 moved vLLM to 40941f2c and set the 11-point TP4/DEP4/DEP8 search space; #4906 pinned the SGLang image to e45e1d0c. The measured
+    B200 curves in the local API snapshot (benchmarks_dsv41.json) are the baseline reference, e.g. SGLang TP4 EP1 c1 7,838.8 tok/s/GPU and DP4 c256 364,592.5 tok/s/GPU; vLLM TP4 c4 10,000.4 and DEP4 c66
+    121,893.7 tok/s/GPU.'
+  evidence: https://github.com/SemiAnalysisAI/InferenceX/pull/4786 (5acf5b1d07bf80774ed528cc4815d3f4d1431bac), https://github.com/SemiAnalysisAI/InferenceX/pull/4906 (e0d530133fa96ce0b3e601fca9682c53f2f498b0),
+    and local /tmp/rsi-m0-research/benchmarks_dsv41.json (entries 447766/447768 and 447337/447338) paired with image commits e45e1d0c and 40941f2c; snapshot taken 2026-12-01.
+- item: 'Not enabled in the B200 baseline: vLLM EPLB (--enable-eplb), KV-cache sharding (--enable-kv-cache-sharding), Mooncake L3 HiCache, and SGLang prefill CUDA graphs. These are experiment candidates,
+    not baseline behavior.'
+  evidence: 'vLLM recipe https://github.com/SemiAnalysisAI/InferenceX/blob/8cda79a16d9e00778f2cf808d5225c3051a652ff/inferencex-e2e/benchmarks/single_node/srt-slurm-recipes/dsv41flash/vllm/b200-fp4-mtp/agentic.yaml
+    (grep shows enable-expert-parallel/enable-cumem-allocator but no eplb; local /tmp/rsi-m0-research/inferencex/inferencex-e2e/benchmarks/single_node/srt-slurm-recipes/dsv41flash/vllm/b200-fp4-mtp/agentic.yaml)
+    and SGLang recipe https://github.com/SemiAnalysisAI/InferenceX/blob/8cda79a16d9e00778f2cf808d5225c3051a652ff/inferencex-e2e/benchmarks/single_node/srt-slurm-recipes/dsv41flash/sglang/b200-fp4-mtp/agentic.yaml
+    line 180 cuda-graph-backend-prefill: disabled (local /tmp/rsi-m0-research/inferencex/inferencex-e2e/benchmarks/single_node/srt-slurm-recipes/dsv41flash/sglang/b200-fp4-mtp/agentic.yaml:180), both at
+    8cda79a16d9e00778f2cf808d5225c3051a652ff.'
+candidate_gaps:
+- SGLang opt-in persistent MXFP4 decode MoE (SGLANG_USE_CUDA_MXFP4_DECODE_MOE) is not set in any DSV4.1 B200 recipe. Upstream reports DeepSeek-V4.1-Flash TP4 layer times 28.7/58.4/123.9/180.7 us vs FlashInfer
+  31.4/70.7/139.5/206.2 us at T=6/24/96/252 on B300 (sgl-project/sglang#49091, 51d8d1dbbc67199d656bb050427d962b9f5fb906). Evaluate on B200 decode/verify batches <=256 tokens.
+- SGLang --enable-w4a4-mxfp4-megamoe (mxf4xmxf4) is not enabled in the B200 recipe; upstream reports MegaMoE kernel 2189→1813 us (-17%) at 32768 tokens/rank and +10.7% prefill throughput on Vera Rubin,
+  but GSM8K averages 0.905 vs 0.911 for FP8 (sgl-project/sglang#49388, 83b3e2e9e9a0c7e52bc534750fad40984a4f48b8). Requires an SM100 mxf4xmxf4 capability check and an accuracy gate.
+- 'vLLM exposes kernel-config flashinfer_sparse_mla_kernel = auto|trtllm|prims_ts for the SM100 D576 sparse-MLA backend, but the DSV4.1 backend path at vLLM main 08c86d27333cce0d8ac73c587e562394bf1ae0be
+  calls flashinfer_trtllm_batch_decode_sparse_mla_dsv4; the FlashInfer Prims-TS DS4.1 improvements in #9701/#9967 are not confirmed active for DSV4.1. Evaluate prims_ts explicitly (flashinfer#9701 dd58283ac5789a2706240aeb903fb57eddce927a;
+  #9967 1ec9ad31183e2d4356f17b8ffeeb9994ab2752bc).'
+- 'SGLang Engram local-gather 16-rows-per-program is gated to SM103/SM107 and does not apply to B200/SM100, although the author states ''B200 and Hopper are likely to gain too; the gate can be widened with
+  numbers from those GPUs.'' Candidate: benchmark and widen the gate (sgl-project/sglang#48731, c67437c22ef1fac4e7b77928f80b99c2d1fe8f78).'
+- 'MXFP4 Engram table packing halves host memory (197GB → ~98GB) and improves large-batch host lookups (8192 tokens, one TP4 head shard: 79.3 → 49.5 us, 0.62x) on GB300; it is implemented in TRT-LLM #22414
+  (befcc89dcf1f91a1ee0cfa8ff50c8c267ab7ff4a) and SGLang #47935 (3f5b1bec8e00115bc8439b5b9a9da902822d2f82, baseline for SGLang). Verify whether the vLLM B200 checkpoint/path uses packed MXFP4 or FP8 Engram
+  tables; if FP8, evaluate packing.'
+- DeepEP MXFP8 low-latency dispatch is not wired into either B200 recipe (they use DeepGEMM MegaMoE, not DeepEP). If an EP transport change is considered, upstream reports 1.16-1.59x NVLink and 1.26-2.04x
+  RDMA dispatch+quantize on GB200 (deepseek-ai/DeepEP#823, 39b9b6b3f67e88964c3bf31bf122fe42b670e700).
+- 'DSpark ancestral draft sampling + fused Markov chain (markov_sampled_chain) is only partly represented: the vLLM recipe already uses probabilistic drafting and block rejection, but the TRT-LLM ancestral
+  sampler is not confirmed in vLLM. Upstream reports AL 3.9 → 4.13-4.36 and AL 4.14 → 4.25 for block verification at ~1% throughput cost on MiniMax-M3.1 (NVIDIA/TensorRT-LLM#21478, 02854fa2e3277adb5d57a372a4a94e85e6d4bc35);
+  DSV4.1 applicability needs measurement.'
+- 'Symmetric-memory allreduce is explicitly disabled in the B200 DEP4 recipe (VLLM_ALLREDUCE_USE_SYMM_MEM: ''0''); only the TP4 variants leave the default. Re-evaluate only if TP allreduce appears on the
+  DEP4 critical path (vllm-project/vllm#33839, 31fb6f43dac735369851c1d908d3d6ed5d6dc1c2).'
+- 'CUTLASS 4.9.0dev and Triton 3.9.0 were reviewed but not included as records: CUTLASS adds TMA-store overlap across persistent tiles, a persistent tile scheduler, and grouped-GEMM TMA descriptor race
+  fixes (tag v4.9.0dev, f8acf1aa78f96ff2f1ba7662fe495e5535c461bf); Triton adds SM100 CLC persistent loops with warp_specialize and 4-40x faster FP4 conversions (tag v3.9.0, b7ddcf86c095de79527ba3098503e73158bb94bd).
+  The evidence is library-level and not DSV4.1-specific; revisit only if a kernel builds on these primitives.'
+- 'Container image digests and framework commits are not recorded in the InferenceX recipe YAMLs; all ALREADY_IN_BASELINE labels are config-level and must be confirmed against the M1 image digests (e.g.
+  that the vLLM build includes #66352 merged 2026-11-28, three days before the snapshot).'
+- gap: 'Bump the SGLang nightly past e45e1d0c (2026-11-06) to pick up #50032 (batch-1 host overhead), #50469 (HiCache write_back overlap), #46186 (radix verify top-k), #49595 (DSpark MXFP8 lm_head), #53032
+    (mHC/MXFP8 autotune) and #47677 (DSpark DP-MoE host counts).'
+  why_not_baseline: All merged 2026-11-10 through 2026-11-28, after the pinned image commit.
+  expected_effect: 'Largest expected on DP4 HiCache write_back (#50469: +4.2% e2e on GB300 disagg) and TP4 c1 (#50032: about 1% on the upstream stack, up to 7.6% on a faster non-upstream stack); #46186
+    helps high-concurrency verify; #49595 about 0.6% decode; #53032 only above 1024 verify rows/rank. B200 numbers unknown.'
+  risk: Nightly drift can change all points; re-run the full B200 agentic grid and GSM8K gates before adopting.
+  source: https://github.com/sgl-project/sglang/pull/50032 (616acaa0abc35f9d5d056eb1a3d83d33d40c1ced), https://github.com/sgl-project/sglang/pull/50469 (de41ccfae097c629a3928150b1f7139e33dfd183), https://github.com/sgl-project/sglang/pull/46186
+    (884d29b20728263ce42f4bec98cc07d291d251f1), https://github.com/sgl-project/sglang/pull/49595 (9fdd39206d13d875c93679eb4808a29e8f978e36), https://github.com/sgl-project/sglang/pull/53032 (7c340037b242bf18aeace60d473d1f0c7a3f2c2e),
+    https://github.com/sgl-project/sglang/pull/47677 (789abb9be9d987e0b7fc950aa33f842f569168e5); baseline image commit e45e1d0c56265e6cdbeb6efd980a3f00e491c01e.
+- gap: 'Bump the vLLM nightly past 40941f2c (2026-11-03) to pick up #65831 (KV block CPU cost), #66352 (auto DeepSelect on SM100), #66660 (EPLB copy-back), #65285/#54625 (scheduler admission), then re-run
+    TP4/DEP4/DEP8.'
+  why_not_baseline: 'All merged after the pinned vLLM image commit; #66352''s auto-default is absent, and TP4 c10-c24 do not set deep_select explicitly.'
+  expected_effect: '#65831 cuts 140K-token scheduler CPU by about 50% (DSv4.1-shaped KV, no e2e); #66352 extends DeepSelect to TP4 c10-c24 (B200 kernel 1.71-7.31x, B300 TTFT -3.4-5.3%); #66660 only if EPLB
+    is enabled.'
+  risk: 'No end-to-end evidence for #65831; nightly drift; #66660 requires EPLB adoption.'
+  source: https://github.com/vllm-project/vllm/pull/65831 (518c624a1c731cfc6c73369ced6351cb03754ddf), https://github.com/vllm-project/vllm/pull/66352 (63bcaee474196b19be52910cd7342d1920ea344a), https://github.com/vllm-project/vllm/pull/66660
+    (83f5de466a889c29ac5fbfbe342d6fe4c09811e8), https://github.com/vllm-project/vllm/pull/65285 (14d3ec2b89385a80829b964dec8d387b0448d6f7); baseline image commit 40941f2c4ba96fba0a7e282a5355e89cd74d9ac5.
+- gap: 'Re-test SGLang B200 with breakable prefill CUDA graphs enabled; the baseline sets cuda-graph-backend-prefill: disabled at c4/c8/DP4.'
+  why_not_baseline: 'Recipe line 180 (and the c4/c8 overrides) disable prefill graphs, so the +37% TP4 / +12% DP4 prefill-graph cells of #45107 are left on the table.'
+  expected_effect: '#45107 measured saturated prefill 59.9K -> 82.1K tok/s (+37%) with a TP4 breakable prefill graph and 100.2K -> 112.6K (+12%) on DP4+TP MoE on GB300.'
+  risk: 'Graph capture time and graph-pool memory compete with the 1M-context KV pool; DSpark verify batches above the captured tier run eagerly and allocate per step (perf-changelog #3241); B200 memory
+    and startup must be validated.'
+  source: https://github.com/sgl-project/sglang/pull/45107 (f1a2ee763d57d2066f7adde3dcbcb7fefe936326); https://github.com/SemiAnalysisAI/InferenceX/blob/8cda79a16d9e00778f2cf808d5225c3051a652ff/inferencex-e2e/benchmarks/single_node/srt-slurm-recipes/dsv41flash/sglang/b200-fp4-mtp/agentic.yaml:180
+    at 8cda79a16d9e00778f2cf808d5225c3051a652ff.
+- gap: Add --speculative-dspark-lm-head-dtype mxfp8 to the SGLang DSpark points and measure on B200.
+  why_not_baseline: The flag does not exist in the pinned nightly and the recipe does not set it.
+  expected_effect: '#49595 measured the standalone draft GEMM at 0.59x bf16 cuBLAS and decode step ratio 0.9935/0.9940 (about 0.6% faster) at 224 requests/rank; adds about 0.66 GB/rank.'
+  risk: Small gain; exact hardware in the PR is not named; accuracy noise about 0.6 GSM8K points.
+  source: https://github.com/sgl-project/sglang/pull/49595 (9fdd39206d13d875c93679eb4808a29e8f978e36); SGLang recipe https://github.com/SemiAnalysisAI/InferenceX/blob/8cda79a16d9e00778f2cf808d5225c3051a652ff/inferencex-e2e/benchmarks/single_node/srt-slurm-recipes/dsv41flash/sglang/b200-fp4-mtp/agentic.yaml:24-25
+    at 8cda79a16d9e00778f2cf808d5225c3051a652ff.
+- gap: 'Evaluate vLLM EPLB on DEP4/DEP8 (baseline has expert parallel but no --enable-eplb), pairing DSpark-draft EPLB #61395 with the single-launch copy-back #66660.'
+  why_not_baseline: The recipe has no --enable-eplb; EPLB is a new behavior, not a tuning knob.
+  expected_effect: '#66660 cuts per-layer rearrangement host time from 0.44-6.1 ms to 0.20-0.30 ms and GPU time 1.8-4.7x on GB200; #61395 enables EPLB for heterogeneous V4.1 DSpark drafts (GSM8K 0.902 in
+    its validation).'
+  risk: 'EPLB adds rearrangement complexity; DSpark draft EPLB requires prefill CP or DP>1 and is incompatible with Elastic EP; no end-to-end DSV4.1 EPLB result in #66660.'
+  source: https://github.com/vllm-project/vllm/pull/61395 (d64414d044a898c6db646dcecd122213accd1732), https://github.com/vllm-project/vllm/pull/66660 (83f5de466a889c29ac5fbfbe342d6fe4c09811e8); https://github.com/SemiAnalysisAI/InferenceX/blob/8cda79a16d9e00778f2cf808d5225c3051a652ff/inferencex-e2e/benchmarks/single_node/srt-slurm-recipes/dsv41flash/vllm/b200-fp4-mtp/agentic.yaml
+    at 8cda79a16d9e00778f2cf808d5225c3051a652ff (no eplb flag).
+- gap: 'Treat chunked-prefill size and prefill scheduling as per-point tuning, not as an upstream optimization: no verified upstream PR with benchmark evidence was found. Baseline SGLang uses 8192 at the
+    TP4 points and 65536 at the DP4 points; InferenceX had to cut TP4 from 8192 to 4096 after an OOM in the sparse-indexer prefill top-k.'
+  why_not_baseline: 'The sizes are InferenceX recipe choices (perf-changelog #3241), not an upstream feature; upstream scheduler records found were correctness fixes without benchmark evidence.'
+  expected_effect: Memory/TTFT trade-off under 1M context; test 4096/8192/16384 with the DSpark verify workspace and the sparse-indexer buffer.
+  risk: 'OOM in _low_ratio_index_topk_extend (perf-changelog #3241) and graph-tier mismatch; no upstream benchmark to anchor the choice.'
+  source: 'https://github.com/SemiAnalysisAI/InferenceX/blob/8cda79a16d9e00778f2cf808d5225c3051a652ff/inferencex-e2e/perf-changelog.yaml PR #3241 (0d7b14a96a3fabd959cb80b8018f6a581c233108) at 8cda79a16d9e00778f2cf808d5225c3051a652ff;
+    https://github.com/SemiAnalysisAI/InferenceX/blob/8cda79a16d9e00778f2cf808d5225c3051a652ff/inferencex-e2e/benchmarks/single_node/srt-slurm-recipes/dsv41flash/sglang/b200-fp4-mtp/agentic.yaml:59,179
+    at 8cda79a16d9e00778f2cf808d5225c3051a652ff.'
+- gap: 'Re-measure every GB300/GB200-derived gain on B200 before committing to a campaign; none of the gap records has an end-to-end B200 measurement (only #66352 has a B200 kernel microbenchmark and #62359
+    a GB200 forward benchmark).'
+  why_not_baseline: The pinned B200 baseline is measured (benchmarks_dsv41.json), but the candidate PRs are not.
+  expected_effect: Unknown; B200 SM100 vs GB300 SM103 and different HBM/compute change both GPU step time and host-boundness.
+  risk: 'Extrapolating GB300 percentages to B200 can overstate or understate gains, especially for host-bound #50032 and high-row #53032.'
+  source: Local /tmp/rsi-m0-research/benchmarks_dsv41.json (B200 images e45e1d0c / 40941f2c); candidate PRs listed above.
+- gap: 'Optional: evaluate vLLM cache-aware admission (#54625) on B200 agentic traces; it is off by default and merged after the pinned image, with evidence only from Kimi-K3 FP4 on 8x MI355X.'
+  why_not_baseline: Both scheduler flags default to off/0; the image predates the merge.
+  expected_effect: MI355X Kimi-K3 p90 interactivity +2.0% to +5.0% at c44-c52 with throughput roughly flat; B200 DSV4.1 effect unknown.
+  risk: Requires fcfs policy and prefix caching; reordering depth is a new tuning knob; only MI355X evidence.
+  source: https://github.com/vllm-project/vllm/pull/54625 (2a777ce26e8315fa503ac5e88b595235d1c2b928); baseline image commit 40941f2c4ba96fba0a7e282a5355e89cd74d9ac5.
+- gap: 'TensorRT-LLM DSV4.1 PRs #22367/#22370 are engine-internal (mHC all-reduce boundaries, steady decode prepare, row-bounded CSA2 page tables) and not portable to vLLM/SGLang; revisit only if the TRT-LLM
+    engine or its kernels are adopted.'
+  why_not_baseline: The target runs vLLM/SGLang; TRT-LLM engine code does not apply.
+  expected_effect: '#22367 reports TP8 decode 2.604 -> 2.590 ms and O-B prefetch 7.465 -> 7.373 ms at 8 rows on GB300, but inside TRT-LLM only.'
+  risk: Engineering effort without a deployment path unless TRT-LLM is adopted.
+  source: https://github.com/NVIDIA/TensorRT-LLM/pull/22367 (125850cb2e0bff2d91ccbc2d5d15e318e654ded8), https://github.com/NVIDIA/TensorRT-LLM/pull/22370 (7a8a07721021842e363c241e8372fbffa26af308).
+monitoring:
+  as_of: '2026-12-01'
+  method: 'Authenticated gh GitHub REST API + raw.githubusercontent.com reads at each HEAD SHA; no clones, no code execution, no model/container downloads. Full evidence cache: /tmp/rsi-m0-research/repos_meta/index.json'
+  priorities:
+  - rank: 1
+    repo: deepseek-ai/FlashMLA
+    tier: critical
+    rationale: Canonical V4.1 sparse MLA/DSA attention kernels; default branch intentionally broke compatibility on 2026.09.30 (dropped Hopper and V3/V3.2/V4.0, changed FP8/FP4 KV cache format).
+    watch_signals:
+    - any commit touching sparse prefill/decode
+    - KV-cache format changes
+    - architecture support changes
+    - README breaking notices (no GitHub releases to watch)
+  - rank: 2
+    repo: deepseek-ai/DeepGEMM
+    tier: critical
+    rationale: Supplies FP4/FP8 GEMM, grouped GEMM, Mega MoE and lightning/FP4 indexer kernels that define V4.1 compute paths.
+    watch_signals:
+    - FP4 Indexer / Sparse Indexer changes
+    - Mega MoE communication overlap
+    - masked grouped GEMM + CUDA graph behavior
+    - SM100 TMA scaling-factor layout changes
+  - rank: 3
+    repo: deepseek-ai/DeepEP
+    tier: critical
+    rationale: EP all-to-all/Engram transport used by V4.1 MoE inference; V2.x refactors remove old APIs and add NVFP4/Engram primitives.
+    watch_signals:
+    - EPBuffer API changes
+    - EngramBuffer/RDMA status
+    - NVFP4 dispatch
+    - NCCL version requirement bumps
+  - rank: 4
+    repo: flashinfer-ai/flashinfer
+    tier: critical
+    rationale: Kernel library that SGLang/vLLM vendor for sparse MLA, MXFP4 indexer, FP4 MoE, grouped GEMM and MegaMoE/EP; commits land near-daily.
+    watch_signals:
+    - sparse MLA and DSV4.1 benchmarks
+    - moe_ep backends (SM100/SM107/SM120)
+    - FP4 GEMM/MoE kernels
+    - Engram/DSpark experimental APIs
+  - rank: 5
+    repo: sgl-project/sglang
+    tier: high
+    rationale: Primary serving integration for DeepSeek V4.1, with in-tree V4 kernels (fp4_indexer_rope, flashmla_sched_meta, mega_moe_pre_dispatch), Engram staging and DSpark drafts.
+    watch_signals:
+    - deepseek_v4 kernel directory
+    - Engram/DSpark model files
+    - CUDA graph and EP docs
+    - release notes
+  - rank: 6
+    repo: vllm-project/vllm
+    tier: high
+    rationale: Largest serving ecosystem; DeepSeek-V4 modules plus SM100 MLA/TMA and FP4 MoE kernels determine when V4.1 features reach the broadest user base.
+    watch_signals:
+    - vllm/models/deepseek_v4
+    - Engram docs/config
+    - sparse MLA configs
+    - SM100 MLA kernel changes
+    - release notes
+  - rank: 7
+    repo: NVIDIA/TensorRT-LLM
+    tier: high
+    rationale: NVIDIA-optimized path for DeepSeek-V4 on Blackwell, including NVFP4 MLA, one-sided AllToAll, DSpark and Engram modules.
+    watch_signals:
+    - DeepSeek-V4 blogs/releases
+    - NVFP4 MLA kernel changes
+    - Engram module
+    - DSpark profiling tools
+    - CUDA graph tuning
+  - rank: 8
+    repo: NVIDIA/cutlass
+    tier: high
+    rationale: Foundational SM100 FP4/MXFP4 and grouped-GEMM templates that upstream kernels build on; changes propagate widely.
+    watch_signals:
+    - SM100 block-scaled grouped GEMM
+    - CuTeDSL TMA changes
+    - FP4 2:4 sparsity
+    - release notes/deprecations
+  - rank: 9
+    repo: tile-ai/tilelang
+    tier: medium
+    rationale: DSL used for DeepSeek V4 sparse-MLA/indexer and fused attention kernels (FlashMLA tests depend on TileLang).
+    watch_signals:
+    - DeepSeek V4/V3.2 examples
+    - SM100 FlashAttention and grouped GEMM
+    - NVF4/MXFP4 codegen
+    - TMA lowering
+  - rank: 10
+    repo: triton-lang/triton
+    tier: medium
+    rationale: Compiler behind many vLLM/SGLang Triton kernels; Blackwell backend and TMA lowering changes affect downstream performance.
+    watch_signals:
+    - Blackwell/SM100 backend
+    - TMA lowering passes
+    - Gluon API
+    - releases
+  - rank: 11
+    repo: NVIDIA/nccl
+    tier: medium
+    rationale: Communication substrate under DeepEP/EP; ncclAlltoAll and sm_100 builds gate multi-GPU MoE scaling.
+    watch_signals:
+    - AllToAll API changes
+    - device API/GIN flags (DeepEP Engram depends on ncclGinOptFlagsWarpGet)
+    - sm_100/sm_120 build targets
+    - version bumps
+  - rank: 12
+    repo: Dao-AILab/flash-attention
+    tier: medium
+    rationale: Reference dense-attention kernels (FA2/FA3/FA4); FA4 CuTeDSL Blackwell/B200 work matters for dense prefill/backward but is not V4.1 sparse MLA.
+    watch_signals:
+    - FA4 CuTeDSL commits
+    - Blackwell/B200 support
+    - releases
+  repos:
+  - full_name: sgl-project/sglang
+    url: https://github.com/sgl-project/sglang
+    default_branch: main
+    commit: 3bff3ac1ad66dce48d4ed75fd9c23299d257de17
+    pushed_at: '2026-12-01T10:57:47Z'
+    license: Apache-2.0
+    license_path: LICENSE
+    license_note: ''
+    archived: false
+    relevance_tags:
+    - B200/SM100
+    - DeepSeek V4.1
+    - sparse MLA
+    - sparse indexer
+    - DSpark
+    - Engram
+    - FP4 MoE
+    - grouped GEMM
+    - EP/AllToAll
+    - TMA
+    - CUDA graph
+    monitor_why: Primary DeepSeek V4.1 serving framework; in-tree V4 indexer/FlashMLA/Engram/DSpark kernels and B200 paths make its commit stream a direct signal for V4.1 serving support.
+  - full_name: vllm-project/vllm
+    url: https://github.com/vllm-project/vllm
+    default_branch: main
+    commit: 08c86d27333cce0d8ac73c587e562394bf1ae0be
+    pushed_at: '2026-12-01T10:14:09Z'
+    license: Apache-2.0
+    license_path: LICENSE
+    license_note: ''
+    archived: false
+    relevance_tags:
+    - B200/SM100
+    - DeepSeek V4.1
+    - sparse MLA
+    - DSpark
+    - Engram
+    - FP4 MoE
+    - grouped GEMM
+    - EP/AllToAll
+    - TMA
+    - CUDA graph
+    monitor_why: Highest-star serving engine with DeepSeek-V4 modules (DSpark, Engram), SM100 MLA/TMA kernels and FP4 MoE; track changes that gate V4.1 model support and Blackwell performance.
+  - full_name: NVIDIA/TensorRT-LLM
+    url: https://github.com/NVIDIA/TensorRT-LLM
+    default_branch: main
+    commit: 83c55dd6b09115b7b22fa122f83818a7be7d7e4c
+    pushed_at: '2026-12-01T11:14:13Z'
+    license: Apache-2.0
+    license_path: LICENSE
+    license_note: GitHub license API says Other/NOASSERTION; LICENSE text states the project is licensed under Apache 2.0 with bundled third-party licenses.
+    archived: false
+    relevance_tags:
+    - B200/SM100
+    - DeepSeek V4.1
+    - MLA
+    - sparse attention
+    - DSpark
+    - Engram
+    - FP4
+    - MoE
+    - EP/AllToAll
+    - CUDA graph
+    monitor_why: NVIDIA-optimized engine carrying DeepSeek-V4 Blackwell optimizations, NVFP4 MLA, DSpark profiling and Engram kernels; track model-specific blogs and releases.
+  - full_name: flashinfer-ai/flashinfer
+    url: https://github.com/flashinfer-ai/flashinfer
+    default_branch: main
+    commit: 25fab9d956e1c35b29552a877980d268f7dee3f2
+    pushed_at: '2026-12-01T09:53:44Z'
+    license: Apache-2.0
+    license_path: LICENSE
+    license_note: ''
+    archived: false
+    relevance_tags:
+    - B200/SM100
+    - DeepSeek V4.1
+    - sparse MLA
+    - sparse indexer
+    - DSpark
+    - Engram
+    - FP4 MoE
+    - grouped GEMM
+    - EP/AllToAll
+    - TMA
+    monitor_why: Kernel-supply layer for V4.1 sparse MLA/indexer and MegaMoE/EP; its daily commits are vendored by SGLang and vLLM, so regressions propagate downstream.
+  - full_name: deepseek-ai/FlashMLA
+    url: https://github.com/deepseek-ai/FlashMLA
+    default_branch: main
+    commit: bfba1fdfafc28fd9eb9b8e91319033976339940c
+    pushed_at: '2026-11-28T11:13:37Z'
+    license: MIT
+    license_path: LICENSE
+    license_note: ''
+    archived: false
+    relevance_tags:
+    - B200/SM100
+    - DeepSeek V4.1
+    - sparse MLA
+    - FP4 KV cache
+    - fused norm-RoPE-attn
+    monitor_why: Canonical DeepSeek V4.1 token-level sparse MLA/DSA kernels; default branch is V4.1-only and drops Hopper/pre-V4.1 models, so breaking changes are high-impact.
+  - full_name: deepseek-ai/DeepGEMM
+    url: https://github.com/deepseek-ai/DeepGEMM
+    default_branch: main
+    commit: 09e7d8e7edfb12b84042526bff814844b2c1dbbf
+    pushed_at: '2026-11-26T09:25:25Z'
+    license: MIT
+    license_path: LICENSE
+    license_note: ''
+    archived: false
+    relevance_tags:
+    - B200/SM100
+    - FP4 MoE
+    - grouped GEMM
+    - sparse indexer
+    - TMA
+    - CUDA graph
+    - MoE communication overlap (Mega MoE)
+    monitor_why: Core FP8/FP4 GEMM, grouped GEMM and lightning-indexer kernels (Mega MoE); the fastest-moving DeepSeek kernel repo for FP4 and CUDA-graph execution.
+  - full_name: deepseek-ai/DeepEP
+    url: https://github.com/deepseek-ai/DeepEP
+    default_branch: main
+    commit: 091d508330867de3e77c00c2c1afda14bb6e1219
+    pushed_at: '2026-11-27T09:01:24Z'
+    license: MIT
+    license_path: LICENSE
+    license_note: ''
+    archived: false
+    relevance_tags:
+    - EP/AllToAll
+    - Engram
+    - FP4 (NVFP4 dispatch)
+    - grouped GEMM layout
+    - CUDA graph
+    - B200/SM100 (Hopper or newer)
+    monitor_why: DeepSeek EP all-to-all/Engram communication layer under MoE inference; V2 API refactors and NVFP4 dispatch directly affect V4.1 EP designs.
+  - full_name: Dao-AILab/flash-attention
+    url: https://github.com/Dao-AILab/flash-attention
+    default_branch: main
+    commit: 373c36b34670919c3b0a2bcfe1e866aca4b7a4b7
+    pushed_at: '2026-11-30T20:25:57Z'
+    license: BSD-3-Clause
+    license_path: LICENSE
+    license_note: ''
+    archived: false
+    relevance_tags:
+    - B200/SM100
+    - dense attention
+    - FP8 forward
+    monitor_why: Upstream dense-attention kernels (FA2/FA3/FA4); FA4 CuTeDSL Blackwell work is the reference path for B200 dense attention, though it is not V4.1 sparse MLA.
+  - full_name: NVIDIA/cutlass
+    url: https://github.com/NVIDIA/cutlass
+    default_branch: main
+    commit: 3e81d0d41f8741918e7e4f83f37d219d0f3ea6dc
+    pushed_at: '2026-11-30T22:08:35Z'
+    license: BSD-3-Clause
+    license_path: LICENSE.txt
+    license_note: 'LICENSE.txt carries SPDX-License-Identifier: BSD-3-Clause; GitHub API reports Other/NOASSERTION.'
+    archived: false
+    relevance_tags:
+    - B200/SM100
+    - FP4
+    - grouped GEMM
+    - TMA
+    - sparse 2:4
+    - MoE grouped GEMM
+    monitor_why: Foundational CuTe/CuTeDSL GEMM templates behind most SM100 FP4/grouped-GEMM kernels; upstream changes propagate to DeepGEMM, FlashInfer and vLLM kernels.
+  - full_name: NVIDIA/nccl
+    url: https://github.com/NVIDIA/nccl
+    default_branch: master
+    commit: 351f33fd087e0c4d0cfb99f1c61dc13da7996c28
+    pushed_at: '2026-12-01T03:18:31Z'
+    license: Apache-2.0 AND BSD-3-Clause
+    license_path: LICENSE.txt
+    license_note: 'LICENSE.txt: most of the project is Apache-2.0; parts retain their original BSD license. Mixed/compound SPDX.'
+    archived: false
+    relevance_tags:
+    - B200/SM100
+    - EP/AllToAll
+    - collective communication
+    monitor_why: Transport layer under DeepEP and EP serving; AllToAll API and sm_100 build support gate multi-GPU MoE scaling and DeepEP version requirements.
+  - full_name: triton-lang/triton
+    url: https://github.com/triton-lang/triton
+    default_branch: main
+    commit: a75aa4e54e4ba122de828ebc17aadcdc09dfd6c5
+    pushed_at: '2026-12-01T10:37:04Z'
+    license: MIT
+    license_path: LICENSE
+    license_note: ''
+    archived: false
+    relevance_tags:
+    - B200/SM100
+    - TMA
+    - compiler/DSL
+    monitor_why: Compiler/DSL behind many vLLM/SGLang Triton kernels; Blackwell (SM100) backend and TMA lowering changes alter downstream kernel performance.
+  - full_name: tile-ai/tilelang
+    url: https://github.com/tile-ai/tilelang
+    default_branch: main
+    commit: d49e96a5dff1d30d591cb308dca9779e70bcff52
+    pushed_at: '2026-12-01T08:42:08Z'
+    license: MIT
+    license_path: LICENSE
+    license_note: LICENSE text is MIT with additional Microsoft collaboration terms for 2024-12-01..2025-03-14 (now elapsed); GitHub API reports Other/NOASSERTION.
+    archived: false
+    relevance_tags:
+    - B200/SM100
+    - DeepSeek V4 operators
+    - sparse MLA
+    - sparse indexer
+    - grouped GEMM
+    - FP4 (NVF4/MXFP4)
+    - TMA
+    monitor_why: DSL used to author DeepSeek V4 sparse-MLA and indexer kernels; track V4 operator examples and SM100/FP4/TMA codegen that feed DeepSeek kernel work.

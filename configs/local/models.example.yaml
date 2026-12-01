@@ -1,0 +1,17 @@
+# Template for local model inventory.
+# Copy to configs/local/models.yaml (gitignored) and fill in real host paths.
+# Never commit real host paths, mount names, or internal storage identifiers.
+version: 1
+updated: "YYYY-MM-DD"
+
+models:
+  - id: deepseek-v4.1-flash-1017
+    display_name: "DeepSeek V4.1 Flash 1017"
+    hf_repo: "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+    revision: "UNVERIFIED"          # fill with verified commit SHA
+    local_path: "/path/to/model"    # local-only
+    storage:
+      type: "local_nvme"            # local_nvme | nfs | other
+      read_only_reuse: true
+    served_model_name: "deepseek-ai/DeepSeek-V4.1-Flash"
+    notes: ""

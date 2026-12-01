@@ -1,0 +1,41 @@
+# Template for local hardware/resource governance.
+# Copy to configs/local/resources.yaml (gitignored). Never commit real UUIDs,
+# hostnames, internal IPs, service names or container IDs.
+version: 1
+updated: "YYYY-MM-DD"
+
+hardware:
+  gpu_model: "NVIDIA B200"
+  gpu_count_total: 8
+  gpu_count_approved_future: 4
+  approved_physical_indices: [0, 1, 2, 3]
+  protected_physical_indices: [4, 5, 6, 7]
+
+gpus:
+  - physical_index: 0
+    uuid: "GPU-REPLACE-ME"
+    pci_bus_id: "0000:00:00.0"
+    numa_node: 0
+    role: "approved"
+    current_owner: "REPLACE: foreign service | project | free"
+  # ... repeat for all 8 GPUs
+
+project:
+  cpuset: "0-31"
+  host_memory_budget_gib: 128
+  disk_budget_gib: 100
+  disk_path: "/REPLACE"
+  service_port_range: [30000, 30100]
+  container_label: "com.example.project=rsi-inference"
+  process_marker: "rsi-inference"
+
+protected_services:
+  - description: "REPLACE: production inference service"
+    physical_indices: [4, 5, 6, 7]
+    action: "read-only observation; never stop, restart or reconfigure"
+
+isolation:
+  design_status: "GOVERNANCE_DESIGNED"
+  static_check_status: "STATIC_CHECKED"
+  runtime_enforcement: "RUNTIME_ENFORCEMENT_UNVERIFIED"
+  enforcement_notes: "CUDA_VISIBLE_DEVICES is not an isolation mechanism; use device cgroup / container device allowlist by UUID."

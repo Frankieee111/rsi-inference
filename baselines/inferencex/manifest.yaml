@@ -1,0 +1,400 @@
+schema_version: 1
+audit_date: "2026-12-01"
+source:
+  repository: "https://github.com/SemiAnalysisAI/InferenceX"
+  license: "Apache-2.0"
+  dashboard: "https://inferencex.semianalysis.com"
+  audit_doc: "docs/m0/INFERENCEX_BASELINE_AUDIT.md"
+  data_api: "https://inferencex.semianalysis.com/api/v1/benchmarks?model=deepseek-v4.1-flash"
+  clone_commit_used_for_recipe_audit: "8cda79a16d9e00778f2cf808d5225c3051a652ff"
+
+m0_status:
+  baseline_reproduced: false
+  reference_scripts_executed: false
+  gpu_hours_consumed: 0
+  classification_for_local_checkpoint: "APPROXIMATE_REPRODUCTION_OR_LOCAL_BASELINE"
+  reason: >-
+    InferenceX uses deepseek-ai/DeepSeek-V4.1-Flash with no pinned revision; the local
+    checkpoint is DeepSeek-V4.1-Flash-1017. All 48 weight shards differ by LFS OID.
+  frozen: false
+
+targets:
+  primary:
+    id: "inferencex-b200-4gpu-dsv41flash-vllm-ep4-c66"
+    framework: "vllm"
+    benchmark_type: "agentic_traces"
+    scenario: "agentic-coding (AgentX trace replay)"
+    hardware:
+      gpu_model: "NVIDIA B200"
+      gpu_count: 4
+      node: "single node, InferenceX b200-nscale Slurm cluster"
+      gpu_memory_utilization: 0.93
+    inferencex:
+      config_key: "dsv41flash-fp4-b200-vllm-agentic-dspark"
+      recipe_file: "inferencex-e2e/benchmarks/single_node/srt-slurm-recipes/dsv41flash/vllm/b200-fp4-mtp/agentic.yaml"
+      master_config: "inferencex-e2e/configs/nvidia-master.yaml"
+      search_space_point: "zip_override_dep4 (tp4/dp4/ep4, dp-attn, conc 66)"
+      inferencex_commit: "becc63b53de7eb8e4a68aa226305875ec52aa3d8"
+      commit_evidence: "https://inferencex.semianalysis.com/api/v1/workflow-info?date=2026-11-05"
+      github_run_id: "41894132869"
+      github_run_url: "https://github.com/SemiAnalysisAI/InferenceX/actions/runs/41894132869/attempts/1"
+      github_created_at: "2026-11-04T19:09:03Z"
+      benchmark_started_at: "2026-11-05T21:54:01Z"
+      dashboard_snapshot_date: "2026-11-05"
+      run_conclusion: "success"
+      artifact_metrics_match: "bmk_* artifacts for all 5 points downloaded; metrics match dashboard rows exactly (max abs diff 0.0)"
+      dashboard_row_ids: [447338, 447337, 447334, 447335, 447336]
+      changelog_note: >-
+        Image moved from vLLM v0.32.0 to main nightly 40941f2c; search space replaced with
+        eleven single-node points; every point sets gpu-memory-utilization 0.93 and runs
+        five-token DSpark with adaptive verification off.
+    model:
+      hf_repo: "deepseek-ai/DeepSeek-V4.1-Flash"
+      revision_pinned_in_config: null
+      effective_revision_verified_from_logs: "314113f8a7dadb388215396ba5fbee2c610a04d6"
+      effective_revision_evidence: "Run server logs: vLLM logs revision=main and a tokenizer path under snapshots/314113f8...; SGLang logs a local HF snapshot 314113f8...; HF base main last modified 2026-10-16, weight shards unchanged since 2026-09-10."
+      revision_status: "NOT_PINNED_RESOLVED_AT_RUNTIME"
+      local_checkpoint:
+        hf_repo: "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+        revision: "1bae0e1088993b9b82de08f59de5be5a34e42170"
+      match_status: "WEIGHTS_DIFFER"
+      match_evidence: "All 48 safetensors shards have different Hugging Face LFS SHA256 OIDs; config.json, tokenizer files and index total_size are byte-identical."
+      base_checkpoint_details:
+        weight_shards_last_changed: "2026-09-10T03:11:52Z (base weights unchanged since launch)"
+        chat_template: "present at 314113f8 (chat_template.jinja, 15348 bytes)"
+      local_checkpoint_details:
+        chat_template: "absent at 1bae0e1; added only in 1017 main 08c8657f (16722 bytes, 2026-11-10)"
+        prompt_encoding_note: >-
+          Local 1017 at the frozen revision has no Jinja chat template; use the official
+          encoding/ reference or the framework's deepseek_v41 tokenizer mode. Do not assume
+          the base repo's chat template produces identical tokenization.
+    container:
+      image: "vllm/vllm-openai:cu134-nightly-40941f2c4ba96fba0a7e282a5355e89cd74d9ac5"
+      index_digest: "sha256:13e92fcd97268013d13d07fb97d80803227cf0beae0161f8dce95a8200eaafb0"
+      amd64_manifest_digest: "sha256:d2a073f6b4da63907c8374313f66407798035649cc4b574287df6d20050753c6"
+      cuda: "13.4.1 (CUDA_VERSION env); nvcc 13.4.92; observed in run artifacts"
+      driver: "580.159.03 (observed in run artifacts; matches local host)"
+      observed_runtime: {vllm: "0.33.0rc1.dev573+g40941f2c4", torch: "2.16.0.dev20261009+cu134", python: "3.12.3", nccl: "2.30.7"}
+      gpu_placement_observed: "CUDA_VISIBLE_DEVICES=0,1,2,3 on an 8-GPU B200 node (placement, not an isolation mechanism)"
+    parallelism:
+      tensor_parallel: 1
+      data_parallel: 4
+      expert_parallel: 4
+      pipeline_parallel: 1
+      dp_attention: true
+      enable_cumem_allocator: true
+      enable_ep_weight_filter: true
+      dashboard_normalization: "rows report decode_tp=4, decode_ep=4, decode_dp_attention=true"
+    serving:
+      served_model_name: "deepseek-ai/DeepSeek-V4.1-Flash"
+      language_model_only: true
+      tokenizer_mode: "deepseek_v41"
+      tool_call_parser: "deepseek_v41"
+      reasoning_parser: "deepseek_v41"
+      enable_auto_tool_choice: true
+      kv_cache_dtype: "fp8"
+      kv_cache_memory_bytes_per_rank: 12884901888
+      kv_offloading: "none"
+      max_model_len: 1048576
+      max_num_seqs: 128
+      max_num_batched_tokens: 32768
+      prefill_schedule_interval: 96
+      long_prefill_token_threshold: 3072
+      engram_config: '{"cpu_offload":false,"embedding_across_dp":true}'
+      attention_backend: "FLASHMLA_MEGA_ATTN_DSV41"
+      indexer_kv_dtype: "mxfp4"
+      indexer_sparse_logits: true
+      sparse_mla_prefill_workspace_factor: 4
+      moe_backend: "deep_gemm_mega_moe"
+      sparse_indexer_topk_backend: "deep_select"
+      flashinfer_autotune: true
+      compilation_mode: "VLLM_COMPILE"
+      cudagraph_mode: "FULL_AND_PIECEWISE"
+      max_cudagraph_capture_size: 8190
+      speculative:
+        method: "dspark"
+        num_speculative_tokens: 5
+        draft_sample_method: "probabilistic"
+        throughput_rejection_sample_method: "synthetic"
+        synthetic_acceptance_length: 3.51
+        eval_rejection_sample_method: "block"
+        adaptive_verification: false
+        acceptance_length_gate: "report-only SPEED-Bench Qualitative coding, 80 prompts, conc 64, golden 3.51, within 5%"
+        acceptance_length_note: >-
+          Golden synthetic thinking-on acceptance length for throughput runs; evaluation runs
+          use real verification. Concurrency-sized graph capture is a multiple of the 6-token
+          verification block.
+      env:
+        VLLM_USE_V2_MODEL_RUNNER: "1"
+        VLLM_USE_RUST_FRONTEND: "1"
+        VLLM_RPC_TIMEOUT: "600000"
+        VLLM_LOG_STATS_INTERVAL: "1"
+        VLLM_SERVER_DEV_MODE: "1"
+        VLLM_ALLREDUCE_USE_SYMM_MEM: "0"
+        VLLM_RANDOMIZE_DP_DUMMY_INPUTS: "1"
+        NCCL_CUMEM_ENABLE: "1"
+        PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+      frontend:
+        type: "vllm-router"
+        version: "0.1.14"
+        install: "pip install vllm-router==0.1.14 in the served environment (setup_script)"
+        policy: "consistent_hash"
+        request_timeout_secs: 14400
+        disable_retries: true
+    benchmark:
+      harness: "InferenceX AgentX (AIPerf profile replay)"
+      command_reference: "baselines/inferencex/benchmark-reference.sh"
+      dataset_loader: "semianalysis_cc_traces_weka_062126"
+      dataset_hf: "semianalysisai/cc-traces-weka-062126"
+      dataset_revision: "23f152f6f0f9399a85901b89a6458def0ef16729"
+      dataset_license: "Apache-2.0"
+      dataset_note: "uncapped trace corpus; 393 traces, 9,843 conversations, 98,827 turns, 21.6B input tokens, 106.5M output tokens; largest observed peak context 996,579 tokens; ~3.69 GB download, ~6.09 GB AIPerf mmap reconstruction"
+      harness_version: "agentx-harness 1.0.14 / AIPerf engine 1.0.13"
+      warmup: "10 warmup requests/lane + 4 primers (harness); recipe grace period applies"
+      concurrency: 66
+      duration_seconds: 3600
+      observed_duration_seconds: 3623.37544
+      metrics_source: "AIPerf artifacts + server metrics prefix vllm:"
+      failure_threshold: 0.10
+    published_metrics:
+      output_tput_tps: 3419.1047
+      total_tput_tps: 487574.86737
+      input_tput_tps: 484155.76267
+      output_tput_per_gpu: 854.77618
+      tput_per_gpu_total: 121893.71684
+      mean_ttft_s: 1.98907
+      median_ttft_s: 1.00782
+      p90_ttft_s: 3.15419
+      p95_ttft_s: 5.50188
+      mean_tpot_s: 0.0037
+      median_tpot_s: 0.00365
+      p90_tpot_s: 0.00408
+      p95_tpot_s: 0.00422
+      mean_itl_s: 0.0037
+      p90_itl_s: 0.00408
+      mean_e2el_s: 5.87316
+      avg_power_w: 762.935
+      joules_per_output_token: 0.894187
+      p99: "UNKNOWN (not exposed by the public row)"
+    accuracy:
+      evaluation_run: "41894132869 (same sweep)"
+      task: "gsm8k"
+      method: "lm-eval, 5-shot, n_eff 1319, max_tokens 12288, fallback context 16384"
+      threshold: 0.90
+      n_eff: 1319
+      em_strict: 0.9704321455648218
+      em_flexible: 0.9696739954510993
+      config: "vLLM TP4 EP1, concurrency 24; there is no standalone c66 eval"
+      note: >-
+        InferenceX grouping ignores TP/EP, so the 4-GPU c66 point is covered by the
+        8-GPU c576 eval. This is weak evidence for the exact c66 configuration.
+        M1 must run its own frozen eval on the local baseline.
+    unknowns:
+      - "exact host CPU/DRAM requirement of the InferenceX b200-nscale node"
+      - "InferenceX runner driver version"
+      - "whether prefix caching was enabled by default at this vLLM commit"
+      - "p99 latency percentiles"
+      - "whether the deployed engine uses FP4 or FP8 main KV inside the image"
+
+  secondary:
+    id: "inferencex-b200-4gpu-dsv41flash-sglang-ep4-dpattn-c256"
+    framework: "sglang"
+    benchmark_type: "agentic_traces"
+    scenario: "agentic-coding (AgentX trace replay)"
+    hardware:
+      gpu_model: "NVIDIA B200"
+      gpu_count: 4
+      node: "single node, InferenceX b200-nscale Slurm cluster"
+      mem_fraction_static: 0.76
+    inferencex:
+      config_key: "dsv41flash-fp4-b200-sglang-agentic-dspark"
+      recipe_file: "inferencex-e2e/benchmarks/single_node/srt-slurm-recipes/dsv41flash/sglang/b200-fp4-mtp/agentic.yaml"
+      search_space_point: "override_dep4_c256"
+      inferencex_commit: "cf4008c76c86feff67f95a49f5e44fa32b3cb4f5"
+      commit_evidence: "https://inferencex.semianalysis.com/api/v1/workflow-info?date=2026-11-09"
+      github_run_id: "42416000043"
+      github_run_url: "https://github.com/SemiAnalysisAI/InferenceX/actions/runs/42416000043/attempts/1"
+      github_created_at: "2026-11-07T21:28:12Z"
+      benchmark_started_at: "2026-11-09T01:12:52Z"
+      dashboard_snapshot_date: "2026-11-09"
+      run_conclusion: "success"
+      artifact_metrics_match: "bmk_* artifacts for 3/11 points downloaded; metrics match dashboard rows exactly"
+      dashboard_row_ids: [447768, 447763, 447765, 447769, 447771, 447773, 447766, 447770, 447772, 447764, 447767]
+      changelog_note: "SGLang image updated to nightly-dev-cu13-20261107-e45e1d0c (PR #4906)."
+    model:
+      hf_repo: "deepseek-ai/DeepSeek-V4.1-Flash"
+      revision_pinned_in_config: null
+      effective_revision_verified_from_logs: "314113f8a7dadb388215396ba5fbee2c610a04d6"
+      revision_status: "NOT_PINNED_RESOLVED_AT_RUNTIME"
+      match_status: "WEIGHTS_DIFFER"
+    container:
+      image: "lmsysorg/sglang:nightly-dev-cu13-20261107-e45e1d0c"
+      index_digest: "sha256:81eb456abfaa3cf50a2ac463abe02705486f3f1e10929ca306e5929b937d5388"
+      framework_commit: "e45e1d0c"
+      cuda: "13.0.3 (CUDA_VERSION env); nvcc 13.0.88; observed in run artifacts"
+      driver: "580.159.03 (observed)"
+      tag_availability: "The Docker Hub tag now returns 404; the digest still resolves. Pull by digest only."
+      observed_runtime: {sglang: "0.0.0.dev1+ge45e1d0c5", python: "3.12.3", nccl: "2.30.7", extra_pip: "sgl-nvidia-mega @ git+https://github.com/sgl-project/sgl-nvidia-mega.git@77360f1f..."}
+    parallelism:
+      gpu_count: 4
+      tensor_parallel: 4
+      data_parallel: 4          # SGLang attention-DP size within the 4-GPU TP group, not 4x4 GPUs
+      expert_parallel: 4
+      dp_attention: true
+      dp_lm_head: true
+      dp_attention_local_control_broadcast: true
+      note: "The 4-GPU service runs TP4 with attention DP4; dashboard reports decode_tp=4, decode_ep=4, decode_dp_attention=true."
+    serving:
+      served_model_name: "deepseek-ai/DeepSeek-V4.1-Flash"
+      tokenizer_backend: "huggingface"
+      chunked_prefill_size: 65536
+      max_running_requests: 256
+      cuda_graph_backend_prefill: "disabled"
+      dsv4_attn_backend: "trtllm"
+      kv_cache_dtype: "fp8_e4m3"
+      enable_hierarchical_cache: true
+      hicache_io_backend: "direct"
+      hicache_mem_layout: "page_first_direct"
+      hicache_ratio: 2
+      hicache_write_policy: "write_back"
+      moe_a2a_backend: "megamoe"
+      moe_runner_backend: "flashinfer_mxfp4"
+      prefill_decode_interval: 24
+      schedule_policy: "shortest-prefill-first"
+      swa_prefix_tails: 3072
+      speculative:
+        algorithm: "DSPARK"
+        block_size: 5
+        use_block_verification: false
+        use_rejection_sampling: false
+        simulated_acceptance_length: 3.51
+        acceptance_mechanism: "SGLANG_SIMULATE_ACC_* env; observed server_args use_block_verification=false, use_rejection_sampling=false"
+        acceptance_length_gate: "report-only; SGLang c24 AL 3.3727 vs golden 3.51 (ratio 0.9609)"
+      env:
+        SGLANG_OPT_DEEPGEMM_MEGA_MOE_NUM_MAX_TOKENS_PER_RANK: "16384"
+        SGLANG_OPT_DSV41_MEGA_MHC_PREFILL: "0"
+        SGLANG_ENABLE_DSV41_ENGRAM_HOST_TABLE: "1"
+        SGLANG_DSV41_ENGRAM_HOST_TABLE_LAYOUT: "per_rank"
+      frontend:
+        type: "sglang-router"
+        version: "0.3.2"
+        policy: "cache_aware"
+        request_timeout_secs: 14400
+    benchmark:
+      harness: "InferenceX AgentX (AIPerf profile replay)"
+      dataset_loader: "semianalysis_cc_traces_weka_062126"
+      dataset_hf: "semianalysisai/cc-traces-weka-062126"
+      concurrency: 256
+      duration_seconds: 3600
+      observed_duration_seconds: 3629.17143
+      kv_offloading: "dram (hicache)"
+      host_dram_note: "HiCache DRAM sizing for the high-concurrency curve is ~858 GB per audit evidence; exceeds the proposed 256 GiB project budget"
+      harness_version: "agentx-harness 1.0.14 / AIPerf engine 1.0.13"
+      dataset_revision: "23f152f6f0f9399a85901b89a6458def0ef16729"
+      failure_threshold: 0.10
+    published_metrics:
+      output_tput_tps: 10210.90149
+      total_tput_tps: 1458369.93362
+      input_tput_tps: 1448159.03213
+      output_tput_per_gpu: 2552.72537
+      tput_per_gpu_total: 364592.48341
+      mean_ttft_s: 1.51673
+      median_ttft_s: 0.9011
+      p90_ttft_s: 1.54001
+      p95_ttft_s: 2.761
+      mean_tpot_s: 0.00791
+      median_tpot_s: 0.00811
+      p90_tpot_s: 0.00906
+      p95_tpot_s: 0.00941
+      mean_itl_s: 0.00792
+      p90_itl_s: 0.00906
+      mean_e2el_s: 9.74386
+      avg_power_w: 905.039
+      joules_per_output_token: 0.355597
+    accuracy:
+      evaluation_run: "42416000043 (same sweep)"
+      task: "gsm8k"
+      method: "lm-eval, 5-shot, n_eff 1319, threshold 0.90"
+      n_eff: 1319
+      em_strict: 0.9757391963608795
+      em_flexible: 0.974981046247157
+      config: "SGLang TP4 EP4 DP-attn, concurrency 256 (matches the throughput point)"
+    unknowns:
+      - "host DRAM requirement for the per-rank Engram host table"
+      - "SSD/host cache sizing for hicache ratio 2"
+      - "exact driver and CUDA patch level"
+      - "p99 latency percentiles"
+
+published_4gpu_curves:
+  vllm:
+    source_run: "41894132869"
+    points:
+      - {conc: 4,  output_tput_tps: 271.34623, mean_ttft_s: 0.90077, mean_tpot_s: 0.0016,  parallelism: "TP4 EP1"}
+      - {conc: 10, output_tput_tps: 556.76494, mean_ttft_s: 0.74789, mean_tpot_s: 0.00176, parallelism: "TP4 EP1"}
+      - {conc: 16, output_tput_tps: 754.39514, mean_ttft_s: 0.92155, mean_tpot_s: 0.00204, parallelism: "TP4 EP1"}
+      - {conc: 24, output_tput_tps: 1099.21954, mean_ttft_s: 1.81054, mean_tpot_s: 0.00234, parallelism: "TP4 EP1"}
+      - {conc: 66, output_tput_tps: 3419.1047, mean_ttft_s: 1.98907, mean_tpot_s: 0.0037, parallelism: "DP4 EP4 DP-attn"}
+  sglang:
+    source_run: "42416000043"
+    points:
+      - {conc: 1,   output_tput_tps: 187.51389,  mean_ttft_s: 0.5459,  mean_tpot_s: 0.00141, parallelism: "TP4 EP1"}
+      - {conc: 4,   output_tput_tps: 275.81863,  mean_ttft_s: 0.55781, mean_tpot_s: 0.00154, parallelism: "TP4 EP1"}
+      - {conc: 8,   output_tput_tps: 463.68449,  mean_ttft_s: 0.56918, mean_tpot_s: 0.00163, parallelism: "TP4 EP1"}
+      - {conc: 16,  output_tput_tps: 739.8795,   mean_ttft_s: 1.26308, mean_tpot_s: 0.0018,  parallelism: "TP4 EP4"}
+      - {conc: 24,  output_tput_tps: 1079.01436, mean_ttft_s: 2.15816, mean_tpot_s: 0.00212, parallelism: "TP4 EP4"}
+      - {conc: 48,  output_tput_tps: 2284.39235, mean_ttft_s: 1.30435, mean_tpot_s: 0.00322, parallelism: "DP4 EP4 DP-attn, hicache"}
+      - {conc: 64,  output_tput_tps: 3362.81051, mean_ttft_s: 1.2408,  mean_tpot_s: 0.00369, parallelism: "DP4 EP4 DP-attn, hicache"}
+      - {conc: 96,  output_tput_tps: 4696.5883,  mean_ttft_s: 1.09819, mean_tpot_s: 0.00427, parallelism: "DP4 EP4 DP-attn, hicache"}
+      - {conc: 128, output_tput_tps: 5884.44627, mean_ttft_s: 1.06847, mean_tpot_s: 0.00491, parallelism: "DP4 EP4 DP-attn, hicache"}
+      - {conc: 192, output_tput_tps: 8026.3068,  mean_ttft_s: 1.31064, mean_tpot_s: 0.00584, parallelism: "DP4 EP4 DP-attn, hicache"}
+      - {conc: 256, output_tput_tps: 10210.90149, mean_ttft_s: 1.51673, mean_tpot_s: 0.00791, parallelism: "DP4 EP4 DP-attn, hicache"}
+
+checkpoint_comparison:
+  inferencex_model_repo: "deepseek-ai/DeepSeek-V4.1-Flash"
+  inferencex_revision_pinned: false
+  inferencex_main_sha_on_run_dates: "314113f8a7dadb388215396ba5fbee2c610a04d6"
+  inferencex_revision_evidence: "VERIFIED in both B200 run server logs (vLLM revision=main + tokenizer path; SGLang local HF snapshot); base weight shards unchanged since 2026-09-10"
+  server_log_artifacts:
+    vllm_run: "GitHub artifact 13370582735 (server log, 11.3 MB, run 41894132869)"
+    sglang_run: "GitHub artifact 13598461942 (server log, 45.8 MB, run 42416000043)"
+  dashboard_snapshot:
+    runs: 2
+    rows: 22
+    note: "Current dashboard exposes only the latest curve snapshot per config."
+  run_history:
+    successful_b200_4gpu_runs_audited: 17
+    span: "2026-09-11 to 2026-11-09 (dashboard snapshot dates)"
+    note: "17 successful Run Sweep runs produced B200 4-GPU DSV4.1 Flash AgentX rows; the two runs above are the current dashboard snapshots."
+  inferencex_main_last_modified: "2026-10-16T09:27:28Z"
+  local_model_repo: "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+  local_revision: "1bae0e1088993b9b82de08f59de5be5a34e42170"
+  config_diff: "none (identical config.json and index total_size 510286023000)"
+  shard_comparison: "48/48 safetensors shards have different LFS OIDs"
+  match_status: "WEIGHTS_DIFFER"
+  consequence: >-
+    Local reproduction is approximate, not strict. The frozen baseline must be local
+    (DeepSeek-V4.1-Flash-1017) and optimization gains are measured against that local baseline,
+    with published InferenceX numbers shown only as an external reference.
+
+comparability_risks:
+  - "Checkpoint weights differ from the published reference."
+  - "InferenceX uses an 8-GPU B200 node with a 4-GPU slice; local host topology (NUMA/NVLink) may differ."
+  - "Golden synthetic acceptance length (3.51) is used for throughput; real verification differs."
+  - "Prompt encoding differs: base 314113f8 ships a Jinja template; local 1017 at 1bae0e1 does not; 1017 main adds a different template."
+  - "SGLang secondary point uses DRAM KV offload; ~858 GB host DRAM is required for the high-concurrency curve, above the proposed project budget."
+  - "The SGLang image tag 404s on Docker Hub; only the digest resolves."
+  - "GPU placement in published runs was CUDA_VISIBLE_DEVICES=0,1,2,3, but that is placement, not isolation."
+  - "InferenceX runner driver and exact CUDA runtime are unknown."
+  - "Published percentiles are p75/p90/p95; p99 is not exposed."
+
+evidence_urls:
+  benchmarks_api: "https://inferencex.semianalysis.com/api/v1/benchmarks?model=deepseek-v4.1-flash"
+  workflow_info_20261105: "https://inferencex.semianalysis.com/api/v1/workflow-info?date=2026-11-05"
+  workflow_info_20261109: "https://inferencex.semianalysis.com/api/v1/workflow-info?date=2026-11-09"
+  evaluations_api: "https://inferencex.semianalysis.com/api/v1/evaluations?model=deepseek-v4.1-flash"
+  run_primary: "https://github.com/SemiAnalysisAI/InferenceX/actions/runs/41894132869"
+  run_secondary: "https://github.com/SemiAnalysisAI/InferenceX/actions/runs/42416000043"
+  artifact_primary_vllm: "https://api.github.com/repos/SemiAnalysisAI/InferenceX/actions/artifacts/13370582735"
+  artifact_secondary_sglang: "https://api.github.com/repos/SemiAnalysisAI/InferenceX/actions/artifacts/13598461942"
+  hf_base_model: "https://huggingface.co/api/models/deepseek-ai/DeepSeek-V4.1-Flash"
+  hf_local_model: "https://huggingface.co/api/models/deepseek-ai/DeepSeek-V4.1-Flash-1017"

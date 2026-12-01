@@ -1,0 +1,71 @@
+# ---------------------------------------------------------------------------
+# Local-only configuration: real host paths, GPU UUIDs, ports, service names.
+# Only the *.example.yaml templates are committed.
+# ---------------------------------------------------------------------------
+configs/local/models.yaml
+configs/local/resources.yaml
+configs/local/*.local.yaml
+
+# Secrets and credentials
+.env
+.env.*
+*.key
+*.pem
+*.p12
+secrets/
+.ssh/
+.aws/
+.kube/
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# Runtime artifacts, logs, benchmark outputs
+logs/
+runs/
+artifacts/
+reports/local/
+*.log
+*.ndjson
+*.nsys-rep
+*.ncu-rep
+*.sqlite
+*.sqlite3
+
+# External upstream checkouts / caches (keep only manifests and fetch scripts)
+external/*
+!external/README.md
+!external/manifests/
+.cache/
+scratch/
+tmp/
+
+# Large data that must never enter Git history
+data/
+models/
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.ckpt
+*.engine
+*.gguf
+*.tar
+*.tar.gz
+*.zip
+*.pdf
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/

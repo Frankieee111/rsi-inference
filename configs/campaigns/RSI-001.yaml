@@ -1,0 +1,179 @@
+schema_version: 1
+campaign:
+  id: RSI-001
+  title: "DeepSeek V4.1 Flash on 4x NVIDIA B200 — InferenceX baseline reproduction and budget-bounded optimization"
+  status: NOT_STARTED          # M0 prepared the campaign; it has not been launched.
+  milestone: M0_PREPARATION
+  created: "2026-12-01"
+  protocol: docs/RSI_PROTOCOL.md
+  budget_policy: docs/OPTIMIZATION_BUDGET_POLICY.md
+
+objective:
+  description: >-
+    Reproduce a traceable InferenceX 4x B200 DeepSeek V4.1 Flash serving baseline,
+    then pursue framework-level and kernel-level optimizations under a finite
+    candidate/attempt budget while preserving model correctness, reproducibility,
+    and strict hardware isolation.
+  primary_metric: output_throughput_tokens_per_second
+  metric_definition: >-
+    Output tokens per second reported by the InferenceX AgentX/AIPerf harness for the
+    frozen baseline workload, concurrency and measurement window. Secondary guardrails:
+    TTFT and TPOT/ITL percentiles, and correctness/quality evaluation.
+  relative_improvement_target: 0.10
+  target_mandatory: false
+
+model:
+  name: "DeepSeek V4.1 Flash"
+  hf_repo: "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+  checkpoint_revision: "1bae0e1088993b9b82de08f59de5be5a34e42170"
+  checkpoint_revision_status: VERIFIED_METADATA   # local .git; weights not re-hashed
+  served_model_name: "deepseek-ai/DeepSeek-V4.1-Flash"
+  local_inventory: docs/m0/MODEL_INVENTORY.md
+  local_path_config: configs/local/models.yaml    # gitignored
+  inferencex_reference_match: PENDING_AUDIT
+  reuse_policy: READ_ONLY_REUSE_ONLY
+  redownload_forbidden: true
+
+hardware:
+  gpu_model: "NVIDIA B200 SXM"
+  approved_gpu_count: 4
+  approved_physical_indices: [0, 1, 2, 3]
+  protected_physical_indices: [4, 5, 6, 7]
+  gpu_uuid_allowlist_config: configs/local/resources.yaml   # gitignored
+  isolation_design: docs/m0/RESOURCE_ISOLATION_PLAN.md
+  isolation_status: RUNTIME_ENFORCEMENT_UNVERIFIED
+  precondition_for_m1: >-
+    Physical GPU 0-3 must be released by their current owner and reserved for this
+    project (with an enforcement mechanism, not only CUDA_VISIBLE_DEVICES).
+    At M0 audit time all eight GPUs were occupied by non-project services.
+
+baseline:
+  source: InferenceX
+  audit: docs/m0/INFERENCEX_BASELINE_AUDIT.md
+  manifest: baselines/inferencex/manifest.yaml
+  launch_reference: baselines/inferencex/launch-reference.sh
+  benchmark_reference: baselines/inferencex/benchmark-reference.sh
+  primary_target: PENDING_AUDIT
+  secondary_target: PENDING_AUDIT
+  reproduction_class: PENDING           # STRICT | APPROXIMATE | LOCAL_BASELINE
+  reproduction_status: NOT_STARTED
+  frozen: false
+  frozen_tag: null
+
+candidates:
+  framework:
+    max_candidates: 4
+    selected: []
+    selection_status: PENDING_BASELINE_PROFILING
+  kernel:
+    max_candidates: 4
+    selected: []
+    selection_status: PENDING_BASELINE_PROFILING
+  total_max: 8
+  freeze_rule: >-
+    Candidates are selected from real baseline profiling evidence, not from M0
+    knowledge notes. M0 knowledge records are hints only.
+
+attempt_policy:
+  status: PROPOSED              # awaits campaign-owner approval
+  max_attempts_per_candidate: 3
+  max_total_attempts: 24
+  charged_events:
+    - compile_or_build_failure
+    - implementation_failure
+    - correctness_failure
+    - no_performance_improvement
+    - performance_regression
+    - execution_failure_or_timeout
+    - new_implementation_variant_of_same_hypothesis
+  repeated_measurement:
+    counts_as_attempt: false
+    max_runs_per_candidate: 6
+    separately_budgeted: true
+  anti_gaming:
+    - renaming_or_rekeying_candidates
+    - spawning_new_agents_or_sessions_to_reset_budget
+    - restarting_servers_to_reset_budget
+    - splitting_one_hypothesis_into_pseudo_candidates
+    - unbounded_benchmark_repetition
+
+budgets:
+  approval_status: NOT_APPROVED     # nothing below is authorized yet
+  m0_gpu_hours: 0
+  gpu_hours_total: 240
+  gpu_hours:
+    baseline_reproduction: 28
+    optimization: 120
+    final_validation_reserved: 40
+    contingency_reserved: 52
+  wall_clock_days: 21
+  per_attempt_wall_clock_hours: 6
+  per_candidate_wall_clock_hours: 18
+  benchmark_runs:
+    baseline_max: 6
+    per_attempt_max: 2          # default 1; each full-duration point ~4.7 GPU-hours
+    repeated_measurement_per_candidate_max: 4
+    final_validation_max: 8
+  resource_fetch_retries: 2
+  tool_install_retries: 2
+  static_validation_fix_attempts: 3
+  download_concurrency: 2
+  model_download_allowed: false
+  large_container_pull_requires_approval: true
+
+measurement:
+  harness: InferenceX AgentX (AIPerf trace replay)
+  benchmark_duration_seconds_proposed: 3600   # matches audited published runs (~3600 s)
+  fast_screening_duration_seconds: 1200        # optional, must be pre-declared and comparability-checked
+  minimum_duration_seconds: 900
+  warmup: as specified by the frozen recipe
+  screening_runs_per_attempt_proposed: 1
+  repeats_proposed: 3          # only for candidates shortlisted for promotion
+  acceptance_noise_floor_proposed: 0.02       # improvement must exceed 2% and reproduce
+  percentiles_required: [p50, p90, p99]
+  raw_artifacts_required: true
+
+correctness:
+  mandatory: true
+  method: PENDING_BASELINE
+  notes: >-
+    Must use a deterministic versioned evaluation set and compare against the frozen
+    baseline with a pre-declared threshold. InferenceX eval suites (e.g. GSM8K,
+    GPQA-Diamond, or the recipe's declared evals) are candidates; M1 must freeze the
+    exact method before optimization starts.
+  promotion_requires:
+    - correctness_pass
+    - dispatch_path_proven
+    - reproducible_performance_gain
+    - isolation_check_pass
+
+isolation:
+  mandatory: true
+  requirements:
+    - approved GPU UUID allowlist enforced at device-access level
+    - protected GPUs and foreign processes untouched
+    - project-owned container labels and process markers
+    - dedicated service ports within the project range
+    - CPU/memory/disk limits recorded and respected
+    - no privileged containers
+  status: GOVERNANCE_DESIGNED
+
+stop_conditions:
+  - target_achieved_and_final_validation_passed
+  - all_candidates_exhausted
+  - optimization_attempts_exhausted
+  - wall_clock_budget_exhausted
+  - gpu_hours_budget_exhausted
+  - hardware_isolation_violation
+  - correctness_cannot_be_maintained
+  - unresolved_baseline_or_environment_blocker
+
+result:
+  campaign_status: NOT_STARTED
+  target_status: NOT_EVALUATED
+  final_report: null
+
+evidence:
+  m0_report: reports/M0_PREPARATION_REPORT.md
+  m0_handoff: docs/m0/HANDOFF_M1.md
+  gate_matrix: reports/M0_PREPARATION_REPORT.md#appendix-gate-matrix

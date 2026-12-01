@@ -1,0 +1,47 @@
+# Public template for project resource governance.
+# The real values (GPU UUIDs, host paths, service names) belong in the
+# gitignored configs/local/resources.yaml. This file intentionally contains
+# no host-specific identifiers.
+version: 1
+updated: "YYYY-MM-DD"
+
+hardware:
+  gpu_model: "NVIDIA B200 SXM"
+  gpu_count_total: 8
+  gpu_count_approved_future: 4
+  approved_physical_indices: [0, 1, 2, 3]
+  protected_physical_indices: [4, 5, 6, 7]
+  compute_capability: "10.0 (SM100)"
+  driver_version: "REPLACE"
+
+gpus:
+  - {physical_index: 0, uuid: "GPU-REPLACE-ME-0", pci_bus_id: "0000:00:00.0", numa_node: 0, role: "approved_future"}
+  - {physical_index: 1, uuid: "GPU-REPLACE-ME-1", pci_bus_id: "0000:00:00.0", numa_node: 0, role: "approved_future"}
+  - {physical_index: 2, uuid: "GPU-REPLACE-ME-2", pci_bus_id: "0000:00:00.0", numa_node: 0, role: "approved_future"}
+  - {physical_index: 3, uuid: "GPU-REPLACE-ME-3", pci_bus_id: "0000:00:00.0", numa_node: 0, role: "approved_future"}
+  - {physical_index: 4, uuid: "GPU-REPLACE-ME-4", pci_bus_id: "0000:00:00.0", numa_node: 1, role: "protected_production"}
+  - {physical_index: 5, uuid: "GPU-REPLACE-ME-5", pci_bus_id: "0000:00:00.0", numa_node: 1, role: "protected_production"}
+  - {physical_index: 6, uuid: "GPU-REPLACE-ME-6", pci_bus_id: "0000:00:00.0", numa_node: 1, role: "protected_production"}
+  - {physical_index: 7, uuid: "GPU-REPLACE-ME-7", pci_bus_id: "0000:00:00.0", numa_node: 1, role: "protected_production"}
+
+topology:
+  nvlink: "NV18 full mesh (expected on 8-GPU B200 systems)"
+  numa_groups: {group0: [0, 1, 2, 3], group1: [4, 5, 6, 7]}
+
+project:
+  cpuset_proposed: "0-31"
+  host_memory_budget_gib_proposed: 256
+  disk_budget_gib_proposed: 150
+  disk_path_proposed: "/path/to/project"
+  service_port_range_proposed: [30000, 30100]
+  container_label: "org.rsi-inference.campaign=RSI-001"
+  process_marker: "rsi-inference"
+
+isolation:
+  design_status: "GOVERNANCE_DESIGNED"
+  static_check_status: "STATIC_CHECKED"
+  runtime_enforcement: "RUNTIME_ENFORCEMENT_UNVERIFIED"
+  enforcement_notes: >-
+    CUDA_VISIBLE_DEVICES is not a security boundary. Use device allowlists by
+    UUID, non-root containers, dropped capabilities, no privileged mode, and
+    verify in-container visibility with nvidia-smi -L.

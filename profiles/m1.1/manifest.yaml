@@ -1,0 +1,39 @@
+schema_version: 1
+created_utc: "2026-12-02T07:35:00Z"
+campaign: "RSI-001"
+milestone: "M1.1"
+baseline_id: "B1A-dsv41flash-1017-vllm-b200-4gpu-dp4-ep4-router-c66"
+
+profiling_sessions:
+  kineto_steady_state:
+    session_id: "gpu-003-phase7_prof"
+    container: "rsi-001-b1a-prof"
+    routed_via: "vllm-router==0.1.14 (http://127.0.0.1:30000 -> http://127.0.0.1:30001)"
+    gpu_hours: 0.6944
+    workload: "Steady-state AgentX C=66 (synthetic AL=3.51), capture_1 at 93.8% prefix cache hit, capture_2 at 94.2% prefix cache hit"
+    captures: 2
+    capture_window_s: 4.0
+    traces_per_capture: 4
+    total_traces: 8
+    raw_trace_dir_gitignored: "runs/m1.1/profiles/torch_prof"
+    breakdown_file: "profiles/m1.1/kineto_detailed_breakdown.json"
+    dp_busy_pct_range_cap1: [98.26, 98.50]
+    dp_busy_pct_range_cap2: [98.61, 98.65]
+    m1_dp2_idle_tail_resolved: true
+  nsys_container_smoke:
+    session_id: "gpu-005-phase8_profiler_smoke_fixed"
+    gpus: 1
+    gpu_hours: 0.0028
+    tool: "nsys 2026.3.2.476"
+    mode: "unprivileged (--trace=cuda-sw,nvtx --sample=none --cpuctxsw=none --gpu-metrics-devices=none, :ro bind mount of $NVIDIA_PROFILER_ROOT)"
+    status: "PASS (CUDA kernel summary extracted)"
+  ncu_unprivileged_check:
+    session_id: "gpu-005-phase8_profiler_smoke_fixed"
+    tool: "ncu 2026.3.1.0"
+    status: "BLOCKED (ERR_NVGPUCTRPERM due to host RmProfilingAdminOnly=1; deferred outside M1.1)"
+
+host_profiler_constraints:
+  driver_version: "580.159.03"
+  rm_profiling_admin_only: 1
+  kernel_perf_event_paranoid: 4
+  pmu_hardware_counters_available: false

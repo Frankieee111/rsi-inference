@@ -1,0 +1,136 @@
+{
+  "runs": [
+    {
+      "run_dir": "runs/m1.1/bench_run_2",
+      "duration_s": 3618.4432,
+      "output_tput_tps": 3421.9123,
+      "output_tput_per_gpu_tps": 855.4781,
+      "input_tput_tps": 484724.2067,
+      "total_tput_tps": 488146.1189,
+      "request_tput_rps": 3.2884,
+      "request_success_count": 11937,
+      "request_error_count": 0,
+      "request_success_rate_pct": 100.0,
+      "ttft_ms": {
+        "avg": 1949.1765,
+        "p50": 997.9866,
+        "p75": 1592.6578,
+        "p90": 3280.142,
+        "p95": 5595.6793,
+        "p99": 20323.7409
+      },
+      "itl_ms": {
+        "avg": 3.6817,
+        "p50": 3.6345,
+        "p75": 3.8723,
+        "p90": 4.0805,
+        "p95": 4.2238,
+        "p99": 5.3585
+      },
+      "tpot_approx_from_user_tput_ms": {
+        "mean_from_avg_tps": 3.6005,
+        "p50_from_p50_tps": 3.6345,
+        "p90_from_p10_tps": 4.0805,
+        "p95_from_p5_tps": 4.2238,
+        "p99_from_p1_tps": 5.3585
+      },
+      "e2e_latency_ms": {
+        "avg": 5812.9836,
+        "p50": 3233.6726,
+        "p90": 12362.1725,
+        "p95": 19061.9357,
+        "p99": 44759.779
+      },
+      "theoretical_prefix_cache_hit_pct": 97.3867,
+      "infx_request_metrics": {
+        "records_total": 12666,
+        "records_profiled": 11937,
+        "records_warmup_dropped": 729,
+        "records_error_dropped": 2,
+        "span_duration_s": 3618.4432,
+        "infx_output_tput_tps": 3432.8443,
+        "infx_input_tput_tps": 486272.7553,
+        "infx_total_tput_tps": 489705.5996,
+        "total_input_tokens_profiled": 1759550346,
+        "total_output_tokens_profiled": 12421552
+      },
+      "prometheus_deltas": {
+        "observed_server_prefix_cache_hit_pct": 96.519,
+        "total_prefix_cache_hits_delta": 1826032256,
+        "total_prefix_cache_queries_delta": 1891889022,
+        "total_uncached_prefill_tokens": 65856766,
+        "prometheus_spec_acceptance_length": 3.5101,
+        "per_engine": {
+          "0": {
+            "prefix_cache_hits_delta": 383169664,
+            "prefix_cache_queries_delta": 399661449,
+            "prefix_cache_hit_pct": 95.8736,
+            "uncached_prefill_tokens_approx": 16491785,
+            "prompt_tokens_delta": 401730015,
+            "generation_tokens_delta": 3122638
+          },
+          "1": {
+            "prefix_cache_hits_delta": 426604032,
+            "prefix_cache_queries_delta": 440326524,
+            "prefix_cache_hit_pct": 96.8836,
+            "uncached_prefill_tokens_approx": 13722492,
+            "prompt_tokens_delta": 443478137,
+            "generation_tokens_delta": 2552639
+          },
+          "2": {
+            "prefix_cache_hits_delta": 402046720,
+            "prefix_cache_queries_delta": 419499971,
+            "prefix_cache_hit_pct": 95.8395,
+            "uncached_prefill_tokens_approx": 17453251,
+            "prompt_tokens_delta": 421562814,
+            "generation_tokens_delta": 3028005
+          },
+          "3": {
+            "prefix_cache_hits_delta": 614211840,
+            "prefix_cache_queries_delta": 632401078,
+            "prefix_cache_hit_pct": 97.1238,
+            "uncached_prefill_tokens_approx": 18189238,
+            "prompt_tokens_delta": 635471007,
+            "generation_tokens_delta": 3718988
+          }
+        }
+      },
+      "telemetry": {
+        "samples": 225,
+        "host_dram_peak_gib": 28.19,
+        "host_dram_mean_gib": 27.881,
+        "per_gpu_hbm_peak_mib": [
+          177312,
+          177316,
+          177620,
+          177754
+        ],
+        "per_gpu_util_mean_pct": [
+          93.37,
+          93.11,
+          93.41,
+          92.06
+        ],
+        "gpu_power_mean_w": 723.51,
+        "protected_gpus_mem_range_mib": [
+          [
+            178041,
+            178043
+          ],
+          [
+            178105,
+            178111
+          ],
+          [
+            178105,
+            178107
+          ],
+          [
+            177787,
+            177789
+          ]
+        ]
+      }
+    }
+  ]
+}

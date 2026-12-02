@@ -1,0 +1,206 @@
+{
+  "schema_version": 1,
+  "frozen_utc": "2026-12-02T07:36:00Z",
+  "campaign": "RSI-001",
+  "milestone": "M1.1",
+  "baseline_id": "B1A-dsv41flash-1017-vllm-b200-4gpu-dp4-ep4-router-c66",
+  "baseline_layer": "B1A",
+  "parent_baseline_b1": "baselines/local/BASELINE_FREEZE.json",
+  "reference_b0_run_id": "41894132869",
+  "campaign_status": "COMPLETED",
+  "baseline_qualification": "QUALIFIED",
+  "reference_performance_target": "ACHIEVED",
+  "classification": "APPROXIMATE_REPRODUCTION",
+  "classification_reason": "B1A restores B0's missing external vllm-router==0.1.14 (consistent_hash, DP4, --disable-retries) and reproduces B0 throughput within -0.04% (AIPerf) / +0.31% (InferenceX formula), TTFT (-1.58%), ITL (-0.42%), and prefix-cache hit (96.43%). Classified APPROXIMATE_REPRODUCTION (never STRICT_REPRODUCTION) solely because 48/48 local safetensors shards match DeepSeek-V4.1-Flash-1017 (1bae0e10...) rather than base 0909 (314113f8).",
+  "model": {
+    "hf_repo": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+    "revision": "1bae0e1088993b9b82de08f59de5be5a34e42170",
+    "shard_count": 48,
+    "local_reuse_only": true,
+    "model_weight_downloads": 0,
+    "checkpoint_match_vs_b0": "DIFFERENT (48/48 LFS SHA256 differ vs base 314113f8)"
+  },
+  "container": {
+    "image": "vllm/vllm-openai:cu134-nightly-40941f2c4ba96fba0a7e282a5355e89cd74d9ac5",
+    "index_digest": "sha256:13e92fcd97268013d13d07fb97d80803227cf0beae0161f8dce95a8200eaafb0",
+    "amd64_manifest_digest": "sha256:d2a073f6b4da63907c8374313f66407798035649cc4b574287df6d20050753c6",
+    "vllm_version": "0.33.0rc1.dev573+g40941f2c4.d20261103.cu134"
+  },
+  "router": {
+    "package": "vllm-router==0.1.14",
+    "policy": "consistent_hash",
+    "intra_node_data_parallel_size": 4,
+    "disable_retries": true,
+    "listen_address": "127.0.0.1:30000",
+    "worker_url": "http://127.0.0.1:30001",
+    "prometheus_address": "127.0.0.1:30090"
+  },
+  "benchmark_frozen": {
+    "harness": "agentx-harness==1.0.14",
+    "dataset": "semianalysisai/cc-traces-weka-062126",
+    "dataset_revision": "23f152f6f0f9399a85901b89a6458def0ef16729",
+    "concurrency": 66,
+    "duration_s": 3600,
+    "speculative_mode": "dspark synthetic AL=3.51",
+    "valid_formal_runs": 3,
+    "stability_verdict": "STABLE",
+    "aiperf_output_tput_tps": {
+      "mean": 3411.4376,
+      "median": 3407.2011,
+      "std": 9.1264,
+      "cv_pct": 0.268,
+      "min": 3405.1995,
+      "max": 3421.9123
+    },
+    "infx_output_tput_tps": {
+      "mean": 3429.5661,
+      "median": 3429.3095,
+      "std": 3.1577,
+      "cv_pct": 0.092,
+      "min": 3426.5446,
+      "max": 3432.8443
+    },
+    "mean_ttft_ms": {
+      "mean": 1957.6568,
+      "median": 1949.1765,
+      "std": 17.3022,
+      "cv_pct": 0.884,
+      "min": 1946.2308,
+      "max": 1977.5632
+    },
+    "mean_itl_ms": {
+      "mean": 3.6843,
+      "median": 3.6817,
+      "std": 0.0162,
+      "cv_pct": 0.44,
+      "min": 3.6695,
+      "max": 3.7016
+    },
+    "mean_tpot_from_user_tput_ms": {
+      "mean": 3.6042,
+      "median": 3.6005,
+      "std": 0.012,
+      "cv_pct": 0.334,
+      "min": 3.5945,
+      "max": 3.6177
+    },
+    "observed_server_prefix_cache_hit_pct": {
+      "mean": 96.4287,
+      "median": 96.3945,
+      "std": 0.079,
+      "cv_pct": 0.082,
+      "min": 96.3725,
+      "max": 96.519
+    },
+    "alignment_comparison": {
+      "aiperf_vs_b1_gain_pct": 46.8738,
+      "aiperf_vs_b0_remaining_gap_pct": 0.0418,
+      "aiperf_recovered_gap_pct": 99.8693,
+      "infx_vs_b1_gain_pct": 47.0984,
+      "infx_vs_b0_remaining_gap_pct": -0.306,
+      "infx_recovered_gap_pct": 100.9619
+    }
+  },
+  "correctness_frozen": {
+    "speculative_mode": "dspark block rejection",
+    "prompt_encoding_tests": "7/7 exact match",
+    "functional_checks": "8/8 PASS",
+    "numerical_checks": "8/8 exact repeats (0 NaN/Inf, max_logprob_abs_diff=0.0); 8/8 parity vs B1 (max_logprob_abs_diff=0.0)",
+    "gsm8k_5shot_n1319": {
+      "em_strict": 0.9742228961334344,
+      "em_strict_stderr": 0.004365042953621837,
+      "em_flexible": 0.9734647460197119,
+      "em_flexible_stderr": 0.00442704598726517,
+      "delta_vs_b1_strict": 0.0
+    },
+    "local_multi_domain_suite": "17/17 (1.0)",
+    "real_dspark_acceptance_length_gsm8k": 3.0033
+  },
+  "profiling_frozen": {
+    "kineto": "2x 4s captures across DP0..DP3 (gpu_busy 98.26%-98.65%, M1 dp2 idle tail eliminated)",
+    "nsys_status": "CONTAINER_CUDA_SW_QUALIFIED (nsys 2026.3.2.476, NSYS_RC=0)",
+    "ncu_status": "BLOCKED_BY_HOST_RM_PROFILING_ADMIN_ONLY_1 (ncu 2026.3.1.0, ERR_NVGPUCTRPERM)",
+    "reports": [
+      "reports/m1.1/REMAINING_GAP_AND_PROFILING.md",
+      "profiles/m1.1/kineto_detailed_breakdown.json"
+    ]
+  },
+  "m1_1_resource_accounting": {
+    "gpu_hours_used": 16.9483,
+    "preferred_gpu_hours": 28.0,
+    "ceiling_gpu_hours": 48.0,
+    "wall_clock_gpu_seconds": 15267.0,
+    "approved_gpus": [0, 1, 2, 3],
+    "protected_gpus": [4, 5, 6, 7],
+    "attempts_used": {
+      "model_launch": "3/4",
+      "diagnostic_benchmark": "2/8",
+      "formal_benchmark": "3/5",
+      "system_profiling": "2/2",
+      "router_install": "1/2",
+      "compat_repair": "0/2"
+    }
+  },
+  "frozen_artifacts_sha256": {
+    "baselines/aligned/manifest.yaml": {
+      "sha256": "7bb861b306d4f07c2345b5b9f6982c22ed773cd400ac7cfc17094d7a66755bb0",
+      "size_bytes": 5640
+    },
+    "baselines/aligned/launch.sh": {
+      "sha256": "9104f49fcf432ee3d63dc1f58e7dbd5b3b0cb6282a56bc44b3929aaafd3634c7",
+      "size_bytes": 6870
+    },
+    "baselines/aligned/install-router.sh": {
+      "sha256": "a159b365f4ed976413f2b9eff594938f9510e02844d636d99abf5ee47a98b790",
+      "size_bytes": 968
+    },
+    "baselines/aligned/launch-router.sh": {
+      "sha256": "2e7693710aa6cdb264dc244ff0614bf2aa132f324be50e3259253593c9b25c22",
+      "size_bytes": 2289
+    },
+    "baselines/aligned/benchmark.sh": {
+      "sha256": "25ed521ff5a529f9bc6bc1b1ad311dd46251c8bed579985797dda23e604ed6b1",
+      "size_bytes": 2106
+    },
+    "baselines/aligned/summary.json": {
+      "sha256": "fd0a3f645f96520bd65323461502b182c8a6d7fb2f6b7764d6bb39940211d87b",
+      "size_bytes": 14041
+    },
+    "baselines/aligned/quality/manifest.yaml": {
+      "sha256": "a84990075fdbfd93dab9745c000444e358f5f992d9ce2df5f1300c127e5061ff",
+      "size_bytes": 2492
+    },
+    "baselines/aligned/quality/functional_results.json": {
+      "sha256": "abad1b084b8bda38f8fd00bae5df26659dd31be1e7d02650dc2be961afac0b94",
+      "size_bytes": 1469
+    },
+    "baselines/aligned/quality/numerical_reference.json": {
+      "sha256": "0fc26ef4dff5098a513f70f0b95dcf512fc7408d9596c7e12cc05ce1ade18218",
+      "size_bytes": 28163
+    },
+    "baselines/aligned/quality/gsm8k_summary.json": {
+      "sha256": "0aa39ba50d706167c96a7b6392d1fcef3db83cb085f0b909adadadce80a9ad9e",
+      "size_bytes": 3655
+    },
+    "baselines/aligned/quality/local_suite_results.json": {
+      "sha256": "146e99a1e945b6edeed5c62cfb722ebbc2aa48c6ac7eadf072f0ca4f53b1f7b2",
+      "size_bytes": 8372
+    },
+    "baselines/aligned/quality/spec_acceptance_real.json": {
+      "sha256": "0214352a3cadbadc2f4299fd4f3fe1a296971524a25776dbaaa3c9bed27840a7",
+      "size_bytes": 439
+    },
+    "profiles/m1.1/manifest.yaml": {
+      "sha256": "8ced87a1d19970ec1bb16e364efc5f0338bcc8fd52adfc179f74a889fbc99a89",
+      "size_bytes": 1568
+    },
+    "profiles/m1.1/kineto_detailed_breakdown.json": {
+      "sha256": "736e5befa57882dda0b9e896a3477219de7436f26d00764f655a0e85b8a66f1b",
+      "size_bytes": 125015
+    },
+    "experiments/m1.1/ledger.json": {
+      "sha256": "04d348162c8fbb1ed8c1c239724b7903c587009b801eeb2214bf548d2c745df5",
+      "size_bytes": 4419
+    }
+  }
+}

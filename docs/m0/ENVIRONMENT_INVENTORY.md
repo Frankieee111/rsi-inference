@@ -110,3 +110,31 @@ The following were **not** performed: GPU computation, CUDA initialization, mode
 - DEFERRED: profiling toolchain provisioning, container image pull, project venv creation.
 - BLOCKED: GPU 0–3 not free; Kubernetes API access unavailable; disk headroom for large images.
 - UNVERIFIED: presence/versions of nsys/ncu inside container images; SM100 runtime properties; isolation enforcement.
+
+---
+
+## M1.1 Supplemental Environment Update (2026-12-02)
+
+User-space NVIDIA profiling tools were installed locally without modifying the host CUDA installation, NVIDIA driver (`580.159.03`), or frozen InferenceX vLLM container image:
+
+- **Environment activation script:** `~/.config/nvidia-profiler/env.sh` (exports `NVIDIA_PROFILER_ROOT`, `NCU_HOME`, `NSYS_HOME`, and updates `PATH`)
+- **Nsight Systems (`nsys`):** version `2026.3.2.476-263238834031v0` (`$NSYS_HOME/target-linux-x64/nsys`)
+- **Nsight Compute (`ncu`):** version `2026.3.1.0` (`$NCU_HOME/ncu`)
+
+### Active kernel / driver counter restrictions
+- `RmProfilingAdminOnly`: `1` (verified via `/proc/driver/nvidia/params`) — GPU hardware performance counter access remains restricted for unprivileged users.
+- `kernel.perf_event_paranoid`: `4` — CPU PMU sampling is unavailable to the unprivileged user.
+
+### Usage & container bind-mount guidance
+- When profiling inside a project-owned container (`--user`, `--cap-drop=ALL`, `--security-opt=no-new-privileges`), bind-mount the **entire** `$NVIDIA_PROFILER_ROOT` directory read-only (`-v "$NVIDIA_PROFILER_ROOT:/opt/nvidia-profiler:ro"`) rather than mounting individual binaries, so supporting libraries and target resources remain available.
+- For unprivileged Nsight Systems CUDA software tracing:
+  ```bash
+  nsys profile \
+      --trace=cuda-sw,nvtx \
+      --sample=none \
+      --cpuctxsw=none \
+      --gpu-metrics-devices=none \
+      -o inference_profile \
+      <application> <arguments>
+  ```
+- Nsight Compute hardware counter collection remains blocked under `RmProfilingAdminOnly=1` and requires separate privileged/admin coordination outside M1.1.

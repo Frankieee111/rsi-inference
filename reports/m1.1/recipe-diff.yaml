@@ -1,0 +1,193 @@
+schema_version: 1
+audit_date: "2026-12-02"
+milestone: "M1.1"
+sources:
+  b0_reference:
+    run_id: "41894132869"
+    job_id: "126864646778"
+    inferencex_sha: "c8d325fee1d361ba149088182e457bcd03cf7b1c"
+    srt_slurm_sha: "96f1111ac6093619511d9e276635abf4cad78edf"
+    artifacts:
+      - "bmk_agentic_... (artifact 13369596675)"
+      - "server_logs_... (artifact 13369117681 -> im-b200-c003_agg_w0.out, im-b200-c003_vllm-router_0.out, fingerprint_agg_w0.json, benchmark_command.txt)"
+  b1_local:
+    baseline_id: "B1-dsv41flash-1017-vllm-b200-4gpu-dp4-ep4-c66"
+    manifest: "baselines/local/manifest.yaml"
+    startup_logs:
+      - "logs/m1/vllm_synthetic.log"
+      - "logs/m1/vllm_block.log"
+      - "logs/m1/vllm_prof.log"
+  vllm_recipes_current:
+    url: "https://recipes.vllm.ai/deepseek-ai/DeepSeek-V4.1-Flash.json?hardware=b200&preset=b200_agentx_dep&strategy=single_node_dep&variant=fp8&point=dep4_c66"
+    note: "Current recipe uses checkpoint DeepSeek-V4.1-Flash-1017 as default variant, block spec mode, omits --kv-cache-memory-bytes or includes it in preset dep4_c66, and documents vllm-router companion without --disable-retries."
+  b1a_proposed:
+    baseline_id: "B1A-dsv41flash-1017-vllm-b200-4gpu-dp4-ep4-c66-router"
+
+compilation_discrepancy_finding:
+  question: "Why did M1 profiling show CompilationMode.NONE when CLI passed CompilationMode.VLLM_COMPILE?"
+  classification: "MATCHED"
+  answer_code: "C (and B)"
+  summary: >-
+    Both B0 (run 41894132869, im-b200-c003_agg_w0.out) and ALL B1 runs (synthetic, block, prof)
+    logged Auto-enabling VLLM_USE_BREAKABLE_CUDAGRAPH=1 at vllm/config/vllm.py:832, which sets
+    compilation_config.use_breakable_cudagraph=True and overrides compilation_config.mode to
+    CompilationMode.NONE (vllm/config/vllm.py:848-850) because DeepseekV41ForCausalLM is in
+    DEFAULT_BREAKABLE_CUDAGRAPH_ARCHITECTURES (vllm/config/vllm.py:96,134: "DeepseekV41ForCausalLM
+    cannot torch.compile"). Thus B0 and B1 are 100% matched on compilation and CUDA graph mode.
+  experiment_c_required: false
+
+parameters:
+  - name: "container_image_and_digest"
+    category: "runtime"
+    b0: "vllm/vllm-openai:cu134-nightly-40941f2c4ba96fba0a7e282a5355e89cd74d9ac5@sha256:13e92fcd97268013d13d07fb97d80803227cf0beae0161f8dce95a8200eaafb0"
+    b1: "Identical index digest sha256:13e92fcd... (amd64 manifest sha256:d2a073f6...)"
+    vllm_recipes: "vllm/vllm-openai:cu134-nightly-40941f2c4ba96fba0a7e282a5355e89cd74d9ac5@sha256:d2a073f6..."
+    b1a: "Identical pinned index digest sha256:13e92fcd..."
+    classification: "MATCHED"
+
+  - name: "vllm_commit_and_version"
+    category: "runtime"
+    b0: "0.33.0rc1.dev573+g40941f2c4.d20261103.cu134 (VLLM_BUILD_COMMIT=40941f2c4ba96fba0a7e282a5355e89cd74d9ac5)"
+    b1: "Identical (0.33.0rc1.dev573+g40941f2c4.d20261103.cu134)"
+    vllm_recipes: "Same nightly image pinned in b200_agentx_dep"
+    b1a: "Identical"
+    classification: "MATCHED"
+
+  - name: "cuda_torch_nccl_flashinfer_deepgemm"
+    category: "runtime"
+    b0: "CUDA 13.4.1 (nvcc 13.4.92), torch 2.16.0.dev20261009+cu134, nccl (2,30,7), vendored vllm.third_party.deep_gemm (PDL enabled), flashinfer inside image, Python 3.12.3"
+    b1: "Identical (inside same immutable image)"
+    vllm_recipes: "Identical"
+    b1a: "Identical"
+    classification: "MATCHED"
+
+  - name: "nvidia_driver"
+    category: "hardware"
+    b0: "580.159.03 (fingerprint_agg_w0.json)"
+    b1: "580.159.03"
+    vllm_recipes: "N/A"
+    b1a: "580.159.03"
+    classification: "MATCHED"
+
+  - name: "model_checkpoint"
+    category: "model"
+    b0: "deepseek-ai/DeepSeek-V4.1-Flash @ main (314113f8a7dadb388215396ba5fbee2c610a04d6, 0909 weights)"
+    b1: "deepseek-ai/DeepSeek-V4.1-Flash-1017 @ 1bae0e1088993b9b82de08f59de5be5a34e42170 (48/48 shards differ)"
+    vllm_recipes: "deepseek-ai/DeepSeek-V4.1-Flash (default variant uses 1017; fp8 variant uses base)"
+    b1a: "deepseek-ai/DeepSeek-V4.1-Flash-1017 @ 1bae0e10... (read-only mount, HF_HUB_OFFLINE=1)"
+    classification: "CHECKPOINT_REQUIRED_DIFFERENCE"
+
+  - name: "gpu_topology_and_isolation"
+    category: "hardware"
+    b0: "4x B200 (CUDA_VISIBLE_DEVICES=0,1,2,3 on 8-GPU node im-b200-c003)"
+    b1: "4x B200 (physical 0-3, NUMA 0, NV18 NVLink mesh, Docker UUID allowlist + non-root + --cap-drop=ALL)"
+    vllm_recipes: "docker --gpus all --privileged (generic example)"
+    b1a: "Identical strict UUID isolation on physical GPU 0-3"
+    classification: "HARDWARE_REQUIRED_DIFFERENCE"
+
+  - name: "host_cpu_affinity_and_numa"
+    category: "hardware"
+    b0: "Intel Xeon Platinum 8568Y+, 192 logical CPUs (affinity 0-191), 1493 GiB RAM avail, NFS4 model FS"
+    b1: "AMD EPYC 9755, 512 logical CPUs, --cpuset-cpus=0-31 (NUMA 0), 256g memory limit, local EXT4 NVMe"
+    vllm_recipes: "Unconstrained host"
+    b1a: "--cpuset-cpus=0-31 (NUMA 0), --memory=256g, --shm-size=64g"
+    classification: "HARDWARE_REQUIRED_DIFFERENCE"
+
+  - name: "parallelism_tp_dp_ep_dpa"
+    category: "serving"
+    b0: "TP=1, DP=4, EP=4 (enable_expert_parallel=true), DP-attention=true, cumem_allocator=true, ep_weight_filter=true"
+    b1: "Identical"
+    vllm_recipes: "Identical (dep4_c66)"
+    b1a: "Identical"
+    classification: "MATCHED"
+
+  - name: "external_router_and_policy"
+    category: "routing"
+    b0: "vllm-router==0.1.14, --policy consistent_hash, --intra-node-data-parallel-size 4, --disable-retries, --request-timeout-secs 14400, --worker-startup-timeout-secs 7200, hashes on header x-correlation-id, injects X-data-parallel-rank=<0..3>"
+    b1: "None — direct to vllm-rs internal DP4 coordinator (VLLM_USE_RUST_FRONTEND=1)"
+    vllm_recipes: "vllm-router --policy consistent_hash --intra-node-data-parallel-size 4 --worker-urls http://localhost:8100 (omits --disable-retries)"
+    b1a: "Restored vllm-router==0.1.14 in .venv/vllm-router with identical B0 flags on project ports 30000->30001"
+    classification: "MISMATCHED"
+    expected_mechanism: "Consistent-hash session affinity keeps multi-turn conversations pinned to the DP rank holding their KV prefix, raising prefix cache hit rate from ~76.3% toward ~96.8% and eliminating ~6.9x excess cold prefill."
+    proposed_correction: "Deploy vllm-router==0.1.14 sidecar with exact B0 flags."
+    verification_method: "CPU mock test + live 4-turn affinity test + Exp B (900s matched AgentX vs Exp A)."
+
+  - name: "rust_frontend"
+    category: "serving"
+    b0: "VLLM_USE_RUST_FRONTEND=1 (vllm-rs with External coordinator; accepts X-data-parallel-rank from vllm-router)"
+    b1: "VLLM_USE_RUST_FRONTEND=1 (vllm-rs doing internal DP4 load balancing)"
+    vllm_recipes: "VLLM_USE_RUST_FRONTEND=1"
+    b1a: "VLLM_USE_RUST_FRONTEND=1 behind vllm-router==0.1.14"
+    classification: "MATCHED"
+
+  - name: "prefix_caching_and_kv_cache"
+    category: "serving"
+    b0: "enable_prefix_caching=True (default), kv_cache_dtype=fp8 (nvfp4_ds_mla + MXFP4 indexer), kv_cache_memory_bytes=12884901888 (4,331,121 tokens/rank), gpu_memory_utilization=0.93"
+    b1: "Identical (4,331,121 tokens/rank)"
+    vllm_recipes: "Identical"
+    b1a: "Identical"
+    classification: "MATCHED"
+
+  - name: "scheduler_batching_prefill"
+    category: "serving"
+    b0: "max_num_seqs=128, max_num_batched_tokens=32768, prefill_schedule_interval=96, long_prefill_token_threshold=3072, max_model_len=1048576, enable_chunked_prefill=True"
+    b1: "Identical"
+    vllm_recipes: "Identical"
+    b1a: "Identical"
+    classification: "MATCHED"
+
+  - name: "attention_moe_indexer_engram_backends"
+    category: "kernels"
+    b0: "attention=FLASHMLA_MEGA_ATTN_DSV41 (indexer_kv_dtype=mxfp4, indexer_sparse_logits=true, sparse_mla_prefill_workspace_factor=4), moe_backend=deep_gemm_mega_moe, sparse_indexer_topk_backend=deep_select, enable_flashinfer_autotune=true, linear_backend=auto, engram={cpu_offload:false, embedding_across_dp:true}"
+    b1: "Identical"
+    vllm_recipes: "Identical (except recipes.vllm.ai omits explicit sparse_mla_prefill_workspace_factor/autotune in generic JSON or includes in preset)"
+    b1a: "Identical"
+    classification: "MATCHED"
+
+  - name: "speculative_decoding_and_golden_al"
+    category: "serving"
+    b0: "method=dspark, num_speculative_tokens=5, draft_sample_method=probabilistic, rejection_sample_method=synthetic, synthetic_acceptance_length=3.51, enable_adaptive_verification=false"
+    b1: "Identical for throughput runs (block mode for correctness eval)"
+    vllm_recipes: "block mode default in recipe"
+    b1a: "Identical dual-mode (synthetic 3.51 for AgentX throughput; block for correctness)"
+    classification: "MATCHED"
+
+  - name: "compilation_and_cudagraph"
+    category: "compilation"
+    b0: "CLI passes mode=VLLM_COMPILE, cudagraph_mode=FULL_AND_PIECEWISE, max_cudagraph_capture_size=8190, 26 capture sizes (6..8190), 30 decoder_replay sizes (6..4096); runtime auto-enables VLLM_USE_BREAKABLE_CUDAGRAPH=1 -> CompilationMode.NONE, use_breakable_cudagraph=True, pass_config={fuse_norm_quant:True, fuse_act_quant:True, rest False}"
+    b1: "Identical in all 3 M1 logs (synthetic, block, prof)"
+    vllm_recipes: "Identical CLI compilation-config"
+    b1a: "Identical"
+    classification: "MATCHED"
+
+  - name: "worker_env_vars"
+    category: "runtime"
+    b0: "VLLM_USE_V2_MODEL_RUNNER=1, VLLM_USE_RUST_FRONTEND=1, VLLM_RPC_TIMEOUT=600000, VLLM_LOG_STATS_INTERVAL=1, VLLM_SERVER_DEV_MODE=1, VLLM_ALLREDUCE_USE_SYMM_MEM=0, VLLM_RANDOMIZE_DP_DUMMY_INPUTS=1, NCCL_CUMEM_ENABLE=1, PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True, VLLM_ENGINE_READY_TIMEOUT_S=7200; also B0 had NCCL_MNNVL_ENABLE=1, NCCL_NET_GDR_C2C=1, NCCL_IB_*"
+    b1: "Same VLLM_*, NCCL_CUMEM_ENABLE=1, PYTORCH_CUDA_ALLOC_CONF; no IB/MNNVL vars (single-node NVSwitch)"
+    vllm_recipes: "Identical VLLM_* and PYTORCH_CUDA_ALLOC_CONF"
+    b1a: "Identical to B1/B0 single-node VLLM_* env"
+    classification: "MATCHED"
+
+  - name: "agentx_harness_and_workload"
+    category: "benchmark"
+    b0: "agentx-harness==1.0.13, semianalysis_cc_traces_weka_062126, C=66, duration=3600s, default 10 warmup/lane + 1800s grace, failed_request_threshold=0.10, --tokenizer-trust-remote-code, apply_chat_template=False, --server-metrics http://...:6100/metrics (direct worker)"
+    b1: "agentx-harness==1.0.14 (diff vs 1.0.13 verified: only client memory/O(1) warmup optimization; identical request headers/replay logic), same dataset rev 23f152f6, C=66, 3600s, --ui-type simple"
+    vllm_recipes: "N/A"
+    b1a: "Same as B1, pointing --url at vllm-router :30000 and --server-metrics at worker :30001/metrics (matching B0 :8000 / :6100 split)"
+    classification: "MATCHED"
+
+  - name: "metric_aggregation_definition"
+    category: "benchmark"
+    b0: "infx.results.agentic.request_metrics computes output_tput_tps = sum(output_tokens)/(max(end)-min(start)) = 3419.1047 tok/s (vs AIPerf export 3412.8627 tok/s) and sets tpot = inter_token_latency (3.70 ms)"
+    b1: "baselines/local/summary.json reported AIPerf export output_token_throughput (2322.70 tok/s vs 2331.48 tok/s under request_metrics.py), and reported both ITL (4.594 ms) and 1/user_tput (4.000 ms)"
+    vllm_recipes: "N/A"
+    b1a: "Report BOTH AIPerf export metrics and InferenceX request_metrics.py definitions side-by-side"
+    classification: "MATCHED"
+
+  - name: "nvshmem_remote_transport_and_ib"
+    category: "hardware"
+    b0: "NVSHMEM_REMOTE_TRANSPORT=none, NCCL_MNNVL_ENABLE=1 (cluster Slurm env)"
+    b1: "Single-node Docker default (PYNCCL / intra-node NVLink NV18)"
+    vllm_recipes: "Not set"
+    b1a: "Same as B1"
+    classification: "NOT_APPLICABLE"

@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "campaign": "RSI-001",
+  "milestone": "M1.1",
+  "model": {
+    "name": "DeepSeek-V4.1-Flash-1017",
+    "revision": "1bae0e1088993b9b82de08f59de5be5a34e42170"
+  },
+  "image": {
+    "tag": "vllm/vllm-openai:cu134-nightly-40941f2c4ba96fba0a7e282a5355e89cd74d9ac5",
+    "digest": "sha256:13e92fcd97268013d13d07fb97d80803227cf0beae0161f8dce95a8200eaafb0"
+  },
+  "experiments": [
+    {
+      "experiment_id": "M1.1-EXP-A",
+      "name": "Matched 900s Direct Control (No External Router)",
+      "parent_config_id": "B1-dsv41flash-1017-vllm-b200-4gpu-dp4-ep4-c66",
+      "container": "rsi-001-b1a-synth",
+      "router_enabled": false,
+      "endpoint": "http://127.0.0.1:30001",
+      "duration_requested_s": 900,
+      "duration_actual_s": 929.2572,
+      "concurrency": 66,
+      "config_hashes": {
+        "worker_launch_sh_sha256": "9104f49fcf432ee3d63dc1f58e7dbd5b3b0cb6282a56bc44b3929aaafd3634c7",
+        "benchmark_sh_sha256": "25ed521ff5a529f9bc6bc1b1ad311dd46251c8bed579985797dda23e604ed6b1"
+      },
+      "artifacts_dir": "runs/m1.1/exp_a_direct",
+      "results": {
+        "aiperf_output_tput_tps": 2180.9616,
+        "infx_output_tput_tps": 2187.4762,
+        "output_tput_per_gpu_tps": 545.2404,
+        "mean_ttft_ms": 9539.8316,
+        "p99_ttft_ms": 120642.8063,
+        "mean_itl_ms": 4.0991,
+        "mean_tpot_from_user_tput_ms": 3.766,
+        "observed_server_prefix_cache_hit_pct": 74.0227,
+        "theoretical_prefix_cache_hit_pct": 96.297,
+        "total_uncached_prefill_tokens": 94291386,
+        "prometheus_spec_al": 3.5107,
+        "request_success_count": 2102,
+        "request_error_count": 0,
+        "host_dram_peak_gib": 26.95,
+        "gpu_power_mean_w": 747.1
+      },
+      "status": "COMPLETED"
+    },
+    {
+      "experiment_id": "M1.1-EXP-B",
+      "name": "Matched 900s Aligned With vllm-router consistent_hash",
+      "parent_config_id": "M1.1-EXP-A",
+      "container": "rsi-001-b1a-synth",
+      "router_enabled": true,
+      "router_package": "vllm-router==0.1.14",
+      "router_policy": "consistent_hash",
+      "endpoint": "http://127.0.0.1:30000",
+      "duration_requested_s": 900,
+      "duration_actual_s": 923.4005,
+      "concurrency": 66,
+      "config_hashes": {
+        "worker_launch_sh_sha256": "9104f49fcf432ee3d63dc1f58e7dbd5b3b0cb6282a56bc44b3929aaafd3634c7",
+        "router_launch_sh_sha256": "2e7693710aa6cdb264dc244ff0614bf2aa132f324be50e3259253593c9b25c22",
+        "aligned_manifest_sha256": "7bb861b306d4f07c2345b5b9f6982c22ed773cd400ac7cfc17094d7a66755bb0",
+        "benchmark_sh_sha256": "25ed521ff5a529f9bc6bc1b1ad311dd46251c8bed579985797dda23e604ed6b1"
+      },
+      "artifacts_dir": "runs/m1.1/exp_b_router",
+      "results": {
+        "aiperf_output_tput_tps": 3049.1911,
+        "infx_output_tput_tps": 3049.2571,
+        "output_tput_per_gpu_tps": 762.2978,
+        "mean_ttft_ms": 1867.1248,
+        "p99_ttft_ms": 20243.8989,
+        "mean_itl_ms": 3.6083,
+        "mean_tpot_from_user_tput_ms": 3.5161,
+        "observed_server_prefix_cache_hit_pct": 94.9328,
+        "theoretical_prefix_cache_hit_pct": 97.0924,
+        "total_uncached_prefill_tokens": 25452212,
+        "prometheus_spec_al": 3.5102,
+        "request_success_count": 2770,
+        "request_error_count": 0,
+        "host_dram_peak_gib": 27.61,
+        "gpu_power_mean_w": 703.49
+      },
+      "delta_vs_exp_a": {
+        "aiperf_output_tput_tps": 868.2295,
+        "aiperf_output_tput_pct": 39.8095,
+        "infx_output_tput_pct": 39.3961,
+        "mean_ttft_change_pct": -80.4281,
+        "mean_itl_change_pct": -11.9734,
+        "prefix_cache_hit_pp": 20.9101,
+        "uncached_prefill_tokens_ratio": 0.2699
+      },
+      "decision_gate": "PASS (prefix_cache_hit 94.93% >= 90%, output_tput 3049.19 >= 2900 tok/s) -> proceed to 3x3600s formal B1A",
+      "status": "COMPLETED"
+    },
+    {
+      "experiment_id": "M1.1-EXP-C",
+      "name": "Compilation Mode Comparison (VLLM_COMPILE vs Breakable CUDAGraph)",
+      "status": "NOT_REQUIRED",
+      "justification": "Forensic inspection of InferenceX B0 run 41894132869 logs (im-b200-c003_agg_w0.out), vLLM source (vllm/config/vllm.py:87-144,827-851), B1 logs, and B1A logs proves B0 and B1/B1A run identical CompilationMode.NONE + use_breakable_cudagraph=True + CUDAGraphMode.FULL_AND_PIECEWISE because DeepseekV41ForCausalLM is in DEFAULT_BREAKABLE_CUDAGRAPH_ARCHITECTURES."
+    }
+  ]
+}

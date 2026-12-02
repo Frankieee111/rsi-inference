@@ -1,0 +1,136 @@
+{
+  "runs": [
+    {
+      "run_dir": "runs/m1.1/bench_run_3",
+      "duration_s": 3614.4121,
+      "output_tput_tps": 3405.1995,
+      "output_tput_per_gpu_tps": 851.2999,
+      "input_tput_tps": 482918.0992,
+      "total_tput_tps": 486323.2987,
+      "request_tput_rps": 3.2797,
+      "request_success_count": 11938,
+      "request_error_count": 0,
+      "request_success_rate_pct": 100.0,
+      "ttft_ms": {
+        "avg": 1946.2308,
+        "p50": 997.4813,
+        "p75": 1604.5837,
+        "p90": 3222.7152,
+        "p95": 5540.8402,
+        "p99": 20353.8206
+      },
+      "itl_ms": {
+        "avg": 3.7016,
+        "p50": 3.6512,
+        "p75": 3.9004,
+        "p90": 4.1118,
+        "p95": 4.2445,
+        "p99": 5.3007
+      },
+      "tpot_approx_from_user_tput_ms": {
+        "mean_from_avg_tps": 3.6177,
+        "p50_from_p50_tps": 3.6512,
+        "p90_from_p10_tps": 4.1118,
+        "p95_from_p5_tps": 4.2445,
+        "p99_from_p1_tps": 5.3007
+      },
+      "e2e_latency_ms": {
+        "avg": 5823.885,
+        "p50": 3251.1292,
+        "p90": 12470.0973,
+        "p95": 19177.0089,
+        "p99": 45072.5526
+      },
+      "theoretical_prefix_cache_hit_pct": 97.3779,
+      "infx_request_metrics": {
+        "records_total": 12667,
+        "records_profiled": 11938,
+        "records_warmup_dropped": 729,
+        "records_error_dropped": 0,
+        "span_duration_s": 3614.4121,
+        "infx_output_tput_tps": 3429.3095,
+        "infx_input_tput_tps": 486337.3347,
+        "infx_total_tput_tps": 489766.6442,
+        "total_input_tokens_profiled": 1757823560,
+        "total_output_tokens_profiled": 12394938
+      },
+      "prometheus_deltas": {
+        "observed_server_prefix_cache_hit_pct": 96.3725,
+        "total_prefix_cache_hits_delta": 1823592704,
+        "total_prefix_cache_queries_delta": 1892233532,
+        "total_uncached_prefill_tokens": 68640828,
+        "prometheus_spec_acceptance_length": 3.51,
+        "per_engine": {
+          "0": {
+            "prefix_cache_hits_delta": 499319040,
+            "prefix_cache_queries_delta": 513598670,
+            "prefix_cache_hit_pct": 97.2197,
+            "uncached_prefill_tokens_approx": 14279630,
+            "prompt_tokens_delta": 516150746,
+            "generation_tokens_delta": 2538411
+          },
+          "1": {
+            "prefix_cache_hits_delta": 492533376,
+            "prefix_cache_queries_delta": 511653808,
+            "prefix_cache_hit_pct": 96.263,
+            "uncached_prefill_tokens_approx": 19120432,
+            "prompt_tokens_delta": 513550630,
+            "generation_tokens_delta": 3937181
+          },
+          "2": {
+            "prefix_cache_hits_delta": 242429952,
+            "prefix_cache_queries_delta": 258687410,
+            "prefix_cache_hit_pct": 93.7154,
+            "uncached_prefill_tokens_approx": 16257458,
+            "prompt_tokens_delta": 260338202,
+            "generation_tokens_delta": 2214034
+          },
+          "3": {
+            "prefix_cache_hits_delta": 589310336,
+            "prefix_cache_queries_delta": 608293644,
+            "prefix_cache_hit_pct": 96.8793,
+            "uncached_prefill_tokens_approx": 18983308,
+            "prompt_tokens_delta": 610130533,
+            "generation_tokens_delta": 3719699
+          }
+        }
+      },
+      "telemetry": {
+        "samples": 226,
+        "host_dram_peak_gib": 28.37,
+        "host_dram_mean_gib": 28.047,
+        "per_gpu_hbm_peak_mib": [
+          177312,
+          177316,
+          177620,
+          177754
+        ],
+        "per_gpu_util_mean_pct": [
+          94.19,
+          92.47,
+          93.74,
+          91.06
+        ],
+        "gpu_power_mean_w": 723.28,
+        "protected_gpus_mem_range_mib": [
+          [
+            178043,
+            178043
+          ],
+          [
+            178111,
+            178111
+          ],
+          [
+            178107,
+            178107
+          ],
+          [
+            177789,
+            177789
+          ]
+        ]
+      }
+    }
+  ]
+}

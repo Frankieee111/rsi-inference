@@ -1,0 +1,136 @@
+{
+  "runs": [
+    {
+      "run_dir": "runs/m1.1/bench_run_1",
+      "duration_s": 3609.511,
+      "output_tput_tps": 3407.2011,
+      "output_tput_per_gpu_tps": 851.8003,
+      "input_tput_tps": 484390.0694,
+      "total_tput_tps": 487797.2706,
+      "request_tput_rps": 3.287,
+      "request_success_count": 11932,
+      "request_error_count": 0,
+      "request_success_rate_pct": 100.0,
+      "ttft_ms": {
+        "avg": 1977.5632,
+        "p50": 997.2967,
+        "p75": 1589.5763,
+        "p90": 3149.9855,
+        "p95": 5709.1226,
+        "p99": 20351.3148
+      },
+      "itl_ms": {
+        "avg": 3.6695,
+        "p50": 3.625,
+        "p75": 3.8673,
+        "p90": 4.0911,
+        "p95": 4.2301,
+        "p99": 5.1301
+      },
+      "tpot_approx_from_user_tput_ms": {
+        "mean_from_avg_tps": 3.5945,
+        "p50_from_p50_tps": 3.625,
+        "p90_from_p10_tps": 4.0911,
+        "p95_from_p5_tps": 4.2301,
+        "p99_from_p1_tps": 5.1301
+      },
+      "e2e_latency_ms": {
+        "avg": 5819.2432,
+        "p50": 3233.6396,
+        "p90": 12384.5836,
+        "p95": 18956.8778,
+        "p99": 45522.5283
+      },
+      "theoretical_prefix_cache_hit_pct": 97.3803,
+      "infx_request_metrics": {
+        "records_total": 12661,
+        "records_profiled": 11932,
+        "records_warmup_dropped": 729,
+        "records_error_dropped": 3,
+        "span_duration_s": 3609.5111,
+        "infx_output_tput_tps": 3426.5446,
+        "infx_input_tput_tps": 487140.0669,
+        "infx_total_tput_tps": 490566.6116,
+        "total_input_tokens_profiled": 1758337493,
+        "total_output_tokens_profiled": 12368151
+      },
+      "prometheus_deltas": {
+        "observed_server_prefix_cache_hit_pct": 96.3945,
+        "total_prefix_cache_hits_delta": 1825113728,
+        "total_prefix_cache_queries_delta": 1893380041,
+        "total_uncached_prefill_tokens": 68266313,
+        "prometheus_spec_acceptance_length": 3.5104,
+        "per_engine": {
+          "0": {
+            "prefix_cache_hits_delta": 234785920,
+            "prefix_cache_queries_delta": 248059459,
+            "prefix_cache_hit_pct": 94.649,
+            "uncached_prefill_tokens_approx": 13273539,
+            "prompt_tokens_delta": 249849164,
+            "generation_tokens_delta": 2143788
+          },
+          "1": {
+            "prefix_cache_hits_delta": 548599040,
+            "prefix_cache_queries_delta": 569335316,
+            "prefix_cache_hit_pct": 96.3578,
+            "uncached_prefill_tokens_approx": 20736276,
+            "prompt_tokens_delta": 571668400,
+            "generation_tokens_delta": 3691406
+          },
+          "2": {
+            "prefix_cache_hits_delta": 490963328,
+            "prefix_cache_queries_delta": 507896563,
+            "prefix_cache_hit_pct": 96.666,
+            "uncached_prefill_tokens_approx": 16933235,
+            "prompt_tokens_delta": 509586159,
+            "generation_tokens_delta": 3348480
+          },
+          "3": {
+            "prefix_cache_hits_delta": 550765440,
+            "prefix_cache_queries_delta": 568088703,
+            "prefix_cache_hit_pct": 96.9506,
+            "uncached_prefill_tokens_approx": 17323263,
+            "prompt_tokens_delta": 570791039,
+            "generation_tokens_delta": 3185197
+          }
+        }
+      },
+      "telemetry": {
+        "samples": 225,
+        "host_dram_peak_gib": 27.96,
+        "host_dram_mean_gib": 27.708,
+        "per_gpu_hbm_peak_mib": [
+          177312,
+          177316,
+          177296,
+          177754
+        ],
+        "per_gpu_util_mean_pct": [
+          94.33,
+          95.11,
+          93.44,
+          94.14
+        ],
+        "gpu_power_mean_w": 726.67,
+        "protected_gpus_mem_range_mib": [
+          [
+            178041,
+            178041
+          ],
+          [
+            178103,
+            178105
+          ],
+          [
+            178105,
+            178105
+          ],
+          [
+            177787,
+            177787
+          ]
+        ]
+      }
+    }
+  ]
+}

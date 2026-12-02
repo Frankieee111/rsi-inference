@@ -89,7 +89,7 @@ Every campaign ends with a report containing baseline, candidate/attempt ledger,
 
 ## 12. Current milestone
 
-**M1 — InferenceX Baseline Reproduction, Correctness Validation & Profiling: COMPLETE (`QUALIFIED`, `LOCAL_BASELINE`, tagged `m1-baseline-v0.1.0`).** Frozen B1 baseline (`B1-dsv41flash-1017-vllm-b200-4gpu-dp4-ep4-c66`, mean `2,322.70` tok/s across 3× 3,600 s AgentX runs, CV `1.317%`, GSM8K 5-shot `0.9742 ± 0.0044`, local suite `17/17`, real DSpark AL `3.0210`, Kineto profiling analyzed, `15.5878` GPUh used, `0` weight downloads) is recorded in `baselines/local/BASELINE_FREEZE.json`, `reports/M1_BASELINE_REPORT.md`, and `docs/m1/HANDOFF_M2.md`. M2 (Autonomous Optimization) has **not** started and awaits fresh owner GPU authorization and budget approval.
+**M1.1 — InferenceX Baseline Alignment: COMPLETE (`QUALIFIED`, `ACHIEVED`, `APPROXIMATE_REPRODUCTION`, tagged `m1.1-baseline-alignment-v0.1.0`).** Frozen aligned B1A baseline (`B1A-dsv41flash-1017-vllm-b200-4gpu-dp4-ep4-router-c66`, restoring external `vllm-router==0.1.14 consistent_hash`) achieved mean **`3,411.44` tok/s** AIPerf (`CV 0.268%`, `+46.87%` vs B1 `2,322.70`, `-0.04%` vs B0 AIPerf `3,412.86`) and **`3,429.57` tok/s** InferenceX formula (`CV 0.092%`, `+0.31%` vs B0 published `3,419.10`), mean TTFT `1.958 s`, mean ITL `3.684 ms`, prefix cache hit `96.43%`, GSM8K 5-shot `0.9742 ± 0.0044`, local suite `17/17`, real DSpark AL `3.0033`, M1 `dp2` idle tail resolved (`98.26%–98.65%` GPU busy), containerized `nsys 2026.3.2` CUDA-SW qualified (`ncu` blocked by host `RmProfilingAdminOnly=1`), `16.9483` GPUh used, `0` weight downloads. Recorded in `baselines/aligned/BASELINE_FREEZE.json`, `reports/M1.1_BASELINE_ALIGNMENT_REPORT.md`, and `docs/m1.1/HANDOFF_M2.md`. Frozen M1 B1 (`m1-baseline-v0.1.0`, `baselines/local/`) remains preserved unmodified. M2 (Autonomous Optimization) has **not** started and awaits fresh owner GPU authorization and budget approval.
 
 ## 13. Prohibitions (current phase)
 
@@ -97,6 +97,6 @@ Until M2 is explicitly approved (with a fresh GPU 0–3 authorization window and
 - Do **not** start vLLM/SGLang/RSInfer or any inference server.
 - Do **not** load a model or initialize CUDA.
 - Do **not** run GPU benchmarks, kernels, nsys/ncu, or GPU containers.
-- Do **not** run `baselines/inferencex/*.sh` or `baselines/local/*.sh` scripts without explicit new authorization.
+- Do **not** run `baselines/inferencex/*.sh`, `baselines/local/*.sh`, or `baselines/aligned/*.sh` scripts without explicit new authorization.
 - Do **not** modify anything on the host, in Kubernetes, or on protected GPUs 4–7.
 - If a task seems to require any of the above, write it into the plan/report and stop.

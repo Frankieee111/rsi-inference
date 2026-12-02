@@ -1,0 +1,1026 @@
+{
+  "workflow": "rsipod-dp4-audit",
+  "run_id": "wf_74bb43e3-76d",
+  "source_commit": "bd7ac16d481190080b712659d080427b2d3476f0",
+  "audits": [
+    {
+      "dimension": "transaction kernel / two-phase commit",
+      "verdict": "CONFIRMED",
+      "summary": "Q1 YES \u2014 phase 2 (validate -> commit/abort, plus rollback undo) runs inside one job, and in the only configuration that provides the atomicity property it runs in ONE gap of ONE busy-loop owner. In the vLLM adapter, Host._in_gap -> in_loop(..., gap=True) puts the job on the single EngineCoreProc.input_queue; StepGapCoordinator's single gap(fn) queues to \"the loop owner\", and the worker group is reached by one collective_rpc issued from that loop, so no worker step intervenes. The base Coordinator has no gap of its own (its _in_gap is \"right now, in this thread\"); the guarantee belongs to StepGapCoordinator. Q2 NO \u2014 the guarantee is explicitly for \"participants that step together\" with \"ONE gap between two steps of the loop owner\"; commits are a sequential per-participant Python loop and the base Coordinator docstring states that between two commits a step can see mixed versions. Four independent DP engine-core loops added as participants would each commit at their own quiesce point and resume stepping while the others have not. There is no multi-owner rendezvous, no shared epoch/fence, no remote \"enter/hold gap\" command, and no vector of gap callables. The adapter does not hide this: other DP groups appear in `expected` only so that missing dp1..dp3 replies become a blocking participant_missing; every transaction is refused at DP>1; only DP rank 0 starts a Host. Q3 NO reusable barrier \u2014 the only \"global barrier\" wording is the phase-2 gap stalling every step of the single loop owner; Lane is an in-process thread queue per participant; GroupParticipant is sequential fan-in; the control channel is ctl.json -> reply/<seq>.json; fcntl.flock only serializes receipt appends; the only dist.barrier() in the pinned tree is an unrelated two-rank weight-copy helper; the kernel is stdlib-only. The \"incarnation epoch\" is a host-local counter for rejecting stale replies, not a distributed fencing token. Q4 NEW DISTRIBUTED TRANSACTION FRAMEWORK, not a bounded adapter fix \u2014 pristine upstream wraps only EngineCoreProc.run_busy_loop, so under DPEngineCoreProc the channel never starts; the one compat patch (~20 added lines) wraps the DP override so the passive channel starts on every DP core, but the Host still starts only on DP0 and no cross-DP protocol is added. Spanning DP4 safely would require a cross-loop rendezvous that freezes all four loops before any commit, a shared vote/decision epoch, distributed deadline/rollback/failure semantics, and coordinator state/transport across processes; the current coordinator, lanes, txns, poison and incarnation are all in one process and its only synchronization seam is one `gap` callable. Per-participant journals make rollback exact within a participant, but there is no shared journal or distributed undo protocol; the session only detects ranks running different code after the fact by poisoning, it does not prevent it.",
+      "evidence": [
+        {
+          "file": "runs/m2.0b/upstream/rsipod/core/livelab/kernel/coordinator.py",
+          "line": 8,
+          "quote": "`StepGapCoordinator` runs phase 2 inside ONE gap between two steps of the loop owner, so",
+          "meaning": "Q1: the kernel's own design statement scopes the no-mixed-versions guarantee to ONE gap of ONE loop owner."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/core/livelab/kernel/coordinator.py",
+          "line": 2191,
+          "quote": "The host for participants that step together (worker ranks + engine core), living in",
+          "meaning": "Q1/Q2: StepGapCoordinator is explicitly the host for participants that step together and lives in the loop owner; independent engine-core loops are not such participants."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/core/livelab/kernel/coordinator.py",
+          "line": 2198,
+          "quote": "`gap(fn)` queues fn to the loop owner and returns its",
+          "meaning": "Q1: the single gap callable queues to the loop owner; for vLLM that loop calls the workers by collective_rpc, which completes on every worker before the next step."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/core/livelab/kernel/coordinator.py",
+          "line": 2200,
+          "quote": "their own: build them with the default `quiesce`.",
+          "meaning": "Q2: participants must not choose their own quiesce point; the one gap owner supplies when they switch."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/core/livelab/kernel/coordinator.py",
+          "line": 2203,
+          "quote": "    def __init__(self, participants, gap, **kw):\n        super().__init__(participants, **kw)\n        self.gap = gap",
+          "meaning": "Q2/Q3: the coordinator takes exactly one `gap` callable. No list of loop owners, no start barrier, no shared epoch parameter exists."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/core/livelab/kernel/coordinator.py",
+          "line": 1734,
+          "quote": "self._in_gap(job)",
+          "meaning": "Q1: Coordinator.run sends the whole phase-2 job through the single gap hook."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/core/livelab/kernel/coordinator.py",
+          "line": 1477,
+          "quote": "Run fn where phase 2 must happen. Here: right now, in this thread.",
+          "meaning": "Q1: the base Coordinator does not create a gap itself; only StepGapCoordinator and its adapter subclasses supply the one-gap behavior."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/host.py",
+          "line": 395,
+          "quote": "return self.in_loop(fn, gap=True, timeout=self.gap_timeout)",
+          "meaning": "Q1: the vLLM adapter's _in_gap queues the phase-2 job to the single engine-core busy loop with gap=True."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/host.py",
+          "line": 424,
+          "quote": "Run fn on the busy-loop thread (between steps; with gap=True, also with no batch",
+          "meaning": "Q1: the job runs on the busy-loop thread and, with gap=True, only when no batch is in flight."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/services/core_hook.py",
+          "line": 58,
+          "quote": "core.input_queue.put_nowait((tag, job))",
+          "meaning": "Q1: the phase-2 job enters one EngineCoreProc input queue; only that process's busy loop executes it."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/host.py",
+          "line": 36,
+          "quote": "Phase 2 (validate, commit or abort, undo of a failed commit) is one job that runs only when",
+          "meaning": "Q1: adapter docstring confirms validate/commit/abort/undo of a failed commit is one job in the gap."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/core/livelab/kernel/coordinator.py",
+          "line": 1257,
+          "quote": "The plain Coordinator runs phase 2 right away and each participant switches at its own\n    quiesce point: between two commits a step can see mixed versions. StepGapCoordinator runs",
+          "meaning": "Q2: the kernel explicitly says the base coordinator switches participants at their own quiesce points and mixed versions are possible between commits."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/core/livelab/kernel/coordinator.py",
+          "line": 1581,
+          "quote": "r = res[p.name][\"commit\"] = call(p, \"commit\", commit_at)",
+          "meaning": "Q2: commits are issued sequentially, one participant at a time; the atomicity for stepping participants comes from the stalled single loop, not from a distributed commit barrier."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/core/livelab/kernel/coordinator.py",
+          "line": 1116,
+          "quote": "Several ranks as one participant: every call reaches each member in turn and the",
+          "meaning": "Q2: GroupParticipant is sequential fan-in over members plus merged replies; it does not make independent loops enter a common gap."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/core/livelab/kernel/coordinator.py",
+          "line": 1060,
+          "quote": "Ranks of one group run the same steps and switch in the same gap, and a group reads all its",
+          "meaning": "Q2: the kernel's stated premise is ranks of one group run the same steps and switch in the same gap; four DP engine cores are four groups with independent step schedules."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/core/livelab/kernel/coordinator.py",
+          "line": 1002,
+          "quote": "At DP>1 a vLLM client returned only DP rank 0's replies, and witness, receipt and",
+          "meaning": "Q2: expect_ranks was added because DP>1 replies were silently partial; the response is a blocking participant_missing (refusal), not cross-DP coordination."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/host.py",
+          "line": 57,
+          "quote": "core per DP group and this host reaches only its own, so the other groups are expected too\n  and every transaction is refused naming them (DP>1 unsupported, said plainly). Only DP rank",
+          "meaning": "Q2: one engine core per DP group; this host reaches only its own; DP>1 transactions are refused and only DP rank 0 serves the channel."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/host.py",
+          "line": 230,
+          "quote": "the other groups are not participants, so transactions are\n        \"refused (participant_missing). DP>1 is not supported by the adapter yet",
+          "meaning": "Q2/Q4: parallel() marks DP1-3 as non-participants and the adapter classifies DP>1 as unsupported."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/host.py",
+          "line": 552,
+          "quote": "if root and not _HOST and int(getattr(pc, \"data_parallel_rank\", 0) or 0) != 0:",
+          "meaning": "Q2: only DP rank 0 starts a Host; DP1-3 log 'no host (DP rank 0 serves the channel)'."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/host.py",
+          "line": 292,
+          "quote": "[self.workers, C.CallParticipant(\"core\", self.core_side.dispatch, bounded=True)],",
+          "meaning": "Q2: the coordinator's participant set is the local worker group plus the local core side (same DP0 process); no remote DP engine core is a participant."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/core/livelab/kernel/coordinator.py",
+          "line": 37,
+          "quote": "Phase-2 deadline. The gap is a global barrier: a participant that hangs in commit stalls every",
+          "meaning": "Q3: the only 'global barrier' wording refers to the phase-2 gap stalling every step of the one loop owner, not to a cross-process/cross-engine-core barrier."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/core/livelab/kernel/coordinator.py",
+          "line": 34,
+          "quote": "Participants share the host's clock (one",
+          "meaning": "Q3: the only cross-process assumption is a shared wall clock for deadline cutoffs (clock skew acknowledged); it is a timeout, not a fence."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/core/livelab/kernel/coordinator.py",
+          "line": 1161,
+          "quote": "One thread that runs the host's calls to one participant, in order.",
+          "meaning": "Q3: Lane is an intra-host ordering queue per participant, not a barrier."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/services/core_hook.py",
+          "line": 87,
+          "quote": "Single daemon thread polling one or more `ctl.json` -> `reply/<seq>.json` channels.",
+          "meaning": "Q3: the adapter control transport is a file command/reply channel; it has no rendezvous/barrier semantics."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/core/livelab/kernel/receipt.py",
+          "line": 76,
+          "quote": "fcntl.flock(f, fcntl.LOCK_EX)",
+          "meaning": "Q3: the only file lock in the kernel serializes receipt appends; it is not a coordination barrier."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/services/weight_scaling_colocate.py",
+          "line": 299,
+          "quote": "dist.barrier()",
+          "meaning": "Q3: the only dist.barrier() in the entire pinned tree belongs to an unrelated two-rank weight-copy helper (dist.init_process_group('nccl', ...) at line 285), not the transaction kernel; it is not a reusable DP4 transaction barrier."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/core/livelab/kernel/__init__.py",
+          "line": 1,
+          "quote": "rsipod transaction kernel: engine-agnostic, standard library only.",
+          "meaning": "Q3/Q4: the kernel has no distributed runtime; all coordination primitives are stdlib threads/files within one host."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/core/livelab/kernel/coordinator.py",
+          "line": 1285,
+          "quote": "self.incarnation = 1",
+          "meaning": "Q3: the 'incarnation epoch' is a host-local integer used to reject stale replies (see the _check_reply docstring at line 931); it is not a distributed fencing token agreed across engine cores."
+        },
+        {
+          "file": "baselines/rsipod/compat/0001-dp-engine-core-loop-hook.patch",
+          "line": 56,
+          "quote": "+    # (`DPEngineCoreProc`, used for MoE DP/EP) overrides `run_busy_loop` with\n+    # its DP wave-coordination loop, so wrapping only `EngineCoreProc` leaves\n+    # the control-plane hook unstarted. Wrap the override too. Its",
+          "meaning": "Q4/pristine-to-patched: upstream wrapped only EngineCoreProc.run_busy_loop, so under DPEngineCoreProc the control hook never started; the patch wraps the DP override too, solely to start the passive channel."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/services/core_hook.py",
+          "line": 238,
+          "quote": "DP.run_busy_loop = _loop_with_plugins(dp_orig_loop)",
+          "meaning": "Q4/patched behavior: each DPEngineCoreProc starts the plugin mux, but _on_loop_start still returns a Host only on DP rank 0; the other cores get a no-channel mux. No cross-DP coordination is added."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/core/livelab/kernel/swap.py",
+          "line": 1226,
+          "quote": "Phase 2, inside the gap: is what `stage` saw still true? Every function to swap must",
+          "meaning": "Q1/Q4: validate is written for the participant's quiesce point in the gap; it is per-process in-place checking with no cross-process coordination."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/core/livelab/kernel/journal.py",
+          "line": 1,
+          "quote": "Journal: one ordered undo log per participant, with transaction marks.",
+          "meaning": "Q4: rollback state is per participant/process; there is no shared journal or distributed undo protocol."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/core/livelab/kernel/session.py",
+          "line": 15,
+          "quote": "left in doubt, by a commit after which participants or ranks run different code",
+          "meaning": "Q4: the session responds to ranks running different code by poisoning/refusing after the fact; it detects rather than prevents mixed versions across independent loops."
+        }
+      ],
+      "residual_unknowns": [
+        "Frozen vLLM's DPEngineCoreProc.run_busy_loop internals (the patch comment calls it a 'DP wave-coordination loop') are outside the audited RSIPod tree; whether it exposes a reusable cross-DP pause/fence primitive was not verified.",
+        "The kernel's formal TLA specs (formal/Transaction.tla, SequentialTx.tla, Participant.tla, Incarnation.tla) were not read; the conclusions rest on runtime code and docstrings.",
+        "No prototype of a hypothetical global-gap adapter (federated hosts or a meta-coordinator over the file channel, using the single `gap` seam) was built; the 'new distributed transaction framework' classification is an architectural judgment from the kernel API/state model, not a measured implementation-effort estimate.",
+        "The pristine upstream file was reconstructed from the compatibility patch's minus lines; no separate pristine checkout was read in this audit."
+      ]
+    },
+    {
+      "dimension": "vLLM adapter DP reachability and engine-core host registration",
+      "verdict": "CONFIRMED",
+      "summary": "CONFIRMED on all four questions. (1) At DP=4 the only host lives in EngineCore_DP0. Host.__init__ calls parallel(), which returns world=1, dp=4, dp_rank=0, expected=[0,\"dp1\",\"dp2\",\"dp3\"], and builds one WorkerGroup over core.model_executor.collective_rpc plus an in-process \"core\" CallParticipant. That RPC reaches only DP0's own TP1/PP1 worker (Worker_DP0_EP0); EngineCore_DP1..3 and Worker_DP1..3 are never contacted. Every WorkerGroup reply goes through C.merge_ranks then C.expect_ranks; got={\"0\"} lacks \"dp1\",\"dp2\",\"dp3\", so expect_ranks rewrites the reply to ok=False with a blocking participant_missing finding (overridable=False), missing=[\"dp1\",\"dp2\",\"dp3\"], error \"no reply from ['dp1', 'dp2', 'dp3'] (replies from 0)\". On the first op, prepare_start, coordinator.run() sees not all prepares ok, takes the abort branch, records outcome \"aborted\", and returns before the phase-2 validate/commit job. Report runtime evidence: ping shows world 1 / expected [0,\"dp1\",\"dp2\",\"dp3\"]; a txn returns {\"ok\": false, \"outcome\": \"aborted\", ... \"prepare_start: no reply from dp1, dp2, dp3 (replies from 0)\"}. (2) The refusal is before any committed/engine-state mutation: prepare only stages into LocalParticipant._staged/_pending and sets state \"prepared\"; the only code application is commit's journal.mark + S.apply, and run() never enters phase 2 after a failed prepare. The runtime receipt reports journal_len 0 and the engine keeps serving. Caveat: it is not before all bookkeeping \u2014 prepare_start starts a background staging thread on the reachable worker, a prepare job is recorded, and the follow-up abort is itself rejected by expect_ranks, so _latch_recovery sets recovery_required (host status poisoned/recovery-required). The manifest wording \"before any state mutation\" is exact only in the commit/inference sense. (3) The local patch does not change the DP>1 refusal. Pristine core_hook bound P=mod.EngineCoreProc and assigned P.run_busy_loop=run_busy_loop only; because frozen vLLM's DPEngineCoreProc overrides run_busy_loop, on_loop_start never ran in the DP cores and no host started at all (pre-patch ping timed out, no \"no host\" lines). The patch factors _loop_with_plugins and also assigns DP.run_busy_loop=_loop_with_plugins(dp_orig_loop), so all four DP cores enter the wrapper; but _on_loop_start still creates a Host only when data_parallel_rank==0 (DP1-3 print \"no host\"), and parallel()/expect_ranks/WorkerGroup are untouched. Post-patch runtime: ping works on DP0, DP1-3 log \"no host\", and the txn is still aborted with participant_missing. The patch changes control-channel registration/reachability, not the refusal. (4) No code path lets one host coordinate all four DP engine cores. Host participants are fixed to [WorkerGroup(own executor), CallParticipant(\"core\", own core_side)]; WorkerGroup's sole transport is self.host.core.model_executor.collective_rpc; _on_loop_start refuses to create a host on DP1-3; parallel() returns metadata only; StepGapCoordinator's phase 2 is \"ONE gap between two steps\" of one loop owner; the sibling live-reconfig service is also DP=1 only; the project report concludes a global cross-engine-core two-phase barrier (or vLLM DP pause-protocol integration) would be required. No such transport, queue, IPC, or shared coordinator exists in the adapter or kernel.",
+      "evidence": [
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/host.py",
+          "line": 55,
+          "quote": "- The worker group expects a reply from every rank this engine core reaches (TP x PP); a\n  missing one is a blocking `participant_missing`. At data parallel >1 vLLM runs one engine\n  core per DP group and this host reaches only its own, so the other groups are expected too\n  and every transaction is refused naming them (DP>1 unsupported, said plainly). Only DP rank\n  0 serves the channel.",
+          "meaning": "Module docstring states the DP>1 design: each engine core's host reaches only its own group, all other DP groups are expected, every transaction is refused, and only DP rank 0 serves the channel."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/host.py",
+          "line": 227,
+          "quote": "    expected = list(range(world)) + [f\"dp{d}\" for d in range(dp) if d != rank]\n    note = None if dp == 1 else (\n        f\"data parallel {dp}: this host (DP rank {rank}) reaches only its own group's \"\n        f\"{world} worker(s); the other groups are not participants, so transactions are \"\n        \"refused (participant_missing). DP>1 is not supported by the adapter yet\")",
+          "meaning": "parallel() computes the DP4 expectation list [0,'dp1','dp2','dp3'] for world=1 and says plainly that the other groups are not participants and transactions are refused. It returns metadata only; it adds no transport to other DP groups."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/host.py",
+          "line": 151,
+          "quote": "        ex = self.host.core.model_executor\n        _, deadline_at = C.txn_ref(payload)\n        timeout = None if deadline_at is None else \\\n            max(0.0, deadline_at - time.time()) + RPC_GRACE_S\n\n        def call():                       # in the loop; its TimeoutError is the RPC's own\n            try:\n                return ex.collective_rpc(\"rsipod_kernel\", timeout=timeout,\n                                         args=(method, payload))",
+          "meaning": "The WorkerGroup's only transport is the local engine core's model_executor.collective_rpc, i.e. the ranks of this engine core (world_size=1 at TP1/PP1). There is no handle or RPC to EngineCore_DP1..3 or their workers."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/host.py",
+          "line": 174,
+          "quote": "        out = C.merge_ranks(method, rs)\n        if any(r.get(\"pending\") for r in out[\"ranks\"]):\n            out[\"pending\"] = True\n        return C.expect_ranks(self, method, out)",
+          "meaning": "Every WorkerGroup reply is merged and then passed to expect_ranks, so the DP4 expectation is enforced on every call, including prepare_start; this is the refusal point."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/host.py",
+          "line": 289,
+          "quote": "        self.dp = parallel(core)\n        self.workers = WorkerGroup(self, self.dp[\"expected\"])\n        self.co = RecaptureCoordinator(\n            [self.workers, C.CallParticipant(\"core\", self.core_side.dispatch, bounded=True)],",
+          "meaning": "The Host has exactly two participants: its own WorkerGroup and its own engine core's in-process Side. No participant object represents another DP engine core."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/host.py",
+          "line": 552,
+          "quote": "    if root and not _HOST and int(getattr(pc, \"data_parallel_rank\", 0) or 0) != 0:\n        print(f\"{TAG}: DP rank {pc.data_parallel_rank}: no host (DP rank 0 serves the \"\n              \"channel)\", file=sys.stderr, flush=True)\n        return None\n    if root and not _HOST:\n        h = Host(core, root)\n        _HOST.append(h)\n        return (h.root, h.handle, 0.01)",
+          "meaning": "_on_loop_start creates a Host only for data_parallel_rank == 0; DP1-3 explicitly return None and print 'no host (DP rank 0 serves the channel)'. This startup refusal is unchanged by the local patch."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/core/livelab/kernel/coordinator.py",
+          "line": 1009,
+          "quote": "    missing = [str(expected_rank) for expected_rank in exp if str(expected_rank) not in got]\n    if not missing or r.get(\"missing\") == missing:\n        return r\n    f = {**F.finding(\"participant_missing\", f\"{method}: no reply from {', '.join(missing)} \"\n                     f\"(replies from {', '.join(sorted(got)) or 'none'})\",\n                     f\"a reply from every expected rank: {', '.join(map(str, exp))}\",\n                     subject=p.name), \"participant\": p.name, \"missing\": missing}\n    return {**r, \"ok\": False, \"missing\": missing,",
+          "meaning": "expect_ranks computes the exact finding: for expected [0,'dp1','dp2','dp3'] and got {'0'}, missing is ['dp1','dp2','dp3'] and the reply becomes ok=False with check participant_missing."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/core/livelab/kernel/findings.py",
+          "line": 340,
+          "quote": "    \"participant_missing\": (\n        \"a participant the host expects (a rank of a worker group, a data-parallel engine) \"\n        \"sent no reply: the transaction, its witness, receipt and undo would cover only the \"\n        \"ranks that answered, while the others run whatever they ran before\",\n        [{\"action\": \"reach every rank (every data-parallel group's workers), or run the \"\n          \"engine with one data-parallel group\", \"cost\": \"a different launch\"}, RESTART],\n        \"some ranks run the edit and others do not, and the receipt says nothing about them\",\n        [], False),",
+          "meaning": "participant_missing is catalogued as non-overridable (last tuple element False), so the txn is blocking, not merely advisory."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/README.md",
+          "line": 27,
+          "quote": "- **Per-rank replies.** A worker-group reply keeps every rank's own reply (`ranks`), so\n  receipts carry each rank's code hashes and witness counts (`workers/rank<r>`). The group\n  expects a reply from every rank this engine core reaches; at data parallel >1 it also\n  expects the other DP groups, which it cannot reach, so a transaction there is refused with a\n  blocking `participant_missing` (DP>1 unsupported, said plainly).",
+          "meaning": "Adapter README independently documents the same refusal: at DP>1 the group expects unreachable other DP groups and refuses with blocking participant_missing."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/core/livelab/kernel/coordinator.py",
+          "line": 1697,
+          "quote": "            if not all(t[\"res\"][p.name][\"prepare\"][\"ok\"] for p in participants):\n                with self._lock:\n                    same_inc = (self.incarnation == inc and t.get(\"state\") != \"superseded\")\n                if same_inc:\n                    abort_ref = {\"txn\": txn, \"incarnation\": inc}\n                    for p, r in zip(participants,\n                                    self._fanout(participants, lambda p: _call(\n                                        p, \"abort\", abort_ref, expected_txn=txn, expected_incarnation=inc))):\n                        t[\"res\"][p.name][\"abort\"] = r\n                        if not r[\"ok\"]:\n                            self._latch_recovery(\n                                f\"{p.name}: unconfirmed phase-1 abort ({r.get('error')})\",\n                                participant=p.name, poison_check=\"participant_failed\",\n                                incarnation=inc,\n                            )\n                self._done(txn, {\"outcome\": \"aborted\", \"hashes\": {}, \"extra\": [],\n                                 \"rollback\": {\"status\": \"not_needed\", \"participants\": {}}})\n                return self._finish(txn, wait=True)",
+          "meaning": "The phase-1 refusal path: failed prepare -> abort every participant -> outcome 'aborted' -> return. No validate/commit runs. Because the workers abort reply is again rejected by expect_ranks, _latch_recovery is also triggered ('unconfirmed phase-1 abort')."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/core/livelab/kernel/coordinator.py",
+          "line": 1716,
+          "quote": "            # phase 2: inside the gap\n            def job():\n                with self._lock:\n                    if t[\"cancelled\"]:\n                        return None\n                    if self.incarnation != inc or t.get(\"state\") == \"superseded\":\n                        stale_abort = True\n                    else:\n                        stale_abort = False\n                        t[\"started\"] = True\n                if stale_abort:\n                    self._done(txn, {\"outcome\": \"aborted\", \"hashes\": {}, \"extra\": [],\n                                     \"rollback\": {\"status\": \"not_needed\", \"participants\": {}}})\n                    return None\n                out = self._phase2(txn, tl)\n                self._done(txn, out)\n                return out",
+          "meaning": "The validate/commit phase (which can mutate code) is a separate job reached only after the all-prepares-ok check; the DP4 prepare refusal returns before this job is ever scheduled."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/core/livelab/kernel/coordinator.py",
+          "line": 503,
+          "quote": "        self._staged[txn] = (staged, cells, accept)\n        if reinits:\n            self._reinit[txn] = reinits\n        self._pending[txn] = {m: spec[\"source\"] for m, spec in plan.get(\"modules\", {}).items()}\n        self._pending_maps[txn] = {m: r[\"staged\"].line_map for m, r in res.items()\n                                   if r[\"staged\"] is not None}\n        self._state[txn] = \"prepared\"\n        return F.ok(staged=items, findings=out_fs, timings=timings, targets=targets)",
+          "meaning": "Prepare is staging only: it stores staged source/cells, pending maps and state 'prepared'. It does not apply any code; this is the reachable worker/core bookkeeping that occurs before the host's refusal is computed."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/core/livelab/kernel/coordinator.py",
+          "line": 557,
+          "quote": "            mark = self.journal.mark(txn)\n            for st in staged:\n                r = S.apply(st, self.journal, self.witness)",
+          "meaning": "Code mutation happens only in commit (journal mark + S.apply). Since the phase-1 refusal never reaches phase 2, no code is applied and the journal stays empty."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/side.py",
+          "line": 522,
+          "quote": "            threading.Thread(target=run, daemon=True,\n                             name=f\"rsipod-prepare-{payload['id']}\").start()",
+          "meaning": "prepare_start returns immediately after starting a background staging thread, so the reachable worker may begin staging before the host computes the missing-DP finding; an abort then cancels/drops it. This is the bookkeeping nuance to 'before any state mutation'."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/core/livelab/kernel/coordinator.py",
+          "line": 1294,
+          "quote": "    def _latch_recovery(self, reason, participant=\"host\", poison_check=None, incarnation=None):\n        \"\"\"Latch fail-closed recovery_required state until recovered().\"\"\"\n        with self._lock:\n            if incarnation is not None and self.incarnation != incarnation:\n                return False\n            self._recovery_required = True",
+          "meaning": "The failed DP4 transaction leaves the host in a fail-closed recovery_required state (and a participant_failed poison entry) because the abort reply is itself rejected by expect_ranks."
+        },
+        {
+          "file": "reports/m2.0b/RSIPOD_UPSTREAM_AUDIT.md",
+          "line": 145,
+          "quote": "The refusal happens in phase 1 before any commit; the worker and core participants report `journal_len: 0`, and the engine keeps serving. The host session then requires recovery because it cannot prove `at_base` across the missing groups.",
+          "meaning": "Runtime B1P evidence confirms the code path: no commit, journal_len 0, engine keeps serving, and the host latches recovery. This makes 'before any state mutation' precise only for committed/engine state."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/test_host.py",
+          "line": 212,
+          "quote": "    def test_a_missing_rank_or_dp_group_refuses_the_transaction(self):\n        \"\"\"Input: (a) the parallel config says TP 2 x DP 2 (this is DP rank 0); (b) DP 1, but\n        the executor drops rank 1's reply. Expected: (a) parallel() expects 0, 1 and \"dp1\"\n        and says DP>1 is not supported; the transaction aborts with a blocking, not\n        overridable participant_missing naming dp1; (b) aborts naming rank 1. Neither rank\n        runs the edit. Pain point: at DP>1 only DP group 0 replied, and witness, receipt and\n        undo covered 1 of 4 groups with no word. Not: a real DP launch.\"\"\"",
+          "meaning": "Upstream's own test documents the DP>1 contract: blocking, not overridable participant_missing and neither rank runs the edit."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/test_host.py",
+          "line": 227,
+          "quote": "        self.assertEqual((r[\"outcome\"], fs[0][\"missing\"], fs[0][\"overridable\"]),\n                         (\"aborted\", [\"dp1\"], False))",
+          "meaning": "Test assertion pins the exact outcome tuple for a missing DP group: outcome 'aborted', missing ['dp1'], overridable False."
+        },
+        {
+          "file": "baselines/rsipod/compat/0001-dp-engine-core-loop-hook.patch",
+          "line": 34,
+          "quote": "-    def run_busy_loop(self):\n-        specs = []\n-        for plugin in list(_PLUGINS.values()):\n-            channel = plugin.on_loop_start(self)\n-            if channel is not None:\n-                specs.append((plugin.name, *channel))\n-        mux = _ChannelMux(specs)\n-        self._rsipod_channel_mux = mux\n-        mux.start()\n-        try:\n-            return orig_loop(self)\n-        finally:\n-            mux.stop()",
+          "meaning": "Pristine upstream core_hook had this run_busy_loop wrapper defined inside _patch_core, where the enclosing binding is P = mod.EngineCoreProc (context line 29); it patched only the base class."
+        },
+        {
+          "file": "baselines/rsipod/compat/0001-dp-engine-core-loop-hook.patch",
+          "line": 50,
+          "quote": "-    P.run_busy_loop = run_busy_loop",
+          "meaning": "Pristine assignment target is EngineCoreProc only. Because frozen vLLM's DPEngineCoreProc overrides run_busy_loop, this wrapper is bypassed in the four DP engine-core processes and on_loop_start never runs there."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/services/core_hook.py",
+          "line": 161,
+          "quote": "def _loop_with_plugins(orig_loop):\n    \"\"\"Wrap one engine-core busy loop so registered plugins start their channels first.\"\"\"\n    def run_busy_loop(self):",
+          "meaning": "The local patch factors the wrapper into _loop_with_plugins so it can be applied to more than one class; wrapper semantics (on_loop_start, single _ChannelMux, orig loop) are unchanged."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/services/core_hook.py",
+          "line": 223,
+          "quote": "    P.run_busy_loop = _loop_with_plugins(orig_loop)\n    P._rsipod_core_hook = True\n    _notify_patch(P)",
+          "meaning": "Patched base-class registration still wraps EngineCoreProc.run_busy_loop exactly as before."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/services/core_hook.py",
+          "line": 229,
+          "quote": "    # Version-specific DP registration: the frozen vLLM DP engine core\n    # (`DPEngineCoreProc`, used for MoE DP/EP) overrides `run_busy_loop` with\n    # its DP wave-coordination loop, so wrapping only `EngineCoreProc` leaves\n    # the control-plane hook unstarted. Wrap the override too. Its\n    # `_handle_client_request` already delegates unknown tags to the patched\n    # base, and `_process_engine_step` is inherited/patched.\n    DP = getattr(mod, \"DPEngineCoreProc\", None)\n    if DP is not None and \"_rsipod_core_hook\" not in DP.__dict__:\n        dp_orig_loop = DP.run_busy_loop\n        DP.run_busy_loop = _loop_with_plugins(dp_orig_loop)\n        DP._rsipod_core_hook = True\n        _notify_patch(DP)",
+          "meaning": "The patch's only functional change: wrap DPEngineCoreProc.run_busy_loop too, so on_loop_start is reached in all four DP engine cores. It adds no cross-engine-core transport and does not touch host.py's parallel()/expect_ranks or _on_loop_start's rank-0-only Host rule."
+        },
+        {
+          "file": "reports/m2.0b/RSIPOD_UPSTREAM_AUDIT.md",
+          "line": 149,
+          "quote": "The upstream core hook (`services/core_hook.py`) wraps `EngineCoreProc._handle_client_request`, `_process_engine_step`, and `run_busy_loop`. The frozen vLLM's `DPEngineCoreProc` **overrides `run_busy_loop`** for DP wave coordination (`vllm/v1/engine/core.py`, class `DPEngineCoreProc`). The upstream hook therefore never calls `plugin.on_loop_start` in a DP engine core, and the control host never starts.",
+          "meaning": "Project audit records the frozen-vLLM override that defeats the pristine wrapper. (Direct read of vllm/v1/engine/core.py was outside this audit's permitted read set; see residual unknowns.)"
+        },
+        {
+          "file": "reports/m2.0b/RSIPOD_UPSTREAM_AUDIT.md",
+          "line": 151,
+          "quote": "Observed in B1P launch 2: the sitecustomize imported `adapter.host` in all four engine-core PIDs (marker files), the workers received the extension, the server was healthy \u2014 but `adapter.client ping` timed out and no `no host` / host log lines appeared.",
+          "meaning": "Pre-patch runtime: adapter.host was imported in all four engine cores yet no host answered and no on_loop_start log appeared, consistent with DPEngineCoreProc bypassing the base-class wrapper."
+        },
+        {
+          "file": "reports/m2.0b/RSIPOD_UPSTREAM_AUDIT.md",
+          "line": 153,
+          "quote": "A bounded local registration patch (`baselines/rsipod/compat/0001-dp-engine-core-loop-hook.patch`) factors the loop wrapper into `_loop_with_plugins()` and applies it to both `EngineCoreProc.run_busy_loop` and `DPEngineCoreProc.run_busy_loop`. It changes no inference semantics; it only lets the passive control channel start. After the patch, the host answered `ping` on DP0 and DP1\u20133 logged `no host`.",
+          "meaning": "Post-patch runtime confirms the patch only enables the control channel: DP0 answers ping, DP1-3 log 'no host'. It does not make DP1-3 participants."
+        },
+        {
+          "file": "reports/m2.0b/RSIPOD_UPSTREAM_AUDIT.md",
+          "line": 135,
+          "quote": "{\"ok\": true, \"parallel\": {\"world\": 1, \"dp\": 4, \"dp_rank\": 0,\n \"expected\": [0, \"dp1\", \"dp2\", \"dp3\"],\n \"note\": \"data parallel 4: this host (DP rank 0) reaches only its own group's 1 worker(s); ...\"}}",
+          "meaning": "Runtime ping after the patch reports the exact reachability: world 1, dp 4, dp_rank 0, expected [0,'dp1','dp2','dp3']."
+        },
+        {
+          "file": "reports/m2.0b/RSIPOD_UPSTREAM_AUDIT.md",
+          "line": 140,
+          "quote": "$ adapter.client <ctl> '{\"op\":\"txn\",\"plan\":{...}}'\n{\"ok\": false, \"outcome\": \"aborted\", ... \"participant_missing\":\n \"prepare_start: no reply from dp1, dp2, dp3 (replies from 0)\"}",
+          "meaning": "Runtime transaction refusal after the patch: outcome aborted, participant_missing with exactly the prepare_start message produced by expect_ranks. The patch did not change this outcome."
+        },
+        {
+          "file": "reports/m2.0b/DP4_PARTICIPANT_MANIFEST.json",
+          "line": 64,
+          "quote": "    \"reachable_participants\": [\"EngineCore_DP0\", \"Worker_DP0_EP0\"],\n    \"unreachable_required_participants\": [\"EngineCore_DP1\", \"EngineCore_DP2\", \"EngineCore_DP3\", \"Worker_DP1_EP1\", \"Worker_DP2_EP2\", \"Worker_DP3_EP3\"],\n    \"transaction_outcome\": \"REFUSED (participant_missing) before any state mutation\",",
+          "meaning": "The manifest claim under audit: reachable set is DP0's engine core plus its worker; DP1-3 cores and workers are unreachable; outcome refused. The reachability and refusal are confirmed; 'before any state mutation' is exact for committed/engine state but not for staging/recovery bookkeeping."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/core/livelab/kernel/coordinator.py",
+          "line": 2190,
+          "quote": "class StepGapCoordinator(Coordinator):\n    \"\"\"The host for participants that step together (worker ranks + engine core), living in\n    the loop owner: phase 1 (prepare) runs in the caller's thread while steps go on; phase 2\n    (validate, commit or abort, undo of a failed commit) runs in ONE gap between two steps.",
+          "meaning": "The kernel is architecturally single-loop-owner: one host, one gap, one busy loop. Four independent DP engine cores are four loop owners, and no code in the kernel spans them."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/services/live_reconfig.py",
+          "line": 240,
+          "quote": "    elif root and dp_size != 1:\n        print(f\"{TAG}: data_parallel_size={dp_size}: no live agent (DP=1 only)\",\n              file=sys.stderr, flush=True)",
+          "meaning": "The sibling vLLM live-reconfig agent in the same repository is also explicitly DP=1 only, reinforcing that no cross-DP coordination path exists anywhere in the pinned tree."
+        },
+        {
+          "file": "reports/m2.0b/RSIPOD_UPSTREAM_AUDIT.md",
+          "line": 18,
+          "quote": "The two-phase kernel is inherently single-loop-owner: phase 2 runs in **one gap between two steps of one busy loop**, so participants that step together never run mixed versions. Four independent DP engine cores are four loop owners; spanning them safely requires a global cross-engine-core two-phase barrier (or integration with vLLM's DP pause protocol), i.e. a distributed transaction framework.",
+          "meaning": "Project verdict for Q4: no such coordination exists; a safe all-four-DP solution would need a new global cross-engine-core barrier or vLLM DP pause-protocol integration, outside the bounded adapter."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/worker_ext.py",
+          "line": 181,
+          "quote": "    def rsipod_kernel(self, method, payload=None):\n        \"\"\"The kernel participant protocol on this rank. Returns an ok-dict, never raises.\"\"\"",
+          "meaning": "Every worker rank can serve rsipod_kernel as a passive endpoint, but the method only dispatches the caller's request on that rank; it does not discover, register with, or call other DP groups' workers or engine cores. Reachability is entirely determined by the host's collective_rpc."
+        }
+      ],
+      "residual_unknowns": [
+        "The frozen vLLM source file vllm/v1/engine/core.py (class DPEngineCoreProc) was outside this audit's permitted read set. The run_busy_loop override is established from the local patch's comment, reports/m2.0b/RSIPOD_UPSTREAM_AUDIT.md:149, and the pre-patch runtime failure (ping timed out with no host log) rather than a direct source read in this session.",
+        "The manifest phrase 'before any state mutation' is exact only for committed/engine code state. In-memory bookkeeping does occur before and after the refusal: the reachable worker starts a background prepare (side.py:503-524, 522-523), LocalParticipant stores staged/pending state (coordinator.py:503-509), and the unconfirmed abort latches _recovery_required/poison (coordinator.py:1697-1714, 1294-1307). The project report's 'before any commit / journal_len 0' phrasing is the accurate version.",
+        "Runtime quotes are from the repo reports (B1P launch 2 and 3) and were not re-executed in this read-only audit; no server, GPU, docker, or network command was run."
+      ]
+    },
+    {
+      "dimension": "launcher/services and what the test suite actually verifies",
+      "verdict": "CONFIRMED",
+      "summary": "(1) Topology the conformance lab launches: TP only, no DP. The vLLM conformance lab (adapter/conformance_lab.py VllmLab) starts exactly one `vllm serve` via services/engine.py start with `-tp $RSIPOD_VLLM_TP` (default 1), `--distributed-executor-backend mp`, `--worker-extension-cls adapter.worker_ext.KernelWorkerExtension`, plus DEFAULT_EXTRA (`--seed 0 --gpu-memory-utilization 0.35 --enforce-eager --max-model-len 2048 --disable-flashinfer-autotune`). It never passes `-dp`/`--data-parallel-size`, never launches multiple API servers or engines, and has no router or `--api-server-count` option. The generic core/livelab/conformance suite launches nothing itself; its shipped toy lab is two in-process CPU ranks. It does not use the Rust frontend: the pinned tree has zero occurrences of `VLLM_USE_RUST_FRONTEND` (or any rust-frontend reference); the child env is `{**os.environ, RSIPOD_KERNEL_DIR, PYTHONPATH, HF_HUB_OFFLINE, VLLM_BATCH_INVARIANT}`, so an externally exported value would be inherited, but RSIPod neither sets nor tests it. Tests exercise TP1/TP2 only, and only in launch_environment mapping and `_check_topology`.\n(2) Launcher support for DP4 + external router + Rust frontend: no first-class support. engine.py forwards every unknown argument verbatim to `vllm serve`; its CLI modes are start/reconfigure/zygote (plus the separate `pool` dispatch). `-dp` exists only as a parser alias and `data_parallel_size` only as a Tier-2a weight-shard key. The only router in the tree is weight_scaling_colocate's one-port failover proxy for an active/standby pair, not a consistent-hash router over four DP engines. DP is explicitly unsupported at the control layer: live_reconfig serves only DP=1 (`no live agent (DP=1 only)`), host.py starts only on DP rank 0 and says `DP>1 is not supported by the adapter yet`, and every DP>1 transaction is refused with blocking `participant_missing` for dp1..dp3. The weights daemon is TP-keyed. Pristine upstream wraps only `EngineCoreProc.run_busy_loop`, so under `DPEngineCoreProc` the control channel never starts; the one local compat patch also wraps `DPEngineCoreProc.run_busy_loop`, so the channel starts, but that is registration only and adds no cross-DP coordination; the DP>1 refusal remains.\n(3) README claims vs evidence: the conformance README's 11/11 table is explicitly toy-lab CPU output (~1.5 s) and says the same cases run against a real adapter \"later\"; it lists GPU state, CUDA graphs, real RPC and real process death as things the toy cannot show. The adapter README's live \"tensor-parallel vllm serve across all 11 cases\" claim is documentation/operator procedure: adapter golden tests are CPU (~8 s) with in-process endpoints, and the VllmLab c0-c10 test uses FakeBackend while `_start_server` is mocked. The services README's golden tests are CPU-only with a fake vllm; real-vLLM parser cases are optional and still CPU; the only GPU-gated tests are the weight-scaling standby pool under `RSIPOD_GPU_E2E=1`. DP>1 is listed under \"Not here yet\".\n(4) DP>1 transaction / DSpark coverage: none. The only DP>1 test is a fake-parallel-config CPU unit test whose docstring says \"Not: a real DP launch\" and which asserts the transaction aborts with blocking `participant_missing` (`[\"dp1\"]`); it tests refusal, not a DP>1 transaction. Live-reconfig and launcher tests construct DP=1 configs only. The pinned tree contains zero occurrences of DSpark; the only speculative-related tests are the CPU `SpeculativeAcceptanceMocker` for KV snapshot/replay, not a DSpark or draft-model path.",
+      "evidence": [
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/conformance_lab.py",
+          "line": 13,
+          "quote": "- `RSIPOD_VLLM_TP`: tensor-parallel worker count (default 1).",
+          "meaning": "The conformance lab's only parallelism knob is tensor parallel, defaulting to a single worker; there is no DP variable."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/conformance_lab.py",
+          "line": 490,
+          "quote": "self.model, \"--port\", str(port), \"--served-model-name\", \"m\", \"-tp\", str(self.tp),\n            \"--distributed-executor-backend\", \"mp\",\n            \"--worker-extension-cls\", \"adapter.worker_ext.KernelWorkerExtension\", *extra_serve_args,",
+          "meaning": "Actual vllm serve argv: one server on one port, TP size, mp executor and the RSIPod worker extension; no -dp/--data-parallel-size, no --api-server-count, no router, no Rust frontend."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/conformance_lab.py",
+          "line": 55,
+          "quote": "DEFAULT_EXTRA = (\"--seed 0 --gpu-memory-utilization 0.35 --enforce-eager --max-model-len 2048 \"",
+          "meaning": "Default extra serve flags are seed/memory/eager/max-model-len (continuation adds --disable-flashinfer-autotune); none concern DP, a router or the Rust frontend."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/conformance_lab.py",
+          "line": 459,
+          "quote": "env = {**os.environ, \"RSIPOD_KERNEL_DIR\": kernel_dir, \"PYTHONPATH\": os.pathsep.join(py_parts),",
+          "meaning": "The launched server env is inherited os.environ plus RSIPOD_KERNEL_DIR/PYTHONPATH/HF_HUB_OFFLINE/VLLM_BATCH_INVARIANT; nothing sets VLLM_USE_RUST_FRONTEND or router configuration (an operator-set env value would pass through)."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/conformance_lab.py",
+          "line": 212,
+          "quote": "known_opts = {\"--model\", \"--venv\", \"--work\", \"--port\", \"--tp\", \"--extra\",",
+          "meaning": "The conformance lab's own flag parser knows model/venv/work/port/tp/extra plus GMS flags; there is no dp, router or frontend option. `--extra` can forward arbitrary serve flags but is not a topology feature."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/conformance_lab.py",
+          "line": 104,
+          "quote": "if tp is not None and (parallel.get(\"world\") != tp",
+          "meaning": "The only post-launch topology assertion compares TP world size and expected ranks; there is no DP check or DP topology acceptance."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/core/livelab/conformance/README.md",
+          "line": 9,
+          "quote": "on CPU now and against any real engine adapter later.",
+          "meaning": "The shipped conformance suite is CPU-toy first; running it against a real engine adapter is described as later work, not a shipped test."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/core/livelab/conformance/README.md",
+          "line": 49,
+          "quote": "Real output on the toy lab (CPU, about 1.5 s; c8 waits out a 0.5 s check timeout):",
+          "meaning": "The README's 11/11 pass table is explicitly output from the toy lab on CPU, not from a GPU vLLM server."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/core/livelab/conformance/README.md",
+          "line": 83,
+          "quote": "against small fake labs (`test_cases.py`). The output above is from the toy lab.",
+          "meaning": "The conformance suite tests its own cases against fake labs; the documented output comes from the toy lab."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/core/livelab/conformance/README.md",
+          "line": 93,
+          "quote": "What the toy cannot show: GPU state, CUDA graphs (c10 uses startup-only code instead), real",
+          "meaning": "The README itself lists GPU state, CUDA graphs, real RPC latency and real process death as outside what the toy verification covers."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/test_conformance_lab.py",
+          "line": 1,
+          "quote": "\"\"\"CPU unit tests for `adapter.conformance_lab` (no vLLM, no GPU).",
+          "meaning": "The entire adapter conformance-lab test module is CPU-only and does not import/start vLLM."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/test_conformance_lab.py",
+          "line": 295,
+          "quote": "return CL.VllmLab(check_timeout=check_timeout, backend=FakeBackend(), base_texts=FAKE_SOURCES)",
+          "meaning": "The c0-c10 tests construct VllmLab with an in-process FakeBackend, so no `vllm serve` process is launched."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/test_conformance_lab.py",
+          "line": 299,
+          "quote": "\"\"\"Every conformance case (c0-c10) passes on `VllmLab` over `Host` + `Side`.\"\"\"",
+          "meaning": "The 11/11 VllmLab claim is exercised through fake Host+Side participants, not a live GPU server."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/test_conformance_lab.py",
+          "line": 351,
+          "quote": "mock.patch.object(lab, \"_start_server\", start_server),",
+          "meaning": "Tests mock the server-launch path; the real `_start_server` argv construction (engine.py start ... -tp ...) is not executed by the CPU test suite."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/README.md",
+          "line": 111,
+          "quote": "`VllmLab` (`core/livelab/conformance` `LabUnderTest`): drives a live tensor-parallel `vllm serve` (launched via `services/engine.py start`) through the file channel across all 11 conformance cases (`c0`-`c10`).",
+          "meaning": "The adapter README's live claim is tensor-parallel only and is documentation/operator procedure, not evidence of a DP launch."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/README.md",
+          "line": 145,
+          "quote": "From the repo root (CPU, about 8 s; CI runs the same command):",
+          "meaning": "The adapter golden-test suite is CPU-only and is what CI runs."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/README.md",
+          "line": 151,
+          "quote": "The transport is the only stand-in: `collective_rpc` becomes a loop over in-process endpoints,",
+          "meaning": "Golden tests replace real RPC/process transport with in-process endpoints and toy engines."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/README.md",
+          "line": 192,
+          "quote": "- Unbatched (DBO) and encoder CUDA graphs; recompiles (`torch.compile`) and R6; `DP > 1`; pipeline parallel.",
+          "meaning": "DP>1 is explicitly listed by the adapter README under \"Not here yet\"."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/services/README.md",
+          "line": 52,
+          "quote": "From the repo root (CPU only, runs in CI via `.github/workflows/cpu-tests.yml`; `test_vllm_args.py` and the real-vLLM case in `test_zygote_refresh.py` also run when `RSIPOD_VLLM_PYTHON` points to a vLLM venv):",
+          "meaning": "Services golden tests are CPU-only with a fake vllm; the real-vLLM option is an optional CPU parser test, not a GPU topology test."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/services/README.md",
+          "line": 70,
+          "quote": "GPU (`RSIPOD_GPU_E2E=1`, real vLLM engines): an unaccepted patch is rolled back and never reaches the standby or the ledger",
+          "meaning": "The only GPU-backed claims in the services README are for the weight-scaling standby pool, not for the launcher, conformance, DP4, router or Rust frontend."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/services/test_weight_scaling_colocate.py",
+          "line": 319,
+          "quote": "gpu = pytest.mark.skipif(not GPU, reason=\"needs RSIPOD_GPU_E2E=1 and a vLLM venv with GPUs\")",
+          "meaning": "The repository's GPU tests are opt-in via RSIPOD_GPU_E2E=1 and belong to weight scaling co-location, not conformance or DP4."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/services/engine.py",
+          "line": 22,
+          "quote": "every other argument is the `vllm serve` argv and passes through verbatim, in order (a `--`",
+          "meaning": "The launcher has no semantic DP/router/frontend layer; it forwards argv to `vllm serve` and only reads back fields it needs."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/services/engine.py",
+          "line": 1612,
+          "quote": "p.add_argument(\"cmd\", choices=[\"start\", \"reconfigure\", \"zygote\"])",
+          "meaning": "Launcher CLI modes are start/reconfigure/zygote (plus the special-cased `pool`); there is no router, frontend or multi-engine DP launch mode."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/services/vllm_args.py",
+          "line": 46,
+          "quote": "\"data_parallel_size\",",
+          "meaning": "data_parallel_size is parsed only as a Tier-2a weight-sharding key (RESHARD_FIELDS) for WeightCacheKey classification, not as a supported serving topology."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/services/vllm_args.py",
+          "line": 126,
+          "quote": "\"-dp\": \"--data-parallel-size\",",
+          "meaning": "`-dp` exists only as an argv alias for override/parse; a DP flag would be a verbatim passthrough, not coordinated support."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/services/weight_scaling_colocate.py",
+          "line": 16,
+          "quote": "a router (one port). The router forwards to the active engine; on a fault (the engine process",
+          "meaning": "The only router in the pinned tree is a one-port failover proxy for an active/standby pair; it is not an external load-balancing or consistent-hash router over four DP engines."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/services/live_reconfig.py",
+          "line": 10,
+          "quote": "live_fields, dp_size}. Only DP rank 0 of a DP=1 engine serves the channel.",
+          "meaning": "RSIPod's engine-core live-reconfiguration channel is designed for DP=1 only."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/services/live_reconfig.py",
+          "line": 241,
+          "quote": "print(f\"{TAG}: data_parallel_size={dp_size}: no live agent (DP=1 only)\",",
+          "meaning": "At DP>1 no live-reconfig agent starts on any rank, including DP rank 0."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/host.py",
+          "line": 231,
+          "quote": "\"refused (participant_missing). DP>1 is not supported by the adapter yet\")",
+          "meaning": "The adapter host's own note states DP>1 is unsupported and that transactions are refused with participant_missing."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/host.py",
+          "line": 553,
+          "quote": "print(f\"{TAG}: DP rank {pc.data_parallel_rank}: no host (DP rank 0 serves the \"",
+          "meaning": "Only DP rank 0 starts a host; DP1-3 have no host control endpoint even with the loop hook present."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/services/weights.py",
+          "line": 161,
+          "quote": "cmd = [vllm, \"preload\", \"--model\", model, \"--tensor-parallel-size\", str(tp),",
+          "meaning": "The resident-weights daemon is keyed by tensor parallel size only; it has no DP notion."
+        },
+        {
+          "file": "baselines/rsipod/compat/0001-dp-engine-core-loop-hook.patch",
+          "line": 61,
+          "quote": "DP = getattr(mod, \"DPEngineCoreProc\", None)",
+          "meaning": "The single local compatibility patch only registers the loop/plugin wrapper on DPEngineCoreProc (so the control channel can start); it adds no cross-DP coordination."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/test_host.py",
+          "line": 218,
+          "quote": "undo covered 1 of 4 groups with no word. Not: a real DP launch.\"\"\"",
+          "meaning": "The only DP>1 test is a fake-parallel-config CPU unit test that explicitly is not a real DP launch."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/test_host.py",
+          "line": 228,
+          "quote": "(\"aborted\", [\"dp1\"], False))",
+          "meaning": "The DP>1 test asserts the transaction aborts with a blocking, non-overridable participant_missing for dp1; it verifies refusal, not a DP>1 transaction."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/services/test_live_reconfig.py",
+          "line": 344,
+          "quote": "\"                world_size=1, data_parallel_size=1, data_parallel_rank=0))\\n\"",
+          "meaning": "Live-reconfig tests instantiate only DP=1 engine cores; the DP!=1 refusal branch is not tested with a real topology."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/services/test_engine.py",
+          "line": 628,
+          "quote": "parallel_config=types.SimpleNamespace(data_parallel_size=1))",
+          "meaning": "Launcher/reconfigure tests use data_parallel_size=1 only."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/services/test_snapshot_replay.py",
+          "line": 1,
+          "quote": "\"\"\"CPU unit tests for KVStateSnapshotter and SpeculativeAcceptanceMocker.",
+          "meaning": "The only speculative-decoding-related tests are CPU mocks of the acceptance decision for KV snapshot/replay; they do not run DSpark, a draft model, or a speculative decoding engine."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod",
+          "meaning": "Full-tree grep over the pinned tree returned zero occurrences of VLLM_USE_RUST_FRONTEND / rust frontend / --api-server-count / vllm-router / consistent_hash / DSpark, so none of the Rust frontend, external router or DSpark paths is referenced, let alone tested."
+        }
+      ],
+      "residual_unknowns": [
+        "Pristine upstream core_hook.py was not read from a separate pristine checkout; its non-registration under DPEngineCoreProc is inferred from the removed lines in the local patch diff, not from a second source file.",
+        "A forced `-dp 4` passed through `RSIPOD_VLLM_EXTRA` was not executed (read-only audit, no GPU). By code inspection the host would expect dp1..dp3 and refuse every transaction with participant_missing; _check_topology would raise only when RSIPOD_VLLM_TP is set. This combination is untested upstream.",
+        "No upstream GPU CI workflow or CI artifacts were materialized in the sparse checkout; whether private GPU runs of the live conformance lab exist cannot be determined from source.",
+        "Whether the frozen vLLM would honor an inherited VLLM_USE_RUST_FRONTEND under an RSIPod launch is outside RSIPod source; RSIPod passes os.environ through without setting or validating it.",
+        "The engine.py weights/ipc_cache preflight probes only tensor_parallel_size GPUs; behavior of that path under DP>1 with resident weights is untested and unverified."
+      ]
+    },
+    {
+      "dimension": "CUDA graph recapture and DSpark speculative state",
+      "verdict": "CONFIRMED",
+      "summary": "Q1 SUPPORTED MODES AND EXCLUSIONS: R1 is driven by the target worker's graph-mode keys, not by a draft model. V1 uses `runner.cudagraph_dispatcher.cudagraph_keys`; V2 uses the target `ModelCudaGraphManager`'s candidates whose `cg_mode != NONE` (recapture.py:308-315, 228-232). By default it recaptures \"every mode with graphs\"; a plan may narrow with `modes` (recapture.py:20, 450). Capture order is PIECEWISE then FULL; any other keyed mode sorts after FULL (recapture.py:52, 635). The explicit exclusion is verbatim: \"Not here: ubatched (DBO) graphs, encoder graphs, drafter-only modes, DP > 1 (the host refuses).\" (recapture.py:38). V2 hard-raises NotImplementedError for ubatched/DBO (recapture.py:219) and encoder graphs (recapture.py:223); the adapter README's \"Not here yet\" also lists DP>1 and pipeline parallel (README.md:192). Therefore target PIECEWISE/FULL/FULL_AND_PIECEWISE/FULL_DECODE_ONLY descriptors have a recapture path, but DSpark draft graphs do not: R1 binds only `worker.model_runner`, and there is no draft-runner or drafter-mode binding anywhere in vllm_engine().\n\nQ2 SWAP STATE AND RISK FOR TARGET+DRAFT: A live Python body swap replaces only `fn.__code__`, `__defaults__`, `__kwdefaults__` (and journaled `fn.__dict__`), with the old objects kept for undo (journal.py:8, 521-528). The process, weights, KV cache, RNG, classes and all captured CUDA graphs survive; locate.py:15-18 says swapping `__code__` reaches every holder of that code object (module/class dicts, from-import copies, closure cells, bound methods). The risk is exactly that graphs replay recorded kernels and run no Python (recapture.py:3-7): under the frozen FULL_AND_PIECEWISE target, decode-only steps are a full graph (graphs.py:19-21), and the 18 DSpark draft graphs are not recaptured, so target decode and draft graph replays keep old behavior. The version log records each watched function's code tag at each step change and records mid-step changes between execute_model and sample_tokens, so comparing ranks shows whether any step ran mixed versions (side.py:37-41, 411-416); but it proves the installed code object, not that a graph replay executed it. The captured-target prepare check blocks a target in captured GPU code unless it is reached only through a split op on every step, or the plan requests R1 (findings then become advisory; without R1 a blocking finding votes no) (side.py:28-31, 195-206, 238-254); a zero_witness on captured code is routed to R1 instead of counted as proof (side.py:267-270). The O(1) replay guard fails closed only on replay paths it is attached to and has stamped (graph_guard.py:3-5, 182-186); on V2 it attaches to the target `runner.cudagraph_manager`, not to a draft manager (worker_ext.py:130-149). Calls made during capture are counted apart from live calls (side.py:32).\n\nQ3 SAFE PATCH WITHOUT DRAFT RECAPTURE: A DSpark-related Python function can be patched without recapturing draft graphs only if it provably never executes inside a captured graph (target or draft) and runs in Python on every live step. Required runtime validation: (a) the prepare-time reach check must return non-blocking for the function (graphs.reach/where; `captured`/`unknown` stay blocking, side.py:238-254); (b) an all-rank version log with no `mid_step_changes` and identical tags at each step (side.py:418-420); (c) a non-zero live witness with capture-phase calls counted apart (side.py:32, 267-270); (d) graph_guard installed and stamped on every replay path that could replay draft graphs (graph_guard.py:182-186; worker_ext.py:130-149); (e) DSpark acceptance length and numeric correctness against the frozen baseline. If the function is inside a draft graph, there is no safe swap without recapturing: R1 cannot recapture drafter-only graphs, and the Tier-A pointer swap is Triton-kernel-only (pointer_swap.py:128-137, 381-385), so the only remedies are restart-with-edit or eager (side.py:95-96). In the frozen DP4 topology no transaction can commit at all: the host expects dp1..dp3 it cannot reach and refuses every transaction as participant_missing (host.py:56-59, 227-231); only DP rank 0 starts a host (host.py:552-555); the compat patch only starts the control channel under DPEngineCoreProc through `_loop_with_plugins` and adds no cross-DP coordination (patch:55-66), and it modifies only services/core_hook.py (patch:1-2). Pristine upstream: DPEngineCoreProc overrides `run_busy_loop`, so the channel never starts; patched: it starts but all DP4 transactions remain refused.\n\nQ4 DSPARK-SPECIFIC SUPPORT: None is present in the adapter. The only drafter mention in any adapter source is the recapture.py:38 exclusion; there is no dspark/draft/speculative-config handling, no draft-runner binding, no draft graph mode, no draft-state snapshot, and no acceptance-metric handling. R1 binds only `worker.model_runner` (recapture.py:296-315); `install_replay_guard` hooks only V1 CUDAGraphWrapper/BreakableCUDAGraphWrapper instances and the V2 target manager (worker_ext.py:130-149); pointer swap is Triton-JIT-only. Reports corroborate: 18 FULL DSpark draft graphs per worker (DP4_PARTICIPANT_MANIFEST.json:84), draft-only recapture VERIFIED_UNSUPPORTED, DSpark Python body swap REQUIRES_RUNTIME_VALIDATION (DP4_PARTICIPANT_MANIFEST.json:96-97; DSPARK_QUALIFICATION.md:60,73).",
+      "evidence": [
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/recapture.py",
+          "line": 38,
+          "quote": "Not here: ubatched (DBO) graphs, encoder graphs, drafter-only modes, DP > 1 (the host refuses).",
+          "meaning": "R1's explicit exclusion list: drafter-only modes (the DSpark draft graphs) and DP>1 are not recaptured."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/recapture.py",
+          "line": 20,
+          "quote": "What R1 does, per mode it recaptures (default: every mode with graphs; `modes` narrows it):",
+          "meaning": "R1's supported set is data-driven from the engine's graph-mode keys; no DSpark/draft-specific handling."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/recapture.py",
+          "line": 52,
+          "quote": "ORDER = (\"PIECEWISE\", \"FULL\")      # capture_model's order",
+          "meaning": "Documented capture order: PIECEWISE then FULL; any other keyed mode sorts after FULL at recapture.py:635."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/recapture.py",
+          "line": 219,
+          "quote": "raise NotImplementedError(\"R1 does not support V2 ubatched (DBO) CUDA graphs\")",
+          "meaning": "V2 hard exclusion: unbatched/DBO graphs raise instead of being recaptured."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/recapture.py",
+          "line": 223,
+          "quote": "raise NotImplementedError(\"R1 does not support V2 encoder CUDA graphs\")",
+          "meaning": "V2 hard exclusion: encoder graphs are not recaptured."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/recapture.py",
+          "line": 3,
+          "quote": "A graph replays the kernels it recorded and runs no Python, so a committed edit of code that\nruns inside captured graphs (a Python op, or a Triton kernel rebuilt in place by `jit.py`)\nchanges nothing a replay does. R1 records the graphs again from the new code, in the same step\ngap as the commit, without torch.compile (no Dynamo, no Inductor: graphs record the compiled\ncode as it is, and the compiled code calls the swapped op or the rebuilt kernel).",
+          "meaning": "Core invariant: a Python body swap is invisible to a graph replay; only R1 recapture makes new Python take effect inside captured graphs."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/recapture.py",
+          "line": 22,
+          "quote": "It puts a new, empty dict on every wrapper of that mode (the old dict is kept, untouched)\n   and empties the mode's dispatcher keys, so no step can replay a graph of the old code.",
+          "meaning": "R1 resets every wrapper of a selected mode, not only the target runner's wrapper; a same-mode draft wrapper would be reset while only target descriptors are captured."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/recapture.py",
+          "line": 308,
+          "quote": "    runner = worker.model_runner\n    dispatcher = getattr(runner, \"cudagraph_dispatcher\", None)\n    if dispatcher is None:\n        mgr = getattr(runner, \"cudagraph_manager\", None)\n        if mgr is not None:\n            return _vllm_v2_engine(\n                runner, mgr, kinds, torch, set_cudagraph_capturing_enabled, parallel_state\n            )",
+          "meaning": "R1 binds only the target worker's model_runner (V1 dispatcher or V2 cudagraph_manager); the DSpark draft model runner is never consulted, so draft graphs have no recapture path."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/recapture.py",
+          "line": 321,
+          "quote": "    def wrappers():\n        return [wrapper for kind in kinds for wrapper in list(kind._all_instances)]",
+          "meaning": "V1 wrapper discovery is process-global by class registry; mode selection is only by runtime-mode name, not by target-versus-draft provenance."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/recapture.py",
+          "line": 450,
+          "quote": "        selected = [mode for mode in keys if keys[mode] and (modes is None or name(mode) in modes)]",
+          "meaning": "Mode selection is by name from engine.keys; nothing distinguishes target-owned from draft-owned descriptors."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/graphs.py",
+          "line": 19,
+          "quote": "| FULL_AND_PIECEWISE | split ops in Python          | full graph          |",
+          "meaning": "With the frozen target mode FULL_AND_PIECEWISE, decode-only steps run entirely in a FULL graph, so a swapped Python body does not run there."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/graphs.py",
+          "line": 201,
+          "quote": "    decode = split and cudagraph_mode in (\"PIECEWISE\", \"NONE\")",
+          "meaning": "A target runs in Python on decode only if reached through a split op in PIECEWISE/NONE mode; captured/unknown targets are graph-only. Draft-only graph modes are not modeled."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/graphs.py",
+          "line": 32,
+          "quote": "The split decorator itself is graph machinery, wherever it is defined: its body runs once per\nop, when vLLM decorates the op at import, and decides there whether and how the op breaks the\ngraphs; its wrapper's capture path runs only while a graph is captured. The decorated ops and\nthe captured graphs keep the old decision, so a swap of it changes nothing the engine runs\n(vLLM #59941 removed an early `return fn` from the decorator's body: live code swap committed, witness 0 on\nevery rank).",
+          "meaning": "Upstream-confirmed precedent: Python swaps inside captured graph machinery change nothing at replay; witness 0 is the symptom."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/side.py",
+          "line": 37,
+          "quote": "- **Version log** (`tick`, `versions`). At every step the side records which code version each\n  watched function runs (the targets of every plan it prepared), as `[step, {key: tag}]` at\n  each change, and counts steps whose version changed between the step's two calls\n  (execute_model and sample_tokens). Keys join only at a step start. Comparing the ranks' logs\n  shows whether any step ran mixed versions.",
+          "meaning": "Version-log semantics: detects installed code tags and mixed target/draft step versions across ranks, but only for watched plan targets and not for code executed inside a graph replay."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/side.py",
+          "line": 411,
+          "quote": "        cur = {k: self._tag(f.__code__) for k, f in list(self.watch.items())}\n        if first and cur != self._cur:\n            self.vlog.append([self.steps, cur])\n            self._cur = cur\n        elif not first and cur != self._cur:\n            self.mid_step_changes.append([self.steps, cur])",
+          "meaning": "A swap landing between execute_model and sample_tokens is recorded as a mid-step change: the observable mixed-version risk for target+draft execution."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/side.py",
+          "line": 28,
+          "quote": "Both route R1. A plan with `\"rebuild\": [\"R1\"]` asks for the recapture (recapture.py, run by\n  the host in the commit's gap): its graph findings turn advisory and say so. Without it a\n  blocking finding votes no, so the edit is reported and not applied. A `zero_witness` on\n  model code or on the split decorator in graph mode is routed the same way at proof.",
+          "meaning": "Without R1 a captured-target finding blocks the edit; requesting R1 makes graph findings advisory because the host will recapture in the commit gap."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/side.py",
+          "line": 202,
+          "quote": "        if wants_r1(getattr(self._plan, \"plan\", None)):\n            return [{**f, \"advisory\": True, \"observed\": f[\"observed\"].replace(\n                R1_NOT_HERE, R1_ASKED).replace(\"so this stays blocking\", \"so it blocks \"\n                                               \"without R1\")}\n                    for f in self._graph_findings(module, items, g, mode)]",
+          "meaning": "An R1 request converts every captured-target finding to advisory, including a finding about a function R1 cannot actually fix (drafter-only graphs)."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/side.py",
+          "line": 250,
+          "quote": "            out.append({**F.finding(\n                \"captured_target\", f\"the engine runs {mode}, and {module} is captured GPU code{why}; \"\n                f\"{R1_NOT_HERE}\", \"a target the engine runs in Python\", subject=k),\n                \"route\": \"R1\", \"today\": \"T1\"})",
+          "meaning": "Blocking captured-target finding for a target in captured GPU code not solely reachable through a split op; the check is static and module-prefix based."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/side.py",
+          "line": 95,
+          "quote": "add \"rebuild\": [\"R1\"] to the plan to recapture the graphs in the commit's gap, or restart with the edit, or run eager",
+          "meaning": "The only remedies R1 offers; for drafter-only graphs neither R1 nor pointer swap applies, leaving restart or eager."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/side.py",
+          "line": 267,
+          "quote": "            if f.get(\"check\") == \"zero_witness\" and what and self._graph() is not None:\n                f.update(route=\"R1\", today=\"T1\")\n                f[\"observed\"] += f\" ({what}; the engine runs captured graphs; {R1_NOT_HERE})\"\n                f[\"actions\"] = [R1] + list(f.get(\"actions\", []))",
+          "meaning": "At proof a zero witness on captured GPU code (or split decorator/native kernel) is routed to R1 instead of being treated as proof of execution."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/side.py",
+          "line": 32,
+          "quote": "  made while the stream captures a graph (or inside an R1) count apart from live calls.",
+          "meaning": "Witness accounting separates capture calls from live calls, which is required to validate that a swapped Python body actually ran."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/side.py",
+          "line": 338,
+          "quote": "        if isinstance(txn, str) and r.get(\"ok\") and not r.get(\"abstain\"):\n            if method == \"commit\" and txn in self._txn_graph_affect:\n                self._txn_pre_epoch[txn] = self.graph_guard.code_epoch\n                self.graph_guard.bump_code_epoch(f\"commit:{txn}\")",
+          "meaning": "A graph-affecting commit bumps code_epoch, making stamped graphs stale; rejection happens only on replay paths that call check_before_replay."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/worker_ext.py",
+          "line": 131,
+          "quote": "\"\"\"Hook real vLLM V1 (`__call__`) and V2 (`run_fullgraph`) replay paths and stamp startup graphs.\"\"\"",
+          "meaning": "Replay-guard coverage is limited to the V1 wrapper __call__ and V2 manager run_fullgraph/replay paths it can find."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/worker_ext.py",
+          "line": 138,
+          "quote": "        if (mgr := getattr(runner, \"cudagraph_manager\", None)) is not None:\n            for meth in (\"run_fullgraph\", \"replay\"):\n                if callable(getattr(mgr, meth, None)): guard.attach_wrapper(mgr, method=meth); attached += 1",
+          "meaning": "On V2 the guard attaches to the target runner's cudagraph_manager; no draft model runner or draft manager is hooked."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/worker_ext.py",
+          "line": 162,
+          "quote": "                self.execute_model = _wrap(side, self.execute_model, True)\n                self.sample_tokens = _wrap(side, self.sample_tokens, False)",
+          "meaning": "The per-step version-log samples are execute_model (step start) and sample_tokens (later in the same step), so DSpark work inside them is within the observed window."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/graph_guard.py",
+          "line": 3,
+          "quote": "Tracks a monotonic `code_epoch` (ABA-free on undo) and per-mode `pool_epoch` counters,\nplus per-graph `(code_epoch, mode_pool_epoch, input_sig)` stamps. `check_before_replay`\nverifies freshness in O(1) and fails closed with `StaleGraphReplayError` (no `torch` import).",
+          "meaning": "The staleness guard fails closed only where check_before_replay is on the replay path."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/graph_guard.py",
+          "line": 182,
+          "quote": "    def check_before_replay(self, key: Any, input_sig: Any = None) -> None:\n        replay_hits: list[tuple[Any, tuple[str, ...]]] = []\n        with self._lock:\n            if (err := self._mismatch_unlocked(key, input_sig)) is not None:\n                self._stale_rejections += 1; raise err",
+          "meaning": "A stale graph raises StaleGraphReplayError here; an unguarded draft replay path would silently replay the old graph."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/core/livelab/kernel/journal.py",
+          "line": 8,
+          "quote": "| `code`   | fn.__code__, __defaults__, __kwdefaults__ | the same three, old objects     |",
+          "meaning": "A body swap journals only fn.__code__, __defaults__ and __kwdefaults__: process, weights, KV cache, RNG and captured graphs are preserved."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/core/livelab/kernel/journal.py",
+          "line": 521,
+          "quote": "    def set_code(self, fn, code, defaults=KEEP, kwdefaults=KEEP):\n        old = (fn.__code__, fn.__defaults__, fn.__kwdefaults__, dict(fn.__dict__))\n        self.entries.append(Entry(\"code\", fn, fn.__qualname__, old))\n        fn.__code__ = code\n        if defaults is not KEEP:\n            fn.__defaults__ = defaults\n        if kwdefaults is not KEEP:\n            fn.__kwdefaults__ = kwdefaults",
+          "meaning": "The swap is in-place code-object replacement with a reversible inverse; no engine or runtime state is reinitialized."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/core/livelab/kernel/locate.py",
+          "line": 15,
+          "quote": "The live functions of a module are found by scanning the gc heap: every function object whose\nglobals are the module's dict. Swapping `__code__` on those objects reaches every holder at\nonce: module dicts (also `from x import f` copies), class dicts, closure cells of decorator\nwrappers, bound methods saved as callbacks. `holders(fn)` lists them for the record.",
+          "meaning": "A swap reaches every holder of the same code object, potentially both target and draft call sites; a separately created function object with a distinct code object is not reached."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/pointer_swap.py",
+          "line": 136,
+          "quote": "(not all_jits, \"not_triton_jit_edit\"),",
+          "meaning": "Tier-A pointer swap is Triton-JIT-only; a pure Python body swap is ineligible."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/pointer_swap.py",
+          "line": 381,
+          "quote": "    if pre_err := next((reason for cond, reason in (\n        (not jit_snapshot, \"no_triton_snapshot\"),\n        (bool(jit_snapshot) and not jit_snapshot.get(\"eligible\"), (jit_snapshot or {}).get(\"reason\") or \"ineligible_snapshot\"),\n        (bool(jit_snapshot) and not (jit_snapshot.get(\"entries_by_func\") or {}), \"no_loaded_triton_kernels\"),\n    ) if cond), None): return _fail(pre_err)",
+          "meaning": "Without an eligible Triton snapshot, Tier-A fails closed to R1 tier C; Python swaps therefore depend on R1, which cannot capture draft graphs."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/host.py",
+          "line": 56,
+          "quote": "At data parallel >1 vLLM runs one engine core per DP group and this host reaches only its own, so the other groups are expected too and every transaction is refused naming them (DP>1 unsupported, said plainly). Only DP rank 0 serves the channel.",
+          "meaning": "In the frozen DP4 topology every transaction is refused; no DSpark Python patch can be committed through the adapter."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/host.py",
+          "line": 227,
+          "quote": "    expected = list(range(world)) + [f\"dp{d}\" for d in range(dp) if d != rank]\n    note = None if dp == 1 else (\n        f\"data parallel {dp}: this host (DP rank {rank}) reaches only its own group's \"\n        f\"{world} worker(s); the other groups are not participants, so transactions are \"\n        \"refused (participant_missing). DP>1 is not supported by the adapter yet\")",
+          "meaning": "The DP0 host expects dp1..dp3 as participants it cannot reach; the runtime refusal is participant_missing."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/host.py",
+          "line": 552,
+          "quote": "    if root and not _HOST and int(getattr(pc, \"data_parallel_rank\", 0) or 0) != 0:\n        print(f\"{TAG}: DP rank {pc.data_parallel_rank}: no host (DP rank 0 serves the \"\n              \"channel)\", file=sys.stderr, flush=True)\n        return None",
+          "meaning": "Even with the patch starting the plugin loop on all DP cores, only DP rank 0 starts a host; DP1-3 have no channel."
+        },
+        {
+          "file": "baselines/rsipod/compat/0001-dp-engine-core-loop-hook.patch",
+          "line": 55,
+          "quote": "    # Version-specific DP registration: the frozen vLLM DP engine core\n    # (`DPEngineCoreProc`, used for MoE DP/EP) overrides `run_busy_loop` with\n    # its DP wave-coordination loop, so wrapping only `EngineCoreProc` leaves\n    # the control-plane hook unstarted. Wrap the override too. Its\n    # `_handle_client_request` already delegates unknown tags to the patched\n    # base, and `_process_engine_step` is inherited/patched.\n    DP = getattr(mod, \"DPEngineCoreProc\", None)\n    if DP is not None and \"_rsipod_core_hook\" not in DP.__dict__:\n        dp_orig_loop = DP.run_busy_loop\n        DP.run_busy_loop = _loop_with_plugins(dp_orig_loop)\n        DP._rsipod_core_hook = True\n        _notify_patch(DP)",
+          "meaning": "The compat patch's DP behavior: wrap DPEngineCoreProc.run_busy_loop so the control channel starts; no cross-DP coordination or transaction plumbing is added."
+        },
+        {
+          "file": "baselines/rsipod/compat/0001-dp-engine-core-loop-hook.patch",
+          "line": 1,
+          "quote": "--- /tmp/rsi-m2.0b/rsipod-src/repos/vllm/livelab/services/core_hook.py\t2026-12-02 05:42:50.985459803 -0500\n+++ runs/m2.0b/upstream/rsipod/repos/vllm/livelab/services/core_hook.py\t2026-12-02 06:24:22.575269086 -0500",
+          "meaning": "The patch modifies only services/core_hook.py; recapture.py, graphs.py, side.py, pointer_swap.py and graph_guard.py are unchanged, so their R1/DSpark limits are identical in pristine and patched trees."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/README.md",
+          "line": 192,
+          "quote": "- Unbatched (DBO) and encoder CUDA graphs; recompiles (`torch.compile`) and R6; `DP > 1`; pipeline parallel.",
+          "meaning": "Upstream's own not-supported list; the drafter-only mode exclusion is stated in recapture.py:38."
+        },
+        {
+          "file": "reports/m2.0b/DP4_PARTICIPANT_MANIFEST.json",
+          "line": 84,
+          "quote": "\"draft_cuda_graphs\": \"18 FULL dspark CUDA graphs captured per worker\",",
+          "meaning": "The frozen topology has 18 FULL-labeled DSpark draft graphs per worker; there is no mode named DRAFT, so the exclusion's mechanical mapping to these graphs is not self-evident."
+        },
+        {
+          "file": "reports/m2.0b/DP4_PARTICIPANT_MANIFEST.json",
+          "line": 96,
+          "quote": "\"python_body_swap_in_dspark_path\": \"REQUIRES_RUNTIME_VALIDATION (adapter wraps execute_model/sample_tokens; DSpark executes within them)\",",
+          "meaning": "Prior campaign state map: a DSpark-path Python body swap is only conditionally allowed pending runtime validation."
+        },
+        {
+          "file": "reports/m2.0b/DP4_PARTICIPANT_MANIFEST.json",
+          "line": 97,
+          "quote": "\"draft_only_cuda_graph_recapture\": \"VERIFIED_UNSUPPORTED (recapture.py excludes drafter-only modes)\",",
+          "meaning": "Prior campaign classification: draft-only graph recapture unsupported."
+        },
+        {
+          "file": "reports/m2.0b/DSPARK_QUALIFICATION.md",
+          "line": 60,
+          "quote": "| DSpark draft CUDA graphs (18 FULL) | each worker | **R1 explicitly excludes drafter-only modes** |",
+          "meaning": "Qualification report applies the same exclusion to the actual 18 FULL draft graphs."
+        },
+        {
+          "file": "reports/m2.0b/DSPARK_QUALIFICATION.md",
+          "line": 73,
+          "quote": "| Safe rollback with DSpark state | **UNVERIFIED** | No transaction reached commit; rollback across DP4 cannot be demonstrated |",
+          "meaning": "No evidence exists for DSpark-safe rollback; the journal restores Python code only, not speculative or KV state."
+        },
+        {
+          "file": "runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/recapture.py",
+          "line": 296,
+          "quote": "def vllm_engine(worker):\n    \"\"\"The Engine of a vLLM V1 or V2 GPU worker (None when it runs no graphs).\"\"\"",
+          "meaning": "The only engine constructor; it takes the target worker and has no draft-runner parameter, confirming no DSpark-specific adapter support."
+        }
+      ],
+      "residual_unknowns": [
+        "The frozen vLLM 0.33.0rc1.dev573+g40941f2c4 DSpark implementation is not in the audited tree (only livelab is vendored): it is unverified whether the 18 FULL draft graphs live solely in a separate draft ModelCudaGraphManager or can appear in CUDAGraphWrapper._all_instances and be selected by R1's mode-name logic. If the latter, R1 could reset a draft wrapper entry dict while capturing only target descriptors.",
+        "Whether install_replay_guard reaches the DSpark draft model runner's replay path is unverified: on V2 it hooks runner.cudagraph_manager (target) and class-level V1 wrapper instances only; the draft manager class and its replay method are unknown here.",
+        "Whether the DSpark drafter module path matches CAPTURED_PREFIXES is unverified; a path outside vllm.models/vllm.model_executor.models/.layers/.kernels/etc. would not be inspected by the prepare-time captured_target check at all.",
+        "graphs.py where() models only PIECEWISE/FULL/FULL_AND_PIECEWISE/FULL_DECODE_ONLY using the target worker's cudagraph_mode; a draft-only graph mode is not represented, so the static classification of a DSpark function against target-mode semantics may be wrong in either direction.",
+        "Whether a Python body swap reaches a separately created draft-side function object with a distinct code object is unverified; locate.py guarantees holders of the same code object, not arbitrary copies.",
+        "No runtime execution, GPU command, benchmark, or test was performed; every conclusion is static source reading (per the read-only audit constraint), and the prior reports classify the DSpark Python swap path as REQUIRES_RUNTIME_VALIDATION."
+      ]
+    }
+  ],
+  "verdicts": [
+    {
+      "refuted": false,
+      "confidence": "high",
+      "reasons": [
+        "DP4 reachability is explicit in pinned source. runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/host.py:215-232 parallel() computes expected = range(world) + ['dp<d>' ...] and its note says at DP>1 the host reaches only its own group and transactions are refused; at world=1, dp=4, rank=0 that is expected=[0,'dp1','dp2','dp3']. host.py:151-177 shows WorkerGroup's only transport is self.host.core.model_executor.collective_rpc and every reply passes C.merge_ranks then C.expect_ranks. There is no handle, RPC, queue, or IPC to EngineCore_DP1..3 or Worker_DP1..3 anywhere in the adapter (Host is constructed only at host.py:557, and its participants at host.py:289-292 are fixed to [WorkerGroup, CallParticipant('core', own core_side)]).",
+        "The refusal is enforced exactly as described. kernel/coordinator.py:1000-1016 expect_ranks turns got={'0'} vs expected [0,'dp1','dp2','dp3'] into missing=['dp1','dp2','dp3'] and ok=False with a participant_missing finding; kernel/findings.py:340-348 catalogs participant_missing as blocking/non-overridable ([], False). kernel/coordinator.py:1697-1710 shows the phase-1 failure branch aborting participants, recording outcome 'aborted', and returning before any phase-2 validate/commit job; the unconfirmed abort calls _latch_recovery (coordinator.py:1294-1306) because the abort reply is again rejected by expect_ranks, exactly matching the finding's caveat about recovery_required.",
+        "The refusal precedes committed/inference-state mutation, consistent with the finding's caveat. LocalParticipant.prepare/_prepare (coordinator.py:420-500) only stages code into _staged/_pending and sets state 'prepared'; journal.mark + S.apply occur in commit (coordinator.py:~545+). The upstream test kernel/test_coordinator.py:412-445 asserts a DP reply-dropping client yields outcome 'aborted', a blocking non-overridable participant_missing even with accept 'all', and no rank runs the edit; adapter/test_host.py:213-241 asserts the same refusal for a fake TP2xDP2 config and explicitly says 'Not: a real DP launch'.",
+        "The registration patch does not alter DP semantics. baselines/rsipod/compat/0001-dp-engine-core-loop-hook.patch only factors _loop_with_plugins(orig_loop) and assigns it to EngineCoreProc.run_busy_loop and DPEngineCoreProc.run_busy_loop; it does not touch parallel(), WorkerGroup, expected, or expect_ranks. reports/m2.0b/COMPATIBILITY_CHANGES.md, RSIPOD_UPSTREAM_AUDIT.md and LIVE_PATCH_QUALIFICATION.md corroborate: pristine hook patched only EngineCoreProc and pre-patch ping timed out with no 'no host' lines; post-patch ping works on DP0, DP1-3 log 'no host', and the txn is still aborted with participant_missing.",
+        "Runtime evidence matches the finding verbatim. reports/m2.0b/LIVE_PATCH_QUALIFICATION.md records the txn reply {\"ok\": false, \"outcome\": \"aborted\", finding participant_missing, \"observed\": \"prepare_start: no reply from dp1, dp2, dp3 (replies from 0)\", \"overridable\": false}, journal_len 0 on both reachable participants, host recovery_required afterwards, and continued serving; DP4_PARTICIPANT_MANIFEST.json records host_processes_started=['EngineCore_DP0'], host_processes_not_started=DP1-3, expected=[0,'dp1','dp2','dp3'], and reachable_participants=[EngineCore_DP0, Worker_DP0_EP0].",
+        "No contradicting code path was found. There is no cross-DP coordination in the adapter or kernel: the kernel doc (coordinator.py:1-11) defines StepGapCoordinator phase 2 as ONE gap of ONE loop owner; recapture.py:38 states DP>1 is not supported (the host refuses); the sibling live-reconfig service is guarded to data_parallel_size==1 (services/live_reconfig.py:228-242); and no DSpark reference exists in rsipod (grep found none), with the report marking DP4 all-rank DSpark patches VERIFIED_UNSUPPORTED for the same reason. The only generic remote-participant facility, RayActorParticipant (core/livelab/ray_participants.py), is not wired into adapter/host.py, does not reach engine-core busy loops, and the plain Coordinator explicitly allows mixed versions between participants, so it is not a global two-phase barrier."
+      ],
+      "counter_evidence": [
+        "Minor quotation imprecision: the top-level error field produced by expect_ranks is \"no reply from ['dp1', 'dp2', 'dp3']\"; the parenthetical \"(replies from 0)\" belongs to the finding's observed message, not the error field. This does not affect the refusal claim.",
+        "Generic lab facilities could in principle run kernel transactions on remote participants: kernel/coordinator.py defines a plain Coordinator that switches participants at their own quiesce points, and core/livelab/ray_participants.py provides RayActorParticipant for Ray actors. Neither is used by adapter/host.py, neither reaches EngineCore_DP1..3's busy loops or provides a shared step-gap barrier, and the Ray module lives outside kernel/, so the finding's absolute sentence about no such transport/queue/IPC/shared coordinator is broader than strictly necessary but not materially wrong for the vLLM DP4 adapter.",
+        "The finding's caveat about bookkeeping could go further: the abort RPC does reach Worker_DP0 and clears its staged state (side.py abort handling), in addition to starting a staging thread and latching recovery_required. Still no engine/inference commit occurs, so the 'before any committed/engine-state mutation' conclusion holds.",
+        "The frozen vLLM DPEngineCoreProc run_busy_loop override is verified through the project reports and patch comments (COMPATIBILITY_CHANGES.md, RSIPOD_UPSTREAM_AUDIT.md, ENVIRONMENT_QUALIFICATION.md) rather than by reading vLLM core.py inside the permitted read set; the pre/post-patch runtime observations in those reports support it.",
+        "The upstream DP>1 test in adapter/test_host.py uses a synthetic parallel config and states 'Not: a real DP launch'; real-launch proof comes from the runtime report/manifest rather than the unit test."
+      ]
+    },
+    {
+      "refuted": false,
+      "confidence": "high",
+      "reasons": [
+        "Q1 is explicit in the source: Coordinator.run builds the entire phase 2 (validate -> commit/abort -> rollback undo) as one job() and calls self._in_gap(job) once (runs/m2.0b/upstream/rsipod/core/livelab/kernel/coordinator.py:1716-1734); StepGapCoordinator takes exactly one gap callable (coordinator.py:2203-2208) and the base Coordinator._in_gap runs inline (1476-1478). No second gap, start barrier, or per-owner gap list exists.",
+        "The vLLM wiring matches the finding: Host constructs RecaptureCoordinator with gap=self._in_gap (runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/host.py:290-300); _in_gap calls in_loop(fn, gap=True) (host.py:393-395); in_loop puts (tag, LoopJob) on core.input_queue (services/core_hook.py:52-68); _on_request/_drain run a gap job only when core.batch_queue is empty (host.py:499-509, 512-523); WorkerGroup._rpc issues the collective_rpc via host.in_loop from that same loop thread (host.py:146-177). So phase 2, including rollback undo, is one job in one gap of the one DP0 busy-loop owner.",
+        "Q2's NO is explicit and not hidden: the kernel docstrings scope the no-mixed-versions guarantee to 'ONE gap between two steps of the loop owner' and 'participants that step together' (coordinator.py:8-11, 2190-2201), while the plain Coordinator says each participant switches at its own quiesce point so mixed versions are possible between commits (coordinator.py:1257-1259). Commits are a sequential Python loop over participants (coordinator.py:1578-1585), and nothing in the coordinator provides a multi-owner rendezvous, shared epoch/fence, or remote enter/hold-gap command.",
+        "The adapter's participant set is local-only: [WorkerGroup, CallParticipant('core')] (host.py:290-292). parallel() appends dp<d> labels to expected and states 'DP>1 is not supported by the adapter yet' (host.py:215-232); expect_ranks turns a missing dp label into a blocking, non-overridable participant_missing (coordinator.py:998-1018); _on_loop_start starts a Host only when data_parallel_rank == 0 and logs 'no host (DP rank 0 serves the channel)' on DP1-3 (host.py:549-560).",
+        "No tested DP>1 transaction exists: runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/test_host.py:213-235 expects outcome 'aborted', missing ['dp1'], and its docstring says 'Not: a real DP launch.' The kernel-side DP test also expects aborts (test_coordinator.py:412-445). The repo's own reports record DP4 all-rank txn as VERIFIED_UNSUPPORTED (reports/m2.0b/DSPARK_QUALIFICATION.md:72, COMPATIBILITY_MATRIX.md:14, SERVING_COMPATIBILITY.md:68-93).",
+        "Q3's inventory is accurate: Lane is an in-process per-participant thread/queue (coordinator.py:1160-1202); GroupParticipant is sequential fan-in over members (coordinator.py:1115-1124); the control plane is ctl.json -> reply/<seq>.json (services/core_hook.py:86-142); the only fcntl.flock serializes receipt appends (kernel/receipt.py:69-82); the only dist.barrier() in the pinned tree is an unrelated world_size=2 weight-copy helper (repos/vllm/livelab/services/weight_scaling_colocate.py:283-300); incarnation is a host-local integer incremented by recovered() and checked only in _check_reply (coordinator.py:1285, 1322, 930-946), not a distributed fencing token.",
+        "Q4's NEW-FRAMEWORK judgment is supported: the patch shows pristine _patch_core assigned run_busy_loop only on EngineCoreProc, and the compat patch adds wrapping of DPEngineCoreProc.run_busy_loop (baselines/rsipod/compat/0001-dp-engine-core-loop-hook.patch:34-66). The project's own report confirms that after the patch a Host starts only on DP0, DP1-3 log 'no host', and a txn is still refused with participant_missing for dp1-dp3 (reports/m2.0b/COMPATIBILITY_CHANGES.md:90,94-95). Coordinator state (txns, _lanes, poison, incarnation) is in-memory in one process (coordinator.py:1280-1287); journals are per LocalParticipant (coordinator.py:238-244); session poisoning is post-hoc detection of fingerprint/ranks_disagree (kernel/session.py:1-20).",
+        "No contradicting code path was found: the only Coordinator subclasses are Coordinator, StepGapCoordinator, and RecaptureCoordinator (a StepGapCoordinator subclass); all non-test _in_gap definitions are the base, StepGap, and the vLLM wrapper that delegates to super()._in_gap; repos/ contains only the vLLM adapter; rsipod does not integrate vLLM's DP coordinator or any other cross-DP mechanism (no uses of DPCoordinator/core_client); there is no DSpark-specific code in the pinned tree. The repo's own RSIPOD_UPSTREAM_AUDIT.md:18 reaches the same architectural conclusion: four independent DP engine cores are four loop owners, and spanning them requires a global cross-engine-core two-phase barrier, i.e. a distributed transaction framework.",
+        "Every quoted evidence line checked out verbatim against the pinned files (including coordinator.py:8, 34, 37, 1002, 1060, 1116, 1161, 1257, 1477, 1581, 1734, 2191, 2198, 2200, 2203; host.py:36, 57, 230, 292, 395, 424, 552; core_hook.py:58, 87; receipt.py:76; weight_scaling_colocate.py:299), so the finding is not built on fabricated citations."
+      ],
+      "counter_evidence": [
+        "_fanout can invoke thread-safe CallParticipants in a bounded thread pool (coordinator.py:977-995), so some validate/abort calls can overlap. This is still inside the single gap job, and WorkerGroup is not fan-out eligible (it is not a CallParticipant and sets no thread_safe), so it neither breaks the one-gap claim nor creates a multi-loop barrier.",
+        "The compat patch does make _loop_with_plugins run on every DPEngineCoreProc (services/core_hook.py:161-178, 235-240), so the phrase 'the passive channel starts on every DP core' is loose: the kernel plugin returns None on DP rank != 0 (host.py:552-555) and live_reconfig declines at DP>1 (services/live_reconfig.py:225-245), so DP1-3 actually serve no kernel channel. This imprecision does not change any conclusion; it reinforces that only DP0 has a host and no cross-DP protocol exists.",
+        "parallel() returns expected=None when vllm_config/parallel_config is absent (host.py:219-223), which would skip the DP>1 refusal. That is an untested config-absent path, not a tested DP>1 transaction or a coordination mechanism; in the frozen engine the parallel config is present and runtime evidence shows the refusal.",
+        "graph_guard.py and ray_participants.py contain per-process epoch fields (code_epoch/pool_epoch, _CODE_EPOCH) that could be mistaken for a shared fence, but they are local staleness counters for graph replay and scan consistency, not cross-process commit epochs.",
+        "RecaptureCoordinator._queue_rollback_gate expects self.gap.__self__.gap to be a Gap-like object with _queue/_lock/active (host.py:238-262), while the vLLM Host defines no 'gap' attribute (only gap_timeout), so that queueing path appears inert in this adapter. This is a pending-rollback holding wrinkle, not a cross-DP coordination path, and it does not contradict the single-gap phase-2 structure."
+      ]
+    },
+    {
+      "refuted": false,
+      "confidence": "high",
+      "reasons": [
+        "Conformance-lab topology is TP-only, as claimed. runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/conformance_lab.py:13 documents RSIPOD_VLLM_TP as the only parallelism knob; :303 reads only it; :486-491 builds the argv with `-tp`, `--distributed-executor-backend mp`, `--worker-extension-cls adapter.worker_ext.KernelWorkerExtension`; launch_environment (:212, :239) and repos/vllm/livelab/__main__.py:15 expose only --tp. A case-sensitive word search of the pinned tree finds zero rust/frontend references, zero --api-server-count, and the only net router is weight_scaling_colocate.py's one-port active/standby failover proxy (services/weight_scaling_colocate.py:15-19, :558).",
+        "DP>1 is explicitly refused, not coordinated. adapter/host.py:55-59 states DP>1 refusal; parallel():215-232 builds expected = TP ranks + ['dp1'...] and says 'DP>1 is not supported by the adapter yet'; _on_loop_start:552-555 starts a host only on DP rank 0. core/livelab/kernel/coordinator.py:998-1014 turns missing dp groups into a blocking participant_missing (overridable=False), and test_host.py:214-232 asserts outcome=aborted, missing=['dp1'], docstring 'Not: a real DP launch'. coordinator.py:8-11 states StepGapCoordinator phase 2 runs in ONE gap of ONE loop owner, so no cross-DP transaction mechanism exists; services/live_reconfig.py:228-242 starts its agent only when data_parallel_size==1.",
+        "The local compat patch is registration-only, as claimed. baselines/rsipod/compat/0001-dp-engine-core-loop-hook.patch wraps DPEngineCoreProc.run_busy_loop with the same _loop_with_plugins used for EngineCoreProc; it starts the file-channel mux on DP engine cores but adds no transport, barrier, or participant aggregation across groups. host.py still refuses dp1..dp3.",
+        "README and test evidence matches the finding. core/livelab/conformance/README.md:9,49,83,93 documents the 11/11 table as toy-lab CPU output (~1.5 s), real adapters as 'later', and lists GPU state, CUDA graphs, real RPC and real process death as toy gaps. adapter/README.md:145,151 says golden tests are CPU (~8 s) with in-process endpoints, and :192 lists 'DP > 1' under 'Not here yet'. test_conformance_lab.py:1,295,299 runs c0-c10 through VllmLab(backend=FakeBackend()) so no vllm serve is launched. services/README.md:52,70 says CPU-only fake-vllm golden tests, with only the weight-scaling standby pool GPU-gated under RSIPOD_GPU_E2E=1 (test_weight_scaling_colocate.py:318-319).",
+        "DP>1 transaction and DSpark coverage is absent. The only DP transaction test is the fake-parallel-config refusal test in test_host.py:214-232; live-reconfig and launcher tests build data_parallel_size=1 (test_live_reconfig.py:344, test_engine.py:628). The pinned tree contains zero DSpark occurrences; adapter/recapture.py:38 excludes drafter-only modes and DP>1; the only speculative tests are the CPU SpeculativeAcceptanceMocker snapshot/replay tests in services/snapshot_replay.py and test_snapshot_replay.py.",
+        "A targeted search for the requested contradiction paths (cross-DP coordination, a host reaching all DP groups, DSpark graph support, a tested DP>1 path) found none. The only participant transport is one engine core's collective_rpc over its own TP x PP world, plus the single file channel on DP rank 0; every DP>1 transaction aborts in phase 1 before staging."
+      ],
+      "counter_evidence": [
+        "Literal overstatement: services/test_reshard.py contains pure-CPU DP<->TP weight-shard tests with DP2/DP4 meshes (e.g. test_w4_hybrid_tp4_to_tp2_dp2_to_dp4_and_back_equivalence), and services/reshard.py supports DP meshes, so 'the only DP>1 test is a fake-parallel-config CPU unit test' is overbroad if read outside the paragraph's 'DP>1 transaction' scope. These tests never launch or transact a DP>1 engine, and the live service reshard path (reshard_live.RESHARDABLE_FIELDS) allows only expert-parallel fields and refuses dense TP<->DP.",
+        "The weight-holder layer is not purely TP-keyed: services/reshard_live.py:382-397 builds WeightCacheKeys from dp_size/dp_rank, and holder_argv can pass engine flags (possibly including -dp) to `vllm preload`. services/weights.py daemon_cmd (:160-165) itself exposes only --tp, so the finding's 'weights daemon is TP-keyed' is imprecise but the launch/control path still has no DP>1 support or test.",
+        "VllmLab.fresh_check (adapter/conformance_lab.py:817-845) starts a second 'fresh' vllm serve on port+1 (normally after stopping the live server; it can coexist with --no-share-gpu), so 'starts exactly one vllm serve' / 'never launches multiple API servers or engines' is literally overstated. Both servers are TP-only, so the topology conclusion is unchanged.",
+        "The c0-c10 CPU test does not actually mock _start_server: it never reaches it because the FakeBackend constructor branch returns early. _start_server mocking occurs in separate tests (e.g. test_conformance_lab.py:351). This is a minor evidence-association error, not a contradiction of the no-real-launch conclusion.",
+        "The lab's --extra/trailing serve args can forward -dp/--data-parallel-size (the finding explicitly acknowledges this). Such a launch would still be refused by host.parallel/participant_missing, so it does not constitute a tested or supported DP>1 path."
+      ]
+    },
+    {
+      "refuted": false,
+      "confidence": "high",
+      "reasons": [
+        "Pinned source confirms the exclusion verbatim: runs/m2.0b/upstream/rsipod/repos/vllm/livelab/adapter/recapture.py:38 says 'Not here: ubatched (DBO) graphs, encoder graphs, drafter-only modes, DP > 1 (the host refuses).' vllm_engine() (recapture.py:296-317) reads only worker.model_runner's cudagraph_dispatcher.cudagraph_keys or cudagraph_manager; grep of the entire pinned tree finds 'drafter' only at recapture.py:38 and 'dspark' nowhere, so there is no draft-runner binding, draft graph mode, or DSpark-specific handling.",
+        "All cited recapture mechanics match: V2 keys come only from the target ModelCudaGraphManager._candidates with cg_mode != NONE (recapture.py:212-237); mode selection is by name from those keys (recapture.py:447-461, line 450); capture order is PIECEWISE then FULL with other modes last (recapture.py:52, 635); ubatched and encoder graphs hard-raise (recapture.py:219, 223); README.md:192 lists DP>1 and pipeline parallel as 'Not here yet'.",
+        "The swap-vs-graph invariant and safety gates are explicit and match the finding: graphs replay recorded kernels and run no Python (recapture.py:3-7); FULL_AND_PIECEWISE decode-only steps are full graphs (graphs.py:16-21, 191-202); the prepare check blocks captured/unknown targets unless reached through a split op or a plan requests R1 (side.py:195-207, 238-254); the version log records installed code tags only (side.py:37-41, 411-420); the replay guard checks only attached+stamped paths (graph_guard.py:165-193) and V2 attaches it to the target runner.cudagraph_manager only (worker_ext.py:130-149); Tier-A pointer swap requires a Triton-JIT snapshot and rejects non-Triton/repair-cell edits (pointer_swap.py:128-137, 381-385).",
+        "DP>1 refusal is explicit in source: host.parallel() returns expected [0, 'dp1', 'dp2', 'dp3'] for world=1, dp=4, dp_rank=0 and states DP>1 is unsupported (host.py:216-232); WorkerGroup._rpc applies C.expect_ranks to every method (host.py:146-177); participant_missing is non-overridable (core/livelab/kernel/findings.py:340-347); test_host.py:212-237 exercises the DP2 refusal and explicitly says 'Not: a real DP launch'; only DP rank 0 starts a host (host.py:549-560).",
+        "No cross-DP coordination exists: adapter participants are only WorkerGroup plus the core CallParticipant (host.py:290-301); client.py:39-42 addresses one file channel; StepGapCoordinator runs phase 2 in ONE gap of ONE loop owner (core/livelab/kernel/coordinator.py:8-11). The compat patch modifies only services/core_hook.py and wraps DPEngineCoreProc.run_busy_loop with _loop_with_plugins (baselines/rsipod/compat/0001-dp-engine-core-loop-hook.patch lines 1-2, 55-66; patched core_hook.py:161-240), adding no cross-DP coordination. Reports agree: reports/m2.0b/DP4_PARTICIPANT_MANIFEST.json:51-66,84,96-100; reports/m2.0b/RSIPOD_UPSTREAM_AUDIT.md:122-155; reports/m2.0b/DSPARK_QUALIFICATION.md:60,70-73."
+      ],
+      "counter_evidence": [
+        "V1 wrappers() enumerates every CUDAGraphWrapper._all_instances process-wide (recapture.py:321-322) and _select filters wrappers only by runtime-mode name (recapture.py:447-454), so a hypothetical same-mode V1 draft wrapper would have its entry dict reset by R1 teardown even though its descriptors are never recaptured. This qualifies the blanket phrase 'draft graph replays keep old behavior' for V1 only; the frozen topology uses the V2 model runner (DP4_PARTICIPANT_MANIFEST.json line 13), where R1 and the replay guard bind the target runner.cudagraph_manager only.",
+        "Citation slop, not overclaim: DSPARK_QUALIFICATION.md:60,73 is cited for 'python body swap REQUIRES_RUNTIME_VALIDATION', but that label is on line 70; lines 60 and 73 support draft-graph exclusion and no-commit rollback. DP4_PARTICIPANT_MANIFEST.json:96-97 does support the REQUIRES_RUNTIME_VALIDATION label.",
+        "The strongest DP4 runtime refusal evidence is in reports (real B1P run: ping expected [0,'dp1','dp2','dp3'], txn aborted with participant_missing from dp1..dp3), not in pinned source; the pinned test_host DP case is a simulated DP2 transport. The pinned source independently predicts the refusal because 'dp<d>' expected entries can never appear in a world_size=1 collective_rpc reply.",
+        "No contradicting DSpark graph support was found: adapter grep for dspark/draft/speculative/config handling returns only recapture.py:38; services/snapshot_replay.py SpeculativeAcceptanceMocker is a metric mock outside the adapter and is not imported by the adapter path."
+      ]
+    }
+  ]
+}

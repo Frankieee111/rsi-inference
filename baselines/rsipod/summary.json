@@ -1,0 +1,241 @@
+{
+  "schema_version": 1,
+  "campaign": "RSI-001",
+  "milestone": "M2.0B",
+  "baseline_id": "B1P-dsv41flash-1017-vllm-b200-4gpu-dp4-ep4-rsipod-c66",
+  "parent_baseline": "B1A-dsv41flash-1017-vllm-b200-4gpu-dp4-ep4-router-c66",
+  "created_utc": "2026-12-02T11:55:00Z",
+  "status": {
+    "serving_compatibility": "PARTIAL",
+    "performance_qualification": "INCONCLUSIVE",
+    "correctness_qualification": "UNQUALIFIED",
+    "correctness_note": "NOT_TESTED; early stop before formal requalification; no threshold relaxed",
+    "distributed_hot_patch": "UNSUPPORTED",
+    "kernel_hot_patch": "NOT_TESTED",
+    "infrastructure_recommendation": "RETAIN_NATIVE_VLLM",
+    "infrastructure_selection_status": "PENDING_OWNER_DECISION"
+  },
+  "rsipod": {
+    "repository": "https://github.com/hao-ai-lab/rsipod",
+    "commit": "bd7ac16d481190080b712659d080427b2d3476f0",
+    "tree": "26d1b7fd8a2243dfd73115d57e4b3040417249f8",
+    "license": "Apache-2.0",
+    "release_tag": null,
+    "compatibility_patch": "baselines/rsipod/compat/0001-dp-engine-core-loop-hook.patch",
+    "source_integrity": "211/211 files match pinned Git blob SHA1"
+  },
+  "engine": {
+    "image": "vllm/vllm-openai@sha256:13e92fcd97268013d13d07fb97d80803227cf0beae0161f8dce95a8200eaafb0",
+    "vllm_version": "0.33.0rc1.dev573+g40941f2c4.d20261103",
+    "vllm_commit": "40941f2c4ba96fba0a7e282a5355e89cd74d9ac5",
+    "image_modified": false
+  },
+  "diagnostic": {
+    "label": "DIAGNOSTIC_NOT_FORMAL",
+    "harness": "agentx-harness==1.0.14 (aiperf)",
+    "dataset": "semianalysisai/cc-traces-weka-062126",
+    "dataset_revision": "23f152f6f0f9399a85901b89a6458def0ef16729",
+    "concurrency": 66,
+    "requested_duration_s": 900,
+    "b1p": {
+      "container": "rsi-001-b1p-synth3",
+      "host_active": true,
+      "patch_applied": false,
+      "duration_s": 911.0688,
+      "aiperf_output_tput_tps": 3089.7097,
+      "infx_output_tput_tps": 3089.737,
+      "output_tput_per_gpu_tps": 772.4274,
+      "input_tput_tps": 406415.597,
+      "request_tput_rps": 3.0546,
+      "requests": 2783,
+      "errors": 0,
+      "request_success_rate_pct": 100.0,
+      "mean_ttft_ms": 1801.1586,
+      "p50_ttft_ms": 927.0373,
+      "p99_ttft_ms": 19510.8333,
+      "mean_itl_ms": 3.5989,
+      "p50_itl_ms": 3.6082,
+      "p99_itl_ms": 5.1404,
+      "request_tpot_ms": 3.5016,
+      "theoretical_prefix_cache_hit_pct": 97.0741,
+      "observed_server_prefix_cache_hit_pct": 96.7,
+      "synthetic_acceptance_length_configured": 3.51,
+      "accepted_per_draft_observed": 2.51,
+      "draft_tokens_per_draft": 5.0,
+      "per_rank_drafts": {
+        "0": 129275,
+        "1": 240802,
+        "2": 217726,
+        "3": 214702
+      },
+      "per_rank_accepted": {
+        "0": 324245,
+        "1": 604378,
+        "2": 546084,
+        "3": 538680
+      },
+      "host_dram_peak_gib": 34.15,
+      "peak_hbm_mib": [
+        177214,
+        176970,
+        177286,
+        176910
+      ],
+      "gpu_util_mean_pct": [
+        90.32,
+        91.28,
+        89.89,
+        91.06
+      ],
+      "gpu_power_mean_w": 686.43,
+      "energy_j_per_output_token": 0.8887
+    },
+    "b1a_control": {
+      "duration_s": 928.9406,
+      "aiperf_output_tput_tps": 3048.7992,
+      "infx_output_tput_tps": 3048.8409,
+      "output_tput_per_gpu_tps": 762.1998,
+      "requests": 2804,
+      "errors": 0,
+      "success_rate_pct": 100.0,
+      "mean_ttft_ms": 1851.3768,
+      "p50_ttft_ms": 953.4534,
+      "p99_ttft_ms": 19096.5588,
+      "mean_itl_ms": 3.6126,
+      "p50_itl_ms": 3.5884,
+      "p99_itl_ms": 5.8728,
+      "request_tpot_ms": 3.5059,
+      "theoretical_prefix_cache_hit_pct": 97.0518,
+      "observed_prefix_cache_hit_pct": 96.7,
+      "prometheus_prefix_cache_hit_pct": 93.2167,
+      "host_dram_peak_gib": 27.08,
+      "peak_hbm_mib": [
+        176948,
+        177216,
+        177558,
+        177620
+      ],
+      "gpu_util_mean_pct": [
+        89.32,
+        88.14,
+        88.83,
+        89.65
+      ],
+      "gpu_power_mean_w": 683.28,
+      "total_output_tokens": 2832193
+    },
+    "comparison": {
+      "aiperf_output_tput_tps": {
+        "b1p": 3089.7097,
+        "b1a_control": 3048.7992,
+        "frozen_b1a": 3411.4376,
+        "b1p_vs_control_pct": 1.342,
+        "b1p_vs_frozen_pct": -9.431
+      },
+      "infx_output_tput_tps": {
+        "b1p": 3089.737,
+        "b1a_control": 3048.8409,
+        "frozen_b1a": 3429.5661,
+        "b1p_vs_control_pct": 1.341,
+        "b1p_vs_frozen_pct": -9.909
+      },
+      "output_tput_per_gpu_tps": {
+        "b1p": 772.4274,
+        "b1a_control": 762.1998,
+        "frozen_b1a": 852.86,
+        "b1p_vs_control_pct": 1.342,
+        "b1p_vs_frozen_pct": -9.431
+      },
+      "mean_ttft_ms": {
+        "b1p": 1801.1586,
+        "b1a_control": 1851.3768,
+        "frozen_b1a": 1957.6568,
+        "b1p_vs_control_pct": -2.712,
+        "b1p_vs_frozen_pct": -7.994
+      },
+      "p99_ttft_ms": {
+        "b1p": 19510.8333,
+        "b1a_control": 19096.5588,
+        "frozen_b1a": null,
+        "b1p_vs_control_pct": 2.169,
+        "b1p_vs_frozen_pct": null
+      },
+      "mean_itl_ms": {
+        "b1p": 3.5989,
+        "b1a_control": 3.6126,
+        "frozen_b1a": 3.6843,
+        "b1p_vs_control_pct": -0.379,
+        "b1p_vs_frozen_pct": -2.318
+      },
+      "p99_itl_ms": {
+        "b1p": 5.1404,
+        "b1a_control": 5.8728,
+        "frozen_b1a": null,
+        "b1p_vs_control_pct": -12.471,
+        "b1p_vs_frozen_pct": null
+      },
+      "request_tpot_ms": {
+        "b1p": 3.5016,
+        "b1a_control": 3.5059,
+        "frozen_b1a": 3.6042,
+        "b1p_vs_control_pct": -0.123,
+        "b1p_vs_frozen_pct": -2.847
+      },
+      "observed_prefix_cache_hit_pct": {
+        "b1p": 96.7,
+        "b1a_control": 96.7,
+        "frozen_b1a": 96.4287,
+        "b1p_vs_control_pct": 0.0,
+        "b1p_vs_frozen_pct": 0.281
+      }
+    }
+  },
+  "hot_patch": {
+    "ping_ok": true,
+    "parallel": {
+      "world": 1,
+      "dp": 4,
+      "dp_rank": 0,
+      "expected": [
+        0,
+        "dp1",
+        "dp2",
+        "dp3"
+      ]
+    },
+    "transaction_outcome": "aborted",
+    "blocking_finding": "participant_missing",
+    "missing_participants": [
+      "dp1",
+      "dp2",
+      "dp3"
+    ],
+    "journal_entries": 0,
+    "serving_after_refusal": "PASS",
+    "host_session_after_refusal": "recovery_required",
+    "control_plane_latency_ms": {
+      "ping": 5.22,
+      "fingerprint": 10.3,
+      "txn": 10.3
+    }
+  },
+  "resource_overhead": {
+    "additional_processes": 0,
+    "additional_hbm_mib": 0,
+    "additional_disk_mib": 7.75,
+    "engine_core_cpu_delta_pp": "<0.3",
+    "kv_cache_bytes": 12884901888,
+    "kv_cache_capacity_changed": false,
+    "shadow_or_standby": false,
+    "host_dram_delta_gib": 7.07,
+    "gpu_power_delta_w": 3.15,
+    "additional_control_plane_processes": 0
+  },
+  "provenance": {
+    "upstream_lock": "baselines/rsipod/upstream-lock.yaml",
+    "environment_lock": "baselines/rsipod/environment-lock.yaml",
+    "source_manifest": "baselines/rsipod/source-manifest.json",
+    "freeze": "baselines/rsipod/BASELINE_FREEZE.json",
+    "final_report": "reports/M2.0B_RSIPOD_QUALIFICATION_REPORT.md"
+  }
+}

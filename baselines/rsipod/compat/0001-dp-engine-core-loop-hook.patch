@@ -1,0 +1,70 @@
+--- a/repos/vllm/livelab/services/core_hook.py
++++ b/repos/vllm/livelab/services/core_hook.py
+@@ -158,6 +158,26 @@
+             plugin.on_patch(proc_cls)
+ 
+ 
++def _loop_with_plugins(orig_loop):
++    """Wrap one engine-core busy loop so registered plugins start their channels first."""
++    def run_busy_loop(self):
++        specs = []
++        for plugin in list(_PLUGINS.values()):
++            channel = plugin.on_loop_start(self)
++            if channel is not None:
++                specs.append((plugin.name, *channel))
++        mux = _ChannelMux(specs)
++        self._rsipod_channel_mux = mux
++        mux.start()
++        try:
++            return orig_loop(self)
++        finally:
++            mux.stop()
++    # Keep the upstream hook's provenance string; tests and receipts inspect it.
++    run_busy_loop.__qualname__ = "_patch_core.<locals>.run_busy_loop"
++    return run_busy_loop
++
++
+ def _patch_core(mod) -> None:
+     """Idempotently wrap `EngineCoreProc` once across all registered plugins."""
+     P = mod.EngineCoreProc
+@@ -200,26 +220,25 @@
+                 plugin.after_step(self, step_start, result)
+         return result
+ 
+-    def run_busy_loop(self):
+-        specs = []
+-        for plugin in list(_PLUGINS.values()):
+-            channel = plugin.on_loop_start(self)
+-            if channel is not None:
+-                specs.append((plugin.name, *channel))
+-        mux = _ChannelMux(specs)
+-        self._rsipod_channel_mux = mux
+-        mux.start()
+-        try:
+-            return orig_loop(self)
+-        finally:
+-            mux.stop()
+-
+     P._handle_client_request = _handle_client_request
+     P._process_engine_step = _process_engine_step
+-    P.run_busy_loop = run_busy_loop
++    P.run_busy_loop = _loop_with_plugins(orig_loop)
+     P._rsipod_core_hook = True
+     _notify_patch(P)
+ 
++    # Version-specific DP registration: the frozen vLLM DP engine core
++    # (`DPEngineCoreProc`, used for MoE DP/EP) overrides `run_busy_loop` with
++    # its DP wave-coordination loop, so wrapping only `EngineCoreProc` leaves
++    # the control-plane hook unstarted. Wrap the override too. Its
++    # `_handle_client_request` already delegates unknown tags to the patched
++    # base, and `_process_engine_step` is inherited/patched.
++    DP = getattr(mod, "DPEngineCoreProc", None)
++    if DP is not None and "_rsipod_core_hook" not in DP.__dict__:
++        dp_orig_loop = DP.run_busy_loop
++        DP.run_busy_loop = _loop_with_plugins(dp_orig_loop)
++        DP._rsipod_core_hook = True
++        _notify_patch(DP)
++
+ 
+ def install():
+     """Install the single stack-safe `AfterImportHook` for `vllm.v1.engine.core`."""

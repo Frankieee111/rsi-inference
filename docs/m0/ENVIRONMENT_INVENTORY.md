@@ -138,3 +138,20 @@ User-space NVIDIA profiling tools were installed locally without modifying the h
       <application> <arguments>
   ```
 - Nsight Compute hardware counter collection remains blocked under `RmProfilingAdminOnly=1` and requires separate privileged/admin coordination outside M1.1.
+
+---
+
+## M2.0B Supplemental Environment Update (2026-12-02)
+
+RSIPod qualification added only user-space, project-local artifacts. No host toolchain, driver, CUDA install, container image, Docker daemon, Kubernetes object, clock, or power setting was changed.
+
+| Item | State |
+|---|---|
+| RSIPod source pin | `runs/m2.0b/upstream/rsipod` (gitignored), commit `bd7ac16d481190080b712659d080427b2d3476f0`, 8.1 MiB, 211/211 files match Git blob SHA1 |
+| Project-local venv | `.venv/rsipod` (14.6 KiB), `python3 -m venv --without-pip` + `.pth` overlay; no network, no system packages |
+| Frozen vLLM image | Unchanged `vllm/vllm-openai@sha256:13e92fcd...`; no rebuild, no additional layers |
+| Skill registration | `skills/rsipod-livelab/` (vendored upstream `livelab` skill, Apache-2.0) + `.claude/skills/` and `.agents/skills/` symlinks |
+| Compatibility patch | `baselines/rsipod/compat/0001-dp-engine-core-loop-hook.patch` (one file: DP engine-core loop registration) |
+| Disk | Root `/` free `162 GiB` before and after; RSIPod total ~7.75 MiB |
+| Host DRAM | M2.0B container peak ~33.9 GiB under load (limit 256 GiB) |
+| Protected GPUs 4–7 | Untouched; no profiling, no device access, no process interaction |

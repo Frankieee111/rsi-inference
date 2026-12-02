@@ -256,6 +256,28 @@ sources:
   - GPU host
   notes: Requires external SDK/backend; not provisioned in M0.
   known_restrictions: Requires third_party/aka submodule, an AKA backend and approved GPUs; runtime unverified.
+- id: rsipod-livelab
+  kind: VENDORED_SKILL
+  upstream: https://github.com/hao-ai-lab/rsipod
+  commit: bd7ac16d481190080b712659d080427b2d3476f0
+  license: Apache-2.0 (LICENSE vendored beside the skill)
+  local_path: skills/rsipod-livelab
+  original_path: core/agents/livelab_overview.md
+  install_status: STATIC_VALIDATED
+  runtime_validation: RUNTIME_UNVERIFIED
+  claude_code: true
+  antigravity: true
+  required_tools:
+  - pinned RSIPod source at runs/m2.0b/upstream/rsipod (gitignored)
+  - rsipod CLI (project-local .venv/rsipod)
+  notes: >-
+    Official RSIPod agent skill (frontmatter name `livelab`), vendored unmodified.
+    M2.0B runtime result: the vLLM adapter cannot perform DP4 all-rank transactions;
+    use this skill only for single-engine/TP labs or for auditing/read-only guidance.
+  known_restrictions: >-
+    DP>1 transactions are refused by the pinned adapter. Not a substitute for the native
+    restart workflow on the frozen B1A DP4/EP4 engine. Full reference is
+    .claude/skills/rsipod/SKILL.md at the same upstream commit.
 external_resources:
 - name: BBuf/AI-Infra-Auto-Driven-SKILLS
   url: https://github.com/BBuf/AI-Infra-Auto-Driven-SKILLS
@@ -341,6 +363,8 @@ coverage:
   rsinfer_hot_patch:
   - rsinfer
   - rsinfer-hot-patch
+  rsipod_live_edit:
+  - rsipod-livelab
   correctness_performance_validation:
   - correctness-performance-validation
 harness_compatibility:

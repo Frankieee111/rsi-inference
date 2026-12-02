@@ -2,7 +2,22 @@
 
 A **budget-bounded, hardware-grounded, correctness-preserving** workflow for optimizing real LLM inference serving. The first campaign, **RSI-001**, targets **DeepSeek V4.1 Flash on 4× NVIDIA B200**, starting from a traceable InferenceX baseline and pursuing framework- and kernel-level optimizations toward a **soft +10 % throughput target**.
 
-> Current milestone: **M1.1 — InferenceX Baseline Alignment Complete & Frozen (`B1A`)** (`2026-12-02`, `APPROXIMATE_REPRODUCTION`, `QUALIFIED`, `ACHIEVED`, tagged `m1.1-baseline-alignment-v0.1.0`). M1.1 GPU hours consumed: **16.9483** (`28.0` preferred / `48.0` ceiling). Model weight downloads: **0**. M2 optimization awaits fresh owner GPU authorization & budget approval.
+> Current milestone: **M2.0B — RSIPod Integration, Compatibility and Overhead Qualification: COMPLETED** (`2026-12-02`). Result: **serving `PARTIAL`**, **DP4 all-rank hot patching `UNSUPPORTED`**, **correctness `NOT_TESTED`**, **recommendation `RETAIN_NATIVE_VLLM`**. The frozen **B1A** baseline remains authoritative. M2.0B GPU hours: see `experiments/m2.0b/ledger.json`. Model weight downloads: **0**. RSInfer M2.0 is `SUSPENDED_BY_OWNER`; its evidence is preserved.
+
+## What M2.0B established (RSIPod vs frozen B1A)
+
+| Area | Result |
+|---|---|
+| RSIPod upstream pin | `hao-ai-lab/rsipod` `bd7ac16d...` (Apache-2.0, `main` HEAD; no Git tag or GitHub release exists for the README's "v0.0.2" claim) |
+| Frozen engine preservation | vLLM `0.33.0rc1.dev573+g40941f2c4` and image `sha256:13e92fcd...` unchanged; adapter is a read-only Python overlay; 211/211 source files match the pinned Git blobs |
+| Serving compatibility | B1P launched with DSpark, DP4/EP4, Rust frontend, router, prefix cache, and CUDA graphs intact; all four DP ranks served through `:30000`; a 900 s AgentX diagnostic completed |
+| Adapter registration | Worker extension injected into 4/4 workers; the engine-core host required a one-file DP-loop registration patch (`baselines/rsipod/compat/0001-dp-engine-core-loop-hook.patch`) to start at all |
+| DP4 all-rank hot patch | **UNSUPPORTED** — the adapter reaches only DP rank 0 and its own worker; every transaction is refused with `participant_missing` for `dp1, dp2, dp3`; `journal_len = 0`; serving continues |
+| DSpark | Preserved at serving; draft model loaded, 18 draft CUDA graphs/worker, spec counters active; drafter-only graph recapture explicitly unsupported |
+| Matched 900 s diagnostic | B1P vs fresh native control: **+1.34%** throughput, **-2.71%** mean TTFT, **-0.38%** mean ITL, **-0.12%** request TPOT; both **100%** success, **96.7%** prefix-cache hit; **+7.07 GiB** host DRAM peak (measured; not attributed), 0 extra HBM/processes |
+| Correctness | B1P full suite **not run** (Phase 3.3 early stop); B1A's `0.9742` GSM8K / `3.0033` real AL remain the only qualified correctness evidence |
+| Isolation | GPUs 0–3 only; container sees only `/dev/nvidia0..3`; GPUs 4–7 untouched; no image, driver, Docker daemon, Kubernetes, clock, or power changes |
+| Reports | `reports/M2.0B_RSIPOD_QUALIFICATION_REPORT.md`, `reports/m2.0b/`, `baselines/rsipod/`, `docs/m2.0b/HANDOFF_M2_1.md` |
 
 ## What M1.1 established (Aligned B1A vs B1 & B0)
 
@@ -14,14 +29,15 @@ A **budget-bounded, hardware-grounded, correctness-preserving** workflow for opt
 | Profiling (`Kineto` + `nsys`/`ncu` readiness) | M1's `dp2` idle tail eliminated (`dp0..dp3` uniformly `98.26%–98.65%` GPU busy); MoE Mega-GEMM `40.6%–49.3%`, Dense GEMM `27.1%–27.7%`, mHC `11.1%–12.6%`, Sparse MLA `8.0%–8.6%`. Unprivileged containerized `nsys 2026.3.2` CUDA-SW trace **QUALIFIED**; `ncu 2026.3.1` blocked by host `RmProfilingAdminOnly=1` (`ERR_NVGPUCTRPERM`) |
 | Preservation & Isolation | Frozen `B1` (`baselines/local/`) preserved untouched (`9/9` SHA256 verified); Docker UUID allowlist + `uid=1002` + `--cap-drop=ALL` + watchdog; GPUs 0–3 released (`0 MiB`), protected GPUs 4–7 untouched, `/` free `162 GiB`, `preflight-readonly.sh` `PASS=26 FAIL=0` |
 
-## M2 entry blockers & handoff
+## M2.0B blockers & handoff
 
-1. **Fresh GPU authorization required:** M1.1 GPU window expires at safe release and does not auto-carry to M2.
-2. **M2 budgets pending approval:** `configs/campaigns/RSI-001.yaml` keeps `budgets.approval_status: NOT_APPROVED`.
-3. **Kernel counter profiler (`ncu`):** Blocked by host `RmProfilingAdminOnly=1` / `kernel.perf_event_paranoid=4`; requires separate privileged approval for SM roofline collection (`nsys` SW tracing is already qualified).
-4. **Top M2 optimization levers (from B1A Kineto profile):** MoE Mega-GEMM (`40.6%–49.3%`), Dense BlockScaled GEMMs (`27.1%–27.7%`), mHC & disabled `pass_config` fusions (`11.1%–12.6%`), and host `cudaEventSynchronize` (`3.81–3.90 s` / `4 s`).
+1. **DP4 all-rank hot patching is unsupported at the pinned RSIPod revision.** The kernel's two-phase commit runs in one engine-core gap; the frozen engine has four independent DP engine cores. A safe fix requires a cross-engine-core transaction coordinator (or integration with vLLM's DP pause protocol), which is outside the approved bounded-adapter scope.
+2. **The control plane requires a bounded registration patch.** The frozen `DPEngineCoreProc` overrides the loop the upstream hook patches; the one-file patch starts the host but does not add DP coordination.
+3. **Formal performance and full correctness were not run.** The Phase 3.3 early-stop gate failed before formal qualification; the 900 s diagnostic is `DIAGNOSTIC_NOT_FORMAL`.
+4. **Owner decisions pending:** infrastructure selection (`RETAIN_NATIVE_VLLM` recommended), whether to fund upstream DP coordination, and the M2.1 scope/budget.
+5. **M1.1 remains the performance/correctness reference:** B1A `3,411.44` AIPerf tok/s / `3,429.57` InferenceX tok/s, TTFT `1.958 s`, ITL `3.684 ms`, GSM8K `0.9742 ± 0.0044`, real AL `3.0033`, `16.9483` GPUh.
 
-See `reports/M1.1_BASELINE_ALIGNMENT_REPORT.md`, `baselines/aligned/BASELINE_FREEZE.json`, `docs/m1.1/HANDOFF_M2.md`, `reports/M1_BASELINE_REPORT.md`, and `baselines/local/BASELINE_FREEZE.json`.
+See `reports/M2.0B_RSIPOD_QUALIFICATION_REPORT.md`, `reports/m2.0b/RSIPOD_UPSTREAM_AUDIT.md`, `docs/m2.0b/HANDOFF_M2_1.md`, `reports/M1.1_BASELINE_ALIGNMENT_REPORT.md`, and `baselines/aligned/BASELINE_FREEZE.json`.
 
 ## Repository map
 
@@ -34,6 +50,9 @@ See `reports/M1.1_BASELINE_ALIGNMENT_REPORT.md`, `baselines/aligned/BASELINE_FRE
 | `configs/campaigns/RSI-001.yaml` | Machine-readable campaign definition (NOT_STARTED) |
 | `docs/m0/` | Environment, model, baseline audit, skill audit, isolation plan, M1 handoff |
 | `baselines/inferencex/` | Frozen reference recipe, manifest, guarded launch/benchmark scripts |
+| `baselines/aligned/` | Frozen B1A baseline (authoritative performance/correctness reference) |
+| `baselines/rsipod/` | B1P namespace: RSIPod pin, environment lock, launch/benchmark scripts, compatibility patch |
+| `reports/m2.0b/` | M2.0B per-phase evidence (upstream audit, compatibility, serving, DSpark, live patch, state, overhead, cost) |
 | `knowledge/` | Evidence-tagged Blackwell, model, framework, kernel notes and upstream index |
 | `skills/` | Canonical skills; `.claude/skills` and `.agents/skills` are symlinked compatibility layers |
 | `scripts/` | Read-only preflight, M0 validator, pinned external fetcher |

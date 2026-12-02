@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "campaign": "RSI-001",
+  "milestone": "M2.0",
+  "milestone_name": "RSInfer Baseline Qualification and Framework Selection",
+  "updated_utc": "2026-12-02T10:30:00Z",
+  "campaign_status": "SUSPENDED_BY_OWNER",
+  "execution_mode": "CPU_ONLY_PREPARATION",
+  "suspension": {
+    "suspended_utc": "2026-12-02T10:30:00Z",
+    "superseded_by": "M2.0B",
+    "handoff": "reports/m2.0/RSINFER_SUSPENSION_HANDOFF.md",
+    "reason": "Owner redirected the project to RSIPod, which may preserve the existing optimized vLLM capabilities more faithfully. RSInfer's audited DS1017 implementation lacks DSpark and differs in architecture, benchmark compatibility and model execution.",
+    "gpu_hours_at_suspension": 0.0,
+    "artifacts_preserved": true,
+    "resume_authorized": false
+  },
+  "blocker": {
+    "primary": "GPU_AUTHORIZATION_REQUIRED",
+    "reason": "M1.1 authorization window ended early after releasing GPUs 0-3; M2.0 requires fresh explicit owner authorization for physical GPUs 0-3 and explicit approval of M2.0 GPU/attempt budgets before running Phases 3-14.",
+    "gpu_authorization_status": "NOT_AUTHORIZED_FOR_M2_0",
+    "budget_approval_status": "NOT_APPROVED"
+  },
+  "frozen_reference": {
+    "baseline_id": "B1A-dsv41flash-1017-vllm-b200-4gpu-dp4-ep4-router-c66",
+    "git_commit": "cdfaa15",
+    "git_tag": "m1.1-baseline-alignment-v0.1.0",
+    "checkpoint_dir": "<LOCAL_MODEL_DIR>",
+    "checkpoint_revision": "1bae0e1088993b9b82de08f59de5be5a34e42170"
+  },
+  "candidate_framework": {
+    "baseline_id": "B2-dsv41flash-1017-rsinfer-b200-4gpu-dp4-ep4-c66",
+    "repository": "https://github.com/open-agent-infra/RSInfer",
+    "branch": "master",
+    "commit": "fd37e72101adf871a2f284c20a73c6be84e196ba",
+    "commit_date": "2026-11-30T14:40:30Z"
+  },
+  "resource_usage": {
+    "gpu_hours_used": 0.0,
+    "gpu_hours_preferred_budget": 36.0,
+    "gpu_hours_hard_max_budget": 48.0,
+    "host_dram_limit_gib": 256,
+    "min_root_fs_free_gib": 100,
+    "observed_root_fs_free_gib": 162,
+    "observed_mem_available_gib": 1412,
+    "approved_physical_gpus": [0, 1, 2, 3],
+    "protected_physical_gpus": [4, 5, 6, 7],
+    "model_downloads": 0,
+    "checkpoint_duplications": 0
+  },
+  "attempt_budgets_proposed": {
+    "approval_status": "PROPOSED_NOT_APPROVED",
+    "rsinfer_full_launches": {"used": 0, "limit": 5},
+    "vllm_control_launches": {"used": 0, "limit": 2},
+    "dependency_repair_attempts_per_issue": {"used": 0, "limit": 2},
+    "diagnostic_benchmarks": {"used": 0, "limit": 6},
+    "rsinfer_formal_benchmarks": {"used": 0, "limit": 5},
+    "system_profiling_captures": {"used": 0, "limit": 2},
+    "live_update_experiment_types": {"used": 0, "limit": 3},
+    "live_update_repetitions_per_type": {"used": 0, "limit": 3}
+  },
+  "phases": {
+    "phase_0_upstream_audit": "COMPLETED_CPU_ONLY",
+    "phase_1_environment_qualification": "PARTIAL_CPU_PREP_ONLY_RUNTIME_BLOCKED",
+    "phase_2_equivalence_and_config_audit": "COMPLETED_STATIC_AUDIT",
+    "phase_3_hardware_isolation_and_launch_b2": "BLOCKED_PENDING_GPU_AUTH",
+    "phase_4_cold_start_and_footprint_measurement": "BLOCKED_PENDING_GPU_AUTH",
+    "phase_5_correctness_qualification": "BLOCKED_PENDING_GPU_AUTH",
+    "phase_6_diagnostic_benchmark": "BLOCKED_PENDING_GPU_AUTH",
+    "phase_7_formal_agentx_benchmark": "BLOCKED_PENDING_GPU_AUTH",
+    "phase_8_matched_real_decoding_control": "BLOCKED_PENDING_GPU_AUTH",
+    "phase_9_profiling_and_overhead_attribution": "BLOCKED_PENDING_GPU_AUTH",
+    "phase_10_live_update_qualification": "BLOCKED_PENDING_GPU_AUTH",
+    "phase_11_stability_and_failure_mode_testing": "BLOCKED_PENDING_GPU_AUTH",
+    "phase_12_clean_cleanup_and_baseline_verification": "BLOCKED_PENDING_GPU_AUTH",
+    "phase_13_framework_selection_report": "BLOCKED_PENDING_PHASES_3_TO_12",
+    "phase_14_reproducible_handoff": "BLOCKED_PENDING_PHASES_3_TO_12"
+  },
+  "completed_cpu_deliverables": [
+    "baselines/rsinfer/upstream-lock.yaml",
+    "baselines/rsinfer/environment-lock.yaml",
+    "baselines/rsinfer/install.sh",
+    "reports/m2.0/RSINFER_UPSTREAM_AUDIT.md",
+    "reports/m2.0/ENVIRONMENT_QUALIFICATION.md",
+    "reports/m2.0/BENCHMARK_EQUIVALENCE_AUDIT.md",
+    "reports/m2.0/framework-config-diff.yaml",
+    "experiments/m2.0/ledger.json"
+  ],
+  "open_owner_decisions": [
+    {
+      "id": "OWNER_AUTH_1_GPU_WINDOW",
+      "description": "Grant explicit fresh authorization window for physical GPUs 0-3 (research) with GPUs 4-7 remaining strictly untouched."
+    },
+    {
+      "id": "OWNER_AUTH_2_M2_0_BUDGET",
+      "description": "Approve proposed M2.0 budget (36 GPUh preferred / 48 GPUh hard ceiling) and attempt limits."
+    },
+    {
+      "id": "DECISION_1_CONTEXT_LENGTH",
+      "description": "Confirm attempting --max-context 1048576 first (B1A parity, AgentX max ISL=861514) before falling back if upstream 131072 is memory-bound."
+    },
+    {
+      "id": "DECISION_2_YOCO_CLIP",
+      "description": "Confirm evaluating upstream --yoco-clip 140 against full correctness suite vs disabling with --yoco-clip 0 for B1A architectural parity."
+    },
+    {
+      "id": "DECISION_3_TOKENIZER_OVERLAY",
+      "description": "Authorize a read-only gitignored tokenizer overlay under runs/m2.0/tokenizer_overlay/ pairing frozen tokenizer symlinks with verified chat_template.jinja via --tokenizer."
+    }
+  ],
+  "critical_static_findings": [
+    "Speculative decoding (DSpark) and synthetic AL=3.51 are UNSUPPORTED on DS1017 in upstream RSInfer fd37e721 (models.ds1017 skips mtp.*; layers.ds1017/unit.py:581 raises ValueError).",
+    "Frozen agentx-harness==1.0.14 emits max_completion_tokens rather than max_tokens; RSInfer frontend ignores max_completion_tokens and defaults max_tokens=16 (with frontend.max_tokens=4096 ceiling unless overridden).",
+    "deploy/serve_ds1017.sh defaults MAX_CONTEXT=131072 vs B1A 1048576 and AgentX trace max input 861514 with forbid_input_truncation=True.",
+    "<LOCAL_MODEL_DIR> has tokenizer_config.json chat_template=False and no chat_template.jinja; RSInfer HFTokenizer.chat() requires --tokenizer pointing to a read-only overlay with chat_template.jinja.",
+    "RSInfer frontend lacks /metrics (Prometheus), /reset_prefix_cache, logprobs support, and reasoning_content parsing; Scheduler._route() uses central RadixLedger longest-prefix matching across 4 domains instead of external vllm-router."
+  ],
+  "attempts": []
+}

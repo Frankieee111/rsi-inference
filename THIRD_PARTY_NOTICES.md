@@ -15,6 +15,7 @@ Each vendored skill keeps its upstream license text in `UPSTREAM_LICENSE` and a 
 | `skills/perf-workload-profiling` | https://github.com/NVIDIA/TensorRT-LLM | `83c55dd6b09115b7b22fa122f83818a7be7d7e4c` | Apache-2.0 | `.claude/skills/perf-workload-profiling` |
 | `skills/rsinfer` | https://github.com/open-agent-infra/RSInfer | `fd37e72101adf871a2f284c20a73c6be84e196ba` | Apache-2.0 | `.claude/skills/rsinfer` |
 | `skills/optimize-kernels-with-aka` | https://github.com/open-agent-infra/RSInfer | `fd37e72101adf871a2f284c20a73c6be84e196ba` | Apache-2.0 | `.claude/skills/optimize-kernels-with-aka` |
+| `skills/rsipod-livelab` | https://github.com/hao-ai-lab/rsipod | `bd7ac16d481190080b712659d080427b2d3476f0` | Apache-2.0 | `core/agents/livelab_overview.md` |
 
 ## 2. Referenced but not vendored
 
@@ -31,6 +32,7 @@ Each vendored skill keeps its upstream license text in `UPSTREAM_LICENSE` and a 
 | meta-pytorch/KernelAgent | `e0647170da36ef9b059ac0bd3d60103aa4ed378b` | Apache-2.0 | Deferred kernel agent |
 | NVIDIA/skills | `b3d4dff4fb18e563b35a736b7b8638917f6e1975` | Mixed (Apache-2.0 / CC-BY-4.0 / one proprietary) | External catalog reference |
 | NVIDIA/TensorRT-LLM (unvendored perf assets) | `83c55dd6b09115b7b22fa122f83818a7be7d7e4c` | Apache-2.0 | Audited; not vendored |
+| hao-ai-lab/rsipod (runtime source) | `bd7ac16d481190080b712659d080427b2d3476f0` | Apache-2.0 | Read-only runtime overlay in `runs/m2.0b/upstream/rsipod` (gitignored); not tracked. One project-authored compatibility patch is recorded in `baselines/rsipod/compat/` |
 
 **No-license resources are never copied into this repository.** They may be linked or consulted externally at the user's discretion; their copyright remains with their authors.
 

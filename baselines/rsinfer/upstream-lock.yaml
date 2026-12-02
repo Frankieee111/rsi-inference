@@ -1,0 +1,99 @@
+schema_version: 1
+created_utc: "2026-12-02T08:25:00Z"
+campaign: RSI-001
+milestone: M2.0
+component: RSInfer
+
+upstream:
+  repository: "https://github.com/open-agent-infra/RSInfer"
+  clone_url: "https://github.com/open-agent-infra/RSInfer.git"
+  selected_branch: "master"
+  selected_commit: "fd37e72101adf871a2f284c20a73c6be84e196ba"
+  selected_commit_date: "2026-11-30T14:40:30Z"
+  selected_commit_subject: "Merge pull request #5 from lxycopper/mooncake-kv-engine"
+  release_tags: []
+  selection_rationale: "Official default upstream baseline branch per M2.0 specification; experimental optimization branches are excluded from B2."
+
+other_audited_branches:
+  optimized-deepinfer:
+    commit: "c5dc51d89d11ac6e409fb39effd1e455d66b84a5"
+    status: "NOT_SELECTED_FOR_B2"
+    notes: "Vendors standalone AKA DS1017 source wheel, layout-based prefill kernel selection, and EP4 memory locality callbacks; recorded for future reference only."
+  exp/agentx-opt:
+    commit: "d7825300a4d7d0b294e5e69807ef2f8514df88ff"
+    status: "NOT_SELECTED_FOR_B2"
+    notes: "Adds NVLink5 vocab-parallel greedy LM head, multi-stream decode overlap, and zero-copy worker path; recorded for future reference only."
+  fix/orphan-build-cleanup:
+    commit: "c7a1947ec1505d41db4ead4bdea0eaaf5e03757a"
+    status: "ANCESTOR_MERGED_OR_FIX_BRANCH"
+  fix/participant-lease-check:
+    commit: "1e6944d8bcad753e545959e0d8132c6cc9e44828"
+    status: "ANCESTOR_MERGED_OR_FIX_BRANCH"
+
+licensing:
+  project_license: "Apache-2.0"
+  license_file: "LICENSE"
+  third_party_notices_in_repo:
+    - path: "engine/executors/LICENSE.sglang"
+      upstream: "sgl-project/sglang (e838360)"
+      license: "Apache-2.0"
+    - path: "engine/frontend/LICENSE.mini-sglang"
+      upstream: "mini-sglang (9a91cfa)"
+      license: "MIT"
+    - path: "engine/kernels/ds1017/LICENSE.deepseek"
+      upstream: "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+      license: "MIT"
+    - path: "engine/kernels/deepinfer/tilelang_ops/LICENSE.deepinfer"
+      upstream: "deepseek-ai/DeepInfer (a679bb8)"
+      license: "Apache-2.0"
+    - path: "engine/policies/eplb/LICENSE.deepinfer"
+      upstream: "deepseek-ai/DeepInfer (a679bb8)"
+      license: "Apache-2.0"
+  redistribution_restrictions: "Apache-2.0 and MIT permissive licenses; third-party notices and headers must be preserved if redistributed. No GPL/proprietary blocker in core or ds1017 units."
+
+pinned_pyproject_and_lock:
+  requires_python: ">=3.12"
+  core_dependencies:
+    msgspec: "0.22.0 (>=0.19)"
+    pyzmq: "27.3.0 (>=26)"
+  frontend_extra:
+    transformers: "5.22.1 (>=5,<6)"
+    jinja2: "3.1.6 (>=3.1)"
+    fastapi: "0.162.2 (>=0.115)"
+    uvicorn: "0.54.0 (>=0.30)"
+  gpu_extra_for_qwen_and_base:
+    torch: "2.11.0+cu130"
+    safetensors: "0.8.0"
+    triton: "3.6.0"
+    flashinfer-python: "0.7.2"
+  ds1017_deepinfer_backend_libraries:
+    required_packages: ["deep_gemm", "flash_mla", "tile_kernels", "deep_select"]
+    optional_or_alternate: ["tilelang", "deep_ep"]
+    upstream_documented_env_note: "doc/specs/v1-ds1017.md §9.2 records DeepInfer a679bb8 built against torch 2.13.0+cu132, CUDA 13.2, deep_gemm 2.8.2, flash_mla 1.0.0, tile_kernels 2.1.0, deep_select 1.0.0, tilelang 0.1.15; patches in engine/kernels/deepinfer/ep4-dispatch.patch and ep4-prefill-tiles.patch target deep_gemm."
+
+key_audited_files:
+  - "README.md"
+  - "README_zh.md"
+  - "pyproject.toml"
+  - "uv.lock"
+  - "doc/quickstart.md"
+  - "deploy/README.md"
+  - "deploy/serve_ds1017.sh"
+  - "deploy/rsinfer.py"
+  - "deploy/models/ds1017.py"
+  - "engine/framework.toml"
+  - "engine/models/ds1017/unit.py"
+  - "engine/models/ds1017_config.py"
+  - "engine/layers/ds1017/unit.py"
+  - "engine/kernels/deepinfer/unit.py"
+  - "engine/kernels/deepinfer/ops.py"
+  - "engine/kernels/deepinfer/mega.py"
+  - "engine/core/sched/loop.py"
+  - "engine/core/sched/unit.py"
+  - "engine/core/state/alloc/radix.py"
+  - "engine/core/state/holder/unit.py"
+  - "engine/frontend/http/api.py"
+  - "engine/frontend/tokenizer/unit.py"
+  - "engine/executors/pytorch/unit.py"
+  - "engine/executors/pytorch/spec.py"
+  - "tests/gpu/ds1017_bench/agentx_driver.py"

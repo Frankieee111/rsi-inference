@@ -1,0 +1,364 @@
+{
+  "schema_version": 1,
+  "campaign": "RSI-001",
+  "milestone": "M2.0B",
+  "milestone_name": "RSIPod Integration, Compatibility and Overhead Qualification",
+  "updated_utc": "2026-12-02T12:11:13Z",
+  "campaign_status": "COMPLETED",
+  "execution_mode": "FULL",
+  "authorization": {
+    "policy": "STANDING_FRESH_48H_GPU_WINDOW",
+    "approved_physical_gpus": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "protected_physical_gpus": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "start_utc": "2026-12-02T10:26:10Z",
+    "hard_deadline_utc": "2026-12-04T10:26:10Z",
+    "mandatory_cutoff_utc": "2026-12-04T09:56:10Z",
+    "start_epoch": 1796207170,
+    "deadline_epoch": 1796379970,
+    "cutoff_epoch": 1796378170,
+    "additional_confirmation_required": false
+  },
+  "previous_campaign": {
+    "milestone": "M2.0",
+    "name": "RSInfer Baseline Qualification and Framework Selection",
+    "status": "SUSPENDED_BY_OWNER",
+    "suspension_reason": "Owner redirected the project to RSIPod, which may preserve the existing optimized vLLM capabilities more faithfully; RSInfer's audited DS1017 implementation lacks DSpark support and differs in architecture/benchmark/model execution.",
+    "preserved_deliverables": [
+      "baselines/rsinfer/upstream-lock.yaml",
+      "baselines/rsinfer/environment-lock.yaml",
+      "baselines/rsinfer/install.sh",
+      "reports/m2.0/RSINFER_UPSTREAM_AUDIT.md",
+      "reports/m2.0/ENVIRONMENT_QUALIFICATION.md",
+      "reports/m2.0/BENCHMARK_EQUIVALENCE_AUDIT.md",
+      "reports/m2.0/framework-config-diff.yaml",
+      "experiments/m2.0/ledger.json"
+    ],
+    "gpu_hours_used": 0.0,
+    "artifacts_deleted": 0
+  },
+  "frozen_reference": {
+    "baseline_id": "B1A-dsv41flash-1017-vllm-b200-4gpu-dp4-ep4-router-c66",
+    "git_commit": "cdfaa15",
+    "git_tag": "m1.1-baseline-alignment-v0.1.0",
+    "checkpoint_revision": "1bae0e1088993b9b82de08f59de5be5a34e42170",
+    "vllm_revision": "40941f2c4ba96fba0a7e282a5355e89cd74d9ac5",
+    "image_digest": "sha256:13e92fcd97268013d13d07fb97d80803227cf0beae0161f8dce95a8200eaafb0",
+    "freeze_file": "baselines/aligned/BASELINE_FREEZE.json"
+  },
+  "rsipod_candidate": {
+    "repository": "https://github.com/hao-ai-lab/rsipod",
+    "former_repository": "https://github.com/hao-ai-lab/rsibox",
+    "pinned_commit": "bd7ac16d481190080b712659d080427b2d3476f0",
+    "release_tag": null,
+    "license": "Apache-2.0",
+    "upstream_lock": "baselines/rsipod/upstream-lock.yaml",
+    "release_note": "No Git tags or GitHub Releases exist; README v0.0.2 is a changelog entry; pyproject version 0.1.0."
+  },
+  "resource_usage": {
+    "gpu_hours_used": 4.3483,
+    "preferred_gpu_hours": 36.0,
+    "hard_gpu_hours": 48.0,
+    "model_weight_downloads": 0,
+    "checkpoint_duplications": 0,
+    "observed_root_fs_free_gib": 161,
+    "min_root_fs_free_gib": 100,
+    "gpu_hours_parts": {
+      "b1p_launch1": 0.8049,
+      "b1p_launch2": 0.5521,
+      "b1p_launch3": 1.5109,
+      "b1a_control": 1.4804
+    }
+  },
+  "attempt_budgets": {
+    "approval_status": "APPROVED_BY_OWNER",
+    "full_rsipod_model_launches": {
+      "used": 3,
+      "limit": 4
+    },
+    "fresh_native_vllm_control_launches": {
+      "used": 1,
+      "limit": 2
+    },
+    "compatibility_repair_attempts_per_issue": {
+      "used": 2,
+      "limit": 2
+    },
+    "total_bounded_adapter_fixes": {
+      "used": 2,
+      "limit": 3
+    },
+    "short_diagnostic_benchmarks": {
+      "used": 2,
+      "limit": 6
+    },
+    "rsipod_formal_benchmarks": {
+      "used": 0,
+      "limit": 5
+    },
+    "profiling_captures": {
+      "used": 0,
+      "limit": 2
+    },
+    "live_patch_experiment_classes": {
+      "used": 0,
+      "limit": 4
+    },
+    "repetitions_per_supported_patch_class": {
+      "used": 0,
+      "limit": 3
+    }
+  },
+  "phases": {
+    "phase_0_upstream_audit": "COMPLETED",
+    "phase_1_isolated_environment": "COMPLETED_CPU_QUALIFIED",
+    "phase_2_cpu_low_cost_gates": "COMPLETED",
+    "phase_3_b1p_deployment": "COMPLETED_PARTIAL_SERVING",
+    "phase_4_early_hot_patch_gate": "FAILED_DP4_UNSUPPORTED",
+    "phase_5_experiment_design": "COMPLETED",
+    "phase_6_diagnostic_benchmarks": "COMPLETED",
+    "phase_7_formal_benchmarks": "NOT_TESTED_EARLY_STOP",
+    "phase_8_correctness": "NOT_TESTED_EARLY_STOP",
+    "phase_9_live_patch_qualification": "NOT_REACHED_DP4_UNSUPPORTED",
+    "phase_10_state_preservation": "PARTIAL_NO_PATCH_COMMITTED",
+    "phase_11_profiling": "NOT_TESTED_EARLY_STOP",
+    "phase_12_iteration_cost": "COMPLETED_MEASURED_AND_MODELED",
+    "phase_13_recommendation": "COMPLETED_RETAIN_NATIVE_VLLM",
+    "phase_14_freeze_and_report": "COMPLETED",
+    "phase_15_cleanup_github": "COMPLETED"
+  },
+  "attempts": [
+    {
+      "id": "b1p-launch-1",
+      "milestone": "B1P",
+      "container": "rsi-001-b1p-synth",
+      "started_utc": "2026-12-02T11:04:18Z",
+      "stopped_utc": "~2026-12-02T11:15:30Z",
+      "outcome": "HOST_NOT_REGISTERED",
+      "gpu_count": 4,
+      "gpu_hours": 0.73,
+      "evidence": "launch1/docker_inspect.json; log",
+      "note": "Worker extension 4/4; host imported only in main process; control ping timed out; serving healthy."
+    },
+    {
+      "id": "b1p-launch-2",
+      "milestone": "B1P",
+      "container": "rsi-001-b1p-synth2",
+      "started_utc": "2026-12-02T11:16:23Z",
+      "stopped_utc": "~2026-12-02T11:24:00Z",
+      "outcome": "HOST_NOT_REGISTERED",
+      "gpu_count": 4,
+      "gpu_hours": 0.53,
+      "evidence": "launch2/docker_inspect.json; hook markers; log",
+      "note": "Self-contained sitecustomize loaded adapter.host in engine cores (PIDs 316-319); host still absent because DPEngineCoreProc overrides run_busy_loop; serving healthy."
+    },
+    {
+      "id": "b1p-launch-3",
+      "milestone": "B1P",
+      "container": "rsi-001-b1p-synth3",
+      "started_utc": "2026-12-02T11:24:40Z",
+      "stopped_utc": null,
+      "outcome": "SERVING_QUALIFIED_HOT_PATCH_UNSUPPORTED",
+      "gpu_count": 4,
+      "gpu_hours": null,
+      "evidence": "launch3/control_probe.json; 900s diagnostic; log",
+      "note": "After the one-file DP-loop patch: host on DP0, ping OK, DP>1 txn aborted with participant_missing; 900s diagnostic completed."
+    },
+    {
+      "id": "b1a-control",
+      "milestone": "B1A-CONTROL",
+      "container": "rsi-001-b1a-control",
+      "started_utc": "2026-12-02T11:47:33Z",
+      "stopped_utc": "2026-12-02T12:09:46Z",
+      "outcome": "COMPLETED",
+      "gpu_count": 4,
+      "gpu_hours": 1.4804,
+      "evidence": "logs/m2.0b/vllm_b1a_control.log",
+      "note": "Fresh native control for the matched 900 s diagnostic."
+    }
+  ],
+  "incidents": [],
+  "compatibility_changes": [
+    {
+      "id": 1,
+      "file": "runs/m2.0b/rsipod/hooks/sitecustomize.py",
+      "kind": "GENERATED_DEPLOYMENT_HOOK",
+      "semantics_change": false
+    },
+    {
+      "id": 2,
+      "file": "repos/vllm/livelab/services/core_hook.py",
+      "kind": "BOUNDED_SOURCE_PATCH",
+      "patch": "baselines/rsipod/compat/0001-dp-engine-core-loop-hook.patch",
+      "semantics_change": false
+    }
+  ],
+  "blockers": [
+    {
+      "id": "DP_GT_1_UNSUPPORTED",
+      "status": "CONFIRMED",
+      "detail": "Adapter reaches only DP rank 0 and its own worker; transactions refused with participant_missing for dp1-dp3. Requires cross-engine-core coordination (major upstream work)."
+    },
+    {
+      "id": "DP_LOOP_REGISTRATION",
+      "status": "MITIGATED_BOUNDED_PATCH",
+      "detail": "Frozen DPEngineCoreProc overrides run_busy_loop; one-file patch starts the host without changing inference semantics."
+    }
+  ],
+  "final_statuses": {
+    "campaign_status": "COMPLETED",
+    "serving_compatibility": "PARTIAL",
+    "performance_qualification": "INCONCLUSIVE",
+    "correctness_qualification": "UNQUALIFIED",
+    "distributed_hot_patch": "UNSUPPORTED",
+    "kernel_hot_patch": "NOT_TESTED",
+    "infrastructure_recommendation": "RETAIN_NATIVE_VLLM",
+    "infrastructure_selection_status": "PENDING_OWNER_DECISION"
+  },
+  "last_updated_by": "M2.0B execution",
+  "diagnostic_results": {
+    "label": "DIAGNOSTIC_NOT_FORMAL",
+    "b1p": {
+      "duration_s": 911.0688,
+      "aiperf_output_tput_tps": 3089.7097,
+      "infx_output_tput_tps": 3089.737,
+      "output_tput_per_gpu_tps": 772.4274,
+      "requests": 2783,
+      "errors": 0,
+      "success_rate_pct": 100.0,
+      "mean_ttft_ms": 1801.1586,
+      "p50_ttft_ms": 927.0373,
+      "p99_ttft_ms": 19510.8333,
+      "mean_itl_ms": 3.5989,
+      "p50_itl_ms": 3.6082,
+      "p99_itl_ms": 5.1404,
+      "request_tpot_ms": 3.5016,
+      "theoretical_prefix_cache_hit_pct": 97.0741,
+      "observed_prefix_cache_hit_pct": 96.7,
+      "prometheus_prefix_cache_hit_pct": null,
+      "host_dram_peak_gib": 34.15,
+      "peak_hbm_mib": [
+        177214,
+        176970,
+        177286,
+        176910
+      ],
+      "gpu_util_mean_pct": [
+        90.32,
+        91.28,
+        89.89,
+        91.06
+      ],
+      "gpu_power_mean_w": 686.43,
+      "total_output_tokens": 2814963
+    },
+    "b1a_control": {
+      "duration_s": 928.9406,
+      "aiperf_output_tput_tps": 3048.7992,
+      "infx_output_tput_tps": 3048.8409,
+      "output_tput_per_gpu_tps": 762.1998,
+      "requests": 2804,
+      "errors": 0,
+      "success_rate_pct": 100.0,
+      "mean_ttft_ms": 1851.3768,
+      "p50_ttft_ms": 953.4534,
+      "p99_ttft_ms": 19096.5588,
+      "mean_itl_ms": 3.6126,
+      "p50_itl_ms": 3.5884,
+      "p99_itl_ms": 5.8728,
+      "request_tpot_ms": 3.5059,
+      "theoretical_prefix_cache_hit_pct": 97.0518,
+      "observed_prefix_cache_hit_pct": 96.7,
+      "prometheus_prefix_cache_hit_pct": 93.2167,
+      "host_dram_peak_gib": 27.08,
+      "peak_hbm_mib": [
+        176948,
+        177216,
+        177558,
+        177620
+      ],
+      "gpu_util_mean_pct": [
+        89.32,
+        88.14,
+        88.83,
+        89.65
+      ],
+      "gpu_power_mean_w": 683.28,
+      "total_output_tokens": 2832193
+    },
+    "comparison": {
+      "aiperf_output_tput_tps": {
+        "b1p": 3089.7097,
+        "b1a_control": 3048.7992,
+        "frozen_b1a": 3411.4376,
+        "b1p_vs_control_pct": 1.342,
+        "b1p_vs_frozen_pct": -9.431
+      },
+      "infx_output_tput_tps": {
+        "b1p": 3089.737,
+        "b1a_control": 3048.8409,
+        "frozen_b1a": 3429.5661,
+        "b1p_vs_control_pct": 1.341,
+        "b1p_vs_frozen_pct": -9.909
+      },
+      "output_tput_per_gpu_tps": {
+        "b1p": 772.4274,
+        "b1a_control": 762.1998,
+        "frozen_b1a": 852.86,
+        "b1p_vs_control_pct": 1.342,
+        "b1p_vs_frozen_pct": -9.431
+      },
+      "mean_ttft_ms": {
+        "b1p": 1801.1586,
+        "b1a_control": 1851.3768,
+        "frozen_b1a": 1957.6568,
+        "b1p_vs_control_pct": -2.712,
+        "b1p_vs_frozen_pct": -7.994
+      },
+      "p99_ttft_ms": {
+        "b1p": 19510.8333,
+        "b1a_control": 19096.5588,
+        "frozen_b1a": null,
+        "b1p_vs_control_pct": 2.169,
+        "b1p_vs_frozen_pct": null
+      },
+      "mean_itl_ms": {
+        "b1p": 3.5989,
+        "b1a_control": 3.6126,
+        "frozen_b1a": 3.6843,
+        "b1p_vs_control_pct": -0.379,
+        "b1p_vs_frozen_pct": -2.318
+      },
+      "p99_itl_ms": {
+        "b1p": 5.1404,
+        "b1a_control": 5.8728,
+        "frozen_b1a": null,
+        "b1p_vs_control_pct": -12.471,
+        "b1p_vs_frozen_pct": null
+      },
+      "request_tpot_ms": {
+        "b1p": 3.5016,
+        "b1a_control": 3.5059,
+        "frozen_b1a": 3.6042,
+        "b1p_vs_control_pct": -0.123,
+        "b1p_vs_frozen_pct": -2.847
+      },
+      "observed_prefix_cache_hit_pct": {
+        "b1p": 96.7,
+        "b1a_control": 96.7,
+        "frozen_b1a": 96.4287,
+        "b1p_vs_control_pct": 0.0,
+        "b1p_vs_frozen_pct": 0.281
+      }
+    }
+  }
+}

@@ -1,0 +1,239 @@
+schema_version: 1
+audit_date: "2026-12-02"
+campaign: RSI-001
+milestone: M2.0
+status: CPU_ONLY_STATIC_AUDIT_COMPLETE
+gpu_hours_used: 0.0
+
+references:
+  b1a_frozen:
+    baseline_id: "B1A-dsv41flash-1017-vllm-b200-4gpu-dp4-ep4-router-c66"
+    tag: "m1.1-baseline-alignment-v0.1.0"
+    commit: "cdfaa15"
+    framework: "vllm 0.33.0rc1.dev573+g40941f2c4.d20261103.cu134"
+    image_digest: "sha256:13e92fcd97268013d13d07fb97d80803227cf0beae0161f8dce95a8200eaafb0"
+  b2_proposed:
+    baseline_id: "B2-dsv41flash-1017-rsinfer-b200-4gpu-dp4-ep4-c66"
+    repository: "https://github.com/open-agent-infra/RSInfer"
+    branch: "master"
+    commit: "fd37e72101adf871a2f284c20a73c6be84e196ba"
+    launcher: "deploy/serve_ds1017.sh"
+
+summary_counts:
+  total_parameters: 31
+  MATCHED: 10
+  SEMANTICALLY_EQUIVALENT: 6
+  FRAMEWORK_NATIVE_DIFFERENCE: 7
+  MISMATCHED: 6
+  UNSUPPORTED: 2
+  UNKNOWN: 0
+  NOT_APPLICABLE: 0
+
+required_owner_decisions:
+  - id: "DECISION_1_CONTEXT_LENGTH"
+    parameter: "max_context_len"
+    b1a_value: 1048576
+    rsinfer_serve_default: 131072
+    recommended: "Attempt --max-context 1048576 first to preserve AgentX forbid_input_truncation=True parity (trace max=861514); fall back only if HBM sizing fails."
+  - id: "DECISION_2_YOCO_CLIP"
+    parameter: "dsv4.yoco_keep_tokens"
+    b1a_value: "off (no YoCo compact)"
+    rsinfer_serve_default: 140
+    recommended: "Qualify --yoco-clip 140 against full correctness suite, or compare --yoco-clip 0 for architectural parity."
+  - id: "DECISION_3_TOKENIZER_OVERLAY"
+    parameter: "frontend.tokenizer_path"
+    problem: "<LOCAL_MODEL_DIR> has tokenizer_config.json chat_template=False and no chat_template.jinja; HFTokenizer.chat() requires chat_template."
+    recommended: "Authorize read-only overlay dir in gitignored runs/m2.0/tokenizer_overlay/ linking frozen tokenizer files + verified chat_template.jinja via --tokenizer."
+
+required_b2_runtime_flags:
+  served_model_name: "deepseek-ai/DeepSeek-V4.1-Flash"
+  frontend_max_tokens_override: 131072
+  legacy_max_tokens_or_adapter: "Pass --use-legacy-max-tokens to agentx if supported, else run stateless loopback adapter mapping max_completion_tokens -> max_tokens only."
+  timeout_note: "serve_ds1017.sh passes --set frontend.response_timeout_s=900.0 and --timeout 2400."
+
+parameters:
+  - id: 1
+    name: "model_checkpoint_and_revision"
+    b1a: "<LOCAL_MODEL_DIR> @ 1bae0e1088993b9b82de08f59de5be5a34e42170 (48 shards, :ro, offline)"
+    b2: "Identical local checkpoint (:ro, offline); models.ds1017 maps 93,378/96,085 tensors (skips 2,707 mtp/vision/aligner)"
+    classification: "MATCHED"
+
+  - id: 2
+    name: "data_type_and_precision"
+    b1a: "bf16 dense/embed/head/norm + native FP8 linear + FP4 MoE weights"
+    b2: "model.dtype='bf16' (deploy/models/ds1017.py:92) + native FP8/FP4 weights"
+    classification: "MATCHED"
+
+  - id: 3
+    name: "quantization_format_and_weight_layout"
+    b1a: "FP8 block-scaled linear + NVFP4 routed experts + Engram; EP4 sharded in memory"
+    b2: "FP8 (e4m3fn + e8m0fnu scale) + FP4 routed experts + sharded Engram in memory; mtp.* weights skipped"
+    classification: "SEMANTICALLY_EQUIVALENT"
+
+  - id: 4
+    name: "kv_cache_dtype"
+    b1a: "kv_cache_dtype=fp8 (nvfp4_ds_mla) + indexer_kv_dtype=mxfp4"
+    b2: "ds1017_config.states(): paged kv (FP4 records) + ik indexer keys (FP4) + swa.slots ring (FP8 u8)"
+    classification: "SEMANTICALLY_EQUIVALENT"
+
+  - id: 5
+    name: "page_and_block_size"
+    b1a: "block_size=64"
+    b2: "PAGE_SIZE=128 (deploy/models/ds1017.py:24; 64 latents at compression ratio 2)"
+    classification: "FRAMEWORK_NATIVE_DIFFERENCE"
+
+  - id: 6
+    name: "parallelism_tp_dp_ep"
+    b1a: "TP=1, DP=4, EP=4, DP-attention=true"
+    b2: "Mesh({'dp': 4}), sched.domains=4, comm.size=4 NCCL EP4 + sharded Engram"
+    classification: "SEMANTICALLY_EQUIVALENT"
+
+  - id: 7
+    name: "attention_backend"
+    b1a: "FLASHMLA_MEGA_ATTN_DSV41, sparse_mla_prefill_workspace_factor=4"
+    b2: "dsv4.backend='deepinfer' (FlashMLA@2e5429fc, tilelang==0.1.15, tile-kernels==2.1.0)"
+    classification: "FRAMEWORK_NATIVE_DIFFERENCE"
+
+  - id: 8
+    name: "indexer_sparse_topk_backend"
+    b1a: "sparse_indexer_topk_backend=deep_select"
+    b2: "DeepSelect@bfa4507d inside dsv4.backend='deepinfer'"
+    classification: "SEMANTICALLY_EQUIVALENT"
+
+  - id: 9
+    name: "moe_backend"
+    b1a: "deep_gemm_mega_moe (vLLM vendored DeepGEMM with PDL)"
+    b2: "DeepGEMM@1fc9c669 + DeepInfer mega-MoE (dsv4.graph_idle_experts=true; ep4-*.patch excluded from B2 master)"
+    classification: "FRAMEWORK_NATIVE_DIFFERENCE"
+
+  - id: 10
+    name: "engram_configuration"
+    b1a: "cpu_offload=false, embedding_across_dp=true"
+    b2: "GPU HBM sharded across EP4 ranks; in-memory engram_token_map from tokenizer.json; n-gram tail in swa.slots"
+    classification: "SEMANTICALLY_EQUIVALENT"
+
+  - id: 11
+    name: "yoco_memory_management_policy"
+    b1a: "Standard unified KV/SWA (no YoCo compact clip)"
+    b2: "serve_ds1017.sh default --yoco-clip 140 (dsv4.yoco_mode='compact', dsv4.yoco_keep_tokens=140, alloc.prefix_replay_tokens=140)"
+    classification: "MISMATCHED"
+
+  - id: 12
+    name: "speculative_decoding_mode"
+    b1a: "method=dspark, num_speculative_tokens=5, draft_sample_method=probabilistic"
+    b2: "layers.ds1017/unit.py:581 raises ValueError('layers.ds1017 runs no speculative step yet'); mtp.* skipped"
+    classification: "UNSUPPORTED"
+
+  - id: 13
+    name: "synthetic_al_vs_real_decoding"
+    b1a: "rejection_sample_method=synthetic, synthetic_acceptance_length=3.51 (formal runs)"
+    b2: "Real non-speculative decoding only (AL=1.0); requires separate matched real-decoding control"
+    classification: "UNSUPPORTED"
+
+  - id: 14
+    name: "maximum_context_length"
+    b1a: "max_model_len=1048576 (AgentX max ISL=861514, forbid_input_truncation=True)"
+    b2: "serve_ds1017.sh MAX_CONTEXT=131072 default (rsinfer.py default 4096)"
+    classification: "MISMATCHED"
+
+  - id: 15
+    name: "max_concurrent_sequences_or_rows"
+    b1a: "max_num_seqs=128 per DP rank (512 total)"
+    b2: "serve_ds1017.sh --max-rows 128 per domain (512 total)"
+    classification: "MATCHED"
+
+  - id: 16
+    name: "max_batched_tokens_or_token_budget"
+    b1a: "max_num_batched_tokens=32768, long_prefill_token_threshold=3072"
+    b2: "serve_ds1017.sh --token-budget 32768, policy.min_chunk_tokens=2048"
+    classification: "SEMANTICALLY_EQUIVALENT"
+
+  - id: 17
+    name: "prefill_scheduling_and_chunked_prefill"
+    b1a: "enable_chunked_prefill=True, prefill_schedule_interval=96"
+    b2: "sched.overlap=True, overlap_lead_s=0.025, prefill_coalesce_s=0.006, prefill_interval=108, balance_prefill=True"
+    classification: "FRAMEWORK_NATIVE_DIFFERENCE"
+
+  - id: 18
+    name: "gpu_memory_utilization"
+    b1a: "gpu_memory_utilization=0.93, kv_cache_memory_bytes=12884901888 (4,331,121 tok/rank)"
+    b2: "serve_ds1017.sh MEM_FRACTION=0.80 default (holder/unit.toml 0.85), max_slots=512, graph_memory_bytes=1073741824"
+    classification: "MISMATCHED"
+
+  - id: 19
+    name: "host_dram_and_cpu_limits"
+    b1a: "--memory=256g, --cpuset-cpus=0-31, --shm-size=64g (peak DRAM 28.37 GiB)"
+    b2: "Identical container limits + --hicache-size 0, ipc.shm_capacity=134217728, holder.cpu_bytes=1073741824"
+    classification: "MATCHED"
+
+  - id: 20
+    name: "prefix_caching_policy"
+    b1a: "enable_prefix_caching=True per DP rank"
+    b2: "alloc.radix_cache=True (global RadixLedger), alloc.prefix_replay_tokens=max(yoco_clip, 1)"
+    classification: "SEMANTICALLY_EQUIVALENT"
+
+  - id: 21
+    name: "request_routing_policy"
+    b1a: "vllm-router==0.1.14 consistent_hash on X-Correlation-ID -> X-data-parallel-rank"
+    b2: "Central Scheduler._route() across 4 domains via RadixLedger.match() longest prefix + balance_prefill; ignores X-Correlation-ID"
+    classification: "FRAMEWORK_NATIVE_DIFFERENCE"
+
+  - id: 22
+    name: "compilation_mode"
+    b1a: "CompilationMode.NONE + use_breakable_cudagraph=True + fuse_norm_quant/fuse_act_quant"
+    b2: "Eager PyTorch executor + compiled SM100 DeepInfer/DeepGEMM/FlashMLA/TileLang kernels"
+    classification: "FRAMEWORK_NATIVE_DIFFERENCE"
+
+  - id: 23
+    name: "cuda_graph_policy_and_buckets"
+    b1a: "FULL_AND_PIECEWISE, max_cudagraph_capture_size=8190 (26 capture sizes, 30 replay sizes)"
+    b2: "cuda_graph=auto, --graph-buckets 1 2 4 8 12 16 24 32 48 64 96 128, dsv4.graph_idle_experts=true"
+    classification: "FRAMEWORK_NATIVE_DIFFERENCE"
+
+  - id: 24
+    name: "tokenizer_and_chat_template"
+    b1a: "tokenizer_mode='deepseek_v41' (DeepseekV41Tokenizer matches encoding/encoding.py)"
+    b2: "HFTokenizer requires chat_template in tokenizer_config.json or chat_template.jinja (missing in <LOCAL_MODEL_DIR>); frontend.add_bos=True"
+    classification: "MISMATCHED"
+
+  - id: 25
+    name: "stop_tokens_and_eos_handling"
+    b1a: "EOS id=1 (<｜end▁of▁sentence｜>); AgentX sets ignore_eos=True"
+    b2: "hf_eos_token_ids(model_path) + tokenizer.eos_token_id; honors ignore_eos"
+    classification: "MATCHED"
+
+  - id: 26
+    name: "request_parameters"
+    b1a: "Full OpenAI/vLLM fields (max_completion_tokens, stream_options, logprobs=5, reasoning_content, max_tokens<=1M)"
+    b2: "Ignores max_completion_tokens (defaults max_tokens=16), logprobs, stream_options; frontend.max_tokens=4096; no reasoning_content parser"
+    classification: "MISMATCHED"
+
+  - id: 27
+    name: "api_endpoints"
+    b1a: "/v1/chat/completions, /v1/completions, /health, /v1/models, /metrics (30001), /reset_prefix_cache"
+    b2: "/health, /v1/models, /v1/chat/completions, /v1/completions, DELETE /v1/requests/{uid}; missing /metrics and /reset_prefix_cache"
+    classification: "MISMATCHED"
+
+  - id: 28
+    name: "concurrency_and_trace_configuration"
+    b1a: "agentx-harness==1.0.14, semianalysis_cc_traces_weka_062126, C=66, 3600s, entries=393, seed=42"
+    b2: "Identical external agentx-harness==1.0.14 (upstream tests/gpu/ds1017_bench/agentx_driver.py rejected as non-equivalent)"
+    classification: "MATCHED"
+
+  - id: 29
+    name: "warmup_protocol"
+    b1a: "10 requests per lane, grace 1800s"
+    b2: "Identical AIPerf warmup; sched.step_timeout_s=3600.0"
+    classification: "MATCHED"
+
+  - id: 30
+    name: "metric_definitions"
+    b1a: "AIPerf export + InferenceX request_metrics.py"
+    b2: "Identical client-side definitions (api.py:371 emits usage on final SSE chunk)"
+    classification: "MATCHED"
+
+  - id: 31
+    name: "hardware_and_container_isolation"
+    b1a: "Physical GPU 0-3 UUID allowlist, non-root, --cap-drop=ALL, --security-opt=no-new-privileges, ports 30000/30001"
+    b2: "Identical strict container isolation wrapper"
+    classification: "MATCHED"

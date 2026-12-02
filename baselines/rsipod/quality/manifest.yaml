@@ -1,0 +1,19 @@
+schema_version: 1
+baseline_id: "B1P-dsv41flash-1017-vllm-b200-4gpu-dp4-ep4-rsipod-c66"
+status: "NOT_TESTED"
+reason: >-
+  Phase 3.3 early-stop gate failed on DP4 all-rank patch reachability; formal
+  B1P correctness requalification was not entered. No threshold was relaxed.
+authoritative_reference:
+  baseline_id: "B1A-dsv41flash-1017-vllm-b200-4gpu-dp4-ep4-router-c66"
+  freeze: "baselines/aligned/BASELINE_FREEZE.json"
+  quality_dir: "baselines/aligned/quality/"
+  report: "reports/M1.1_BASELINE_ALIGNMENT_REPORT.md"
+b1p_checks_run:
+  serving_smoke: "PASS"
+  dspark_synthetic_counters: "ACTIVE"
+  numerical_parity: "NOT_RUN"
+  gsm8k: "NOT_RUN"
+  functional_numerical_suite: "NOT_RUN"
+  real_dspark_al: "NOT_RUN"
+report: "reports/m2.0b/CORRECTNESS_REQUALIFICATION.md"

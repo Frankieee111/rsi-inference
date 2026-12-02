@@ -1,0 +1,91 @@
+schema_version: 1
+campaign: RSI-001
+milestone: M2.0B
+created_utc: "2026-12-02T10:45:00Z"
+
+project:
+  name: RSIPod
+  official_repository: "https://github.com/hao-ai-lab/rsipod"
+  former_repository: "https://github.com/hao-ai-lab/rsibox"
+  former_repository_status: "HTTP/API redirect to hao-ai-lab/rsipod (GitHub repository id 1440726256)"
+  technical_blog: "https://haoailab.com/blogs/rsipod/"
+  license: Apache-2.0
+  license_file: LICENSE
+  package_name: rsipod
+  package_version: "0.1.0"          # pyproject.toml; README changelog says v0.0.2 released 2026-11-27
+  python_requires: ">=3.11"
+  runtime_dependencies: []           # pyproject.toml dependencies = []
+
+revision:
+  selected_commit: bd7ac16d481190080b712659d080427b2d3476f0
+  selected_ref: refs/heads/main
+  commit_date_utc: "2026-12-01T05:50:10Z"
+  commit_message: "fix(site): show RSIPod in the deck nav and hero wordmark (#346)"
+  tree_sha: 26d1b7fd8a2243dfd73115d57e4b3040417249f8
+  parent_sha: 85d6b59330eee3dbaad49e2afcf599a31e665300
+  github_signature_verified: true
+  github_signature_reason: valid
+  repository_pushed_at_utc: "2026-12-02T09:23:08Z"
+  repository_size_kib: 9145
+  default_branch: main
+  selection_rationale: >-
+    The upstream repository has no Git tags and no GitHub Releases (verified via the
+    GitHub API on 2026-12-02). The README changelog marks "RSIPod v0.0.2" on
+    2026-11-27, but that is a changelog entry, not an annotated tag or release; the
+    package version in pyproject.toml is 0.1.0. The latest official upstream revision
+    is therefore the verified main HEAD, bd7ac16d481190080b712659d080427b2d3476f0
+    (2026-12-01T05:50:10Z, pushed 2026-12-02T09:23:08Z). This revision contains the
+    vLLM adapter on main (repos/vllm/livelab/adapter/*), unlike the stale statement in
+    repos/vllm/docs/architecture.md that the adapter was "in review, not on main yet".
+  no_release_tag_reason: "No refs/tags were returned by the GitHub API; README changelog is not a release artifact."
+  subsequent_fixes_considered:
+    open_prs_at_pin:
+      - {number: 349, title: "chore(livelab): remove the formal specs and the static survey", updated: "2026-12-02T09:24:26Z"}
+      - {number: 348, title: "chore(livelab): remove SandboxPool and the multi-tenant services", updated: "2026-12-02T09:00:19Z"}
+      - {number: 347, title: "chore(repo): drop engines outside the v1 scope, keep vLLM and SGLang", updated: "2026-12-02T08:53:38Z"}
+      - {number: 342, title: "feat(plugins): add native SGLang and vLLM entry-point plugins under RSIBOX_DEV_MODE=1", updated: "2026-11-29T11:16:31Z"}
+      - {number: 341, title: "feat(kernel): add ProcessStateGuard, WeightIntegrityGuard, and c11 conformance", updated: "2026-11-29T11:16:29Z"}
+      - {number: 343, title: "feat(sglang): add GraphReplayGuard and Tier-A CUDA graph pointer swap", updated: "2026-11-29T11:14:37Z"}
+      - {number: 337, title: "feat(vllm): native vllm serve CLI arg passthrough via rsibox up --", updated: "2026-11-28T01:31:04Z"}
+    data_parallel_fix_pr: null
+    data_parallel_fix_note: >-
+      No open upstream PR or branch adds data-parallel engine-core coordination.
+      The adapter refuses every transaction at DP>1 by design (host.py parallel()
+      and _on_loop_start; recapture.py "Not here ... DP > 1 (the host refuses)").
+
+adapter:
+  engine: vLLM
+  path: repos/vllm/livelab/adapter
+  revision: bd7ac16d481190080b712659d080427b2d3476f0
+  files:
+    - host.py
+    - side.py
+    - worker_ext.py
+    - graphs.py
+    - recapture.py
+    - native.py
+    - pointer_swap.py
+    - graph_guard.py
+    - snapshot_hooks.py
+    - client.py
+    - conformance_lab.py
+  expected_vllm_versions: ["0.31.0 (measured upstream)", "0.33.0 (measured upstream)"]
+  frozen_engine_version: "0.33.0rc1.dev573+g40941f2c4.d20261103"
+  frozen_vllm_commit: 40941f2c4ba96fba0a7e282a5355e89cd74d9ac5
+  frozen_image_digest: "vllm/vllm-openai@sha256:13e92fcd97268013d13d07fb97d80803227cf0beae0161f8dce95a8200eaafb0"
+
+skills:
+  upstream_agent_skill: core/agents/livelab_overview.md
+  upstream_skill_frontmatter_name: livelab
+  upstream_full_skill: .claude/skills/rsipod/SKILL.md
+  registration_targets:
+    - skills/SOURCES.yaml
+    - skills/rsipod-livelab/SKILL.md
+    - .claude/skills/rsipod-livelab
+    - .agents/skills/rsipod-livelab
+
+provenance:
+  verified_via: "GitHub API + git ls-remote + blobless clone"
+  verified_utc: "2026-12-02T10:45:00Z"
+  local_checkout: "runs/m2.0b/upstream/rsipod (gitignored; pinned to selected_commit)"
+  external_checkout_policy: "Third-party source stays out of Git history; only this lock, scripts and reports are committed."

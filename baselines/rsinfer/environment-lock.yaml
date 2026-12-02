@@ -1,0 +1,82 @@
+schema_version: 1
+created_utc: "2026-12-02T08:30:00Z"
+campaign: RSI-001
+milestone: M2.0
+status: CPU_ONLY_PREPARED_RUNTIME_BLOCKED_PENDING_GPU_AUTH
+
+base_container:
+  image: "vllm/vllm-openai:cu134-nightly-40941f2c4ba96fba0a7e282a5355e89cd74d9ac5"
+  index_digest: "sha256:13e92fcd97268013d13d07fb97d80803227cf0beae0161f8dce95a8200eaafb0"
+  amd64_manifest_digest: "sha256:d2a073f6b4da63907c8374313f66407798035649cc4b574287df6d20050753c6"
+  immutable_preserved: true
+
+host_compatibility:
+  os: "Ubuntu 24.04.4 LTS"
+  nvidia_driver: "580.159.03"
+  gpu_architecture: "NVIDIA B200 SXM (SM100, compute capability 10.0)"
+  approved_physical_gpus: [0, 1, 2, 3]
+  protected_physical_gpus: [4, 5, 6, 7]
+
+rsinfer_source:
+  repository: "https://github.com/open-agent-infra/RSInfer"
+  branch: "master"
+  commit: "fd37e72101adf871a2f284c20a73c6be84e196ba"
+  local_checkout_relpath: "runs/m2.0/upstream/RSInfer"
+
+runtime_overlay:
+  mechanism: "python3 -m venv --system-site-packages mounted at /opt/rsinfer-venv"
+  host_relpath: "runs/m2.0/rsinfer-venv"
+  reason: "NodeAgent.child_env() strips PYTHONPATH/PYTHONHOME/PYTHONUSERBASE; a --system-site-packages venv preserves overlay imports via sys.executable pyvenv.cfg across all spawned RSInfer processes without mutating the frozen vLLM base image."
+
+verified_present_in_base_image:
+  python: "3.12.3"
+  torch: "2.16.0.dev20261009+cu134"
+  cuda_toolkit_nvcc: "13.4.92 (CUDA 13.4.1)"
+  nccl: "2.32.3 (nvidia-nccl-cu13)"
+  triton: "3.8.0+git3f6e4113"
+  safetensors: "0.8.0"
+  msgspec: "0.22.0"
+  pyzmq: "27.2.0"
+  transformers: "5.22.1"
+  jinja2: "3.1.6"
+  fastapi: "0.136.3"
+  uvicorn: "0.54.0"
+  httpx: "0.28.1"
+  flashinfer_python: "0.7.2.post1"
+  deep_ep: "2.0.0+local"
+  tilelang_base: "0.1.12"
+  ninja: "1.13.2"
+  sympy: "present"
+  numpy: "present"
+
+missing_in_base_image_to_install_in_overlay:
+  tile_kernels:
+    target_version: "2.1.0"
+    source: "PyPI (tile-kernels==2.1.0)"
+    installed_in_cpu_prep: false
+  tilelang:
+    target_version: "0.1.15"
+    source: "PyPI (tilelang==0.1.15; base image has 0.1.12)"
+    installed_in_cpu_prep: false
+  deep_gemm:
+    target_source: "https://github.com/deepseek-ai/DeepGEMM.git"
+    pinned_commit: "1fc9c66975ee322d628b3288534ca0e9ce12a64d"
+    optional_rsinfer_patches: ["engine/kernels/deepinfer/ep4-dispatch.patch", "engine/kernels/deepinfer/ep4-prefill-tiles.patch"]
+    installed_in_cpu_prep: false
+  flash_mla:
+    target_source: "https://github.com/deepseek-ai/FlashMLA.git"
+    pinned_commit: "2e5429fc5653bab6e081f09477126f731882a6a9"
+    build_env: ["FLASH_MLA_BUILD_TARGET_PLATFORM=CUDA", "FLASH_MLA_SKIP_REG_SPILL_CHECK=1"]
+    installed_in_cpu_prep: false
+  deep_select:
+    target_source: "https://github.com/deepseek-ai/DeepSelect.git"
+    pinned_commit: "bfa4507d935f17ebfc3d0f00ff7d3c9a4d0e5c18"
+    build_env: ["DEEP_SELECT_BUILD_TARGET_PLATFORM=CUDA"]
+    installed_in_cpu_prep: false
+
+resource_measurements_cpu_prep:
+  root_fs_free_gib: 162
+  disk_floor_gib: 105
+  rsinfer_clone_size_approx: "~15 MiB"
+  overlay_install_executed: false
+  runtime_gpu_qualification: "BLOCKED_PENDING_GPU_AUTH"

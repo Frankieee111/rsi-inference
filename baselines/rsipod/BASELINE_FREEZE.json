@@ -1,0 +1,144 @@
+{
+  "schema_version": 1,
+  "campaign": "RSI-001",
+  "milestone": "M2.0B",
+  "baseline_id": "B1P-dsv41flash-1017-vllm-b200-4gpu-dp4-ep4-rsipod-c66",
+  "frozen_utc": "2026-12-02T12:13:58Z",
+  "campaign_status": "COMPLETED",
+  "serving_compatibility": "PARTIAL",
+  "performance_qualification": "INCONCLUSIVE",
+  "correctness_qualification": "UNQUALIFIED",
+  "distributed_hot_patch": "UNSUPPORTED",
+  "kernel_hot_patch": "NOT_TESTED",
+  "infrastructure_recommendation": "RETAIN_NATIVE_VLLM",
+  "infrastructure_selection_status": "PENDING_OWNER_DECISION",
+  "parent_baseline": "baselines/aligned/BASELINE_FREEZE.json",
+  "rsipod_commit": "bd7ac16d481190080b712659d080427b2d3476f0",
+  "compatibility_patch": "baselines/rsipod/compat/0001-dp-engine-core-loop-hook.patch",
+  "frozen_artifacts_sha256": {
+    "baselines/rsipod/manifest.yaml": {
+      "sha256": "390128feb6b1cf9068fe45fd2c53c4507d870d349934b3f688383fa8a93ed1a8",
+      "size_bytes": 8151
+    },
+    "baselines/rsipod/upstream-lock.yaml": {
+      "sha256": "6c381ceba6a734218839ecd7a856761cfab1b1d472aafa6155b9eadb2f63a0c9",
+      "size_bytes": 4605
+    },
+    "baselines/rsipod/environment-lock.yaml": {
+      "sha256": "f83191129ca2cedc0e083f76a2542d12b59d759bc7595a3ff86e047a38b582b0",
+      "size_bytes": 7558
+    },
+    "baselines/rsipod/install.sh": {
+      "sha256": "9a2d8b7382e5f1fc7250ff2dff65386632c9066f080bbeadc1fb8d26046307cb",
+      "size_bytes": 3797
+    },
+    "baselines/rsipod/launch.sh": {
+      "sha256": "d64838f85764aa7df07d82af641f215fac035ba8ffae460f3c1374c9e08cd4e8",
+      "size_bytes": 9174
+    },
+    "baselines/rsipod/benchmark.sh": {
+      "sha256": "dcfdf9e226f4f7e7b2d1e1e306e9df1ee7170c1d8d9e99589d41218973d11cc8",
+      "size_bytes": 2166
+    },
+    "baselines/rsipod/source-manifest.json": {
+      "sha256": "b312b95290c7f200df0b8537330606089ad14a62cf93544a9940f6b3f889ce6c",
+      "size_bytes": 18676
+    },
+    "baselines/rsipod/summary.json": {
+      "sha256": "5b0a6ba797fd8d3938ec6cc8ba19de70a1eb4a716c2ca5e17eb3e24b02a3f6c3",
+      "size_bytes": 7153
+    },
+    "baselines/rsipod/README.md": {
+      "sha256": "952743a1de70479bc847384002754af7590ebc552d221c67b5798d8e39b81bad",
+      "size_bytes": 3772
+    },
+    "baselines/rsipod/compat/0001-dp-engine-core-loop-hook.patch": {
+      "sha256": "451372fffef9e494e01bf0f296c43892fb0c3515dee5d8826a9d73d79a71afb0",
+      "size_bytes": 2652
+    },
+    "baselines/rsipod/compat/patched-sha256.txt": {
+      "sha256": "c931c8fae22686198eec8b201ca4a901489d168cc9331053e8f2b91b65f501ba",
+      "size_bytes": 106
+    },
+    "baselines/rsipod/quality/manifest.yaml": {
+      "sha256": "2ae0a00b3fadae3ecd4977d912d18c06289c5afc0fb6d5a42e1c4246f16a2f56",
+      "size_bytes": 769
+    },
+    "reports/M2.0B_RSIPOD_QUALIFICATION_REPORT.md": {
+      "sha256": "8005d35af86ffa7a74eafb082223ada6823ac3ea8665d258f6d01f0831cbe3bc",
+      "size_bytes": 16371
+    },
+    "reports/m2.0b/RSIPOD_UPSTREAM_AUDIT.md": {
+      "sha256": "c2fd89583825abbe4d68a6a2b261c8068980588765f2b9db96dcff71a1e560d8",
+      "size_bytes": 15752
+    },
+    "reports/m2.0b/COMPATIBILITY_MATRIX.md": {
+      "sha256": "fd70e862536217119789075fc425f3987cd92d8e3b40e3459e2665c48a6e8cb6",
+      "size_bytes": 5402
+    },
+    "reports/m2.0b/ENVIRONMENT_QUALIFICATION.md": {
+      "sha256": "01e5bf923db62f8563457c710d982d2376a7cc1f1e1209af86bbe332235c19ed",
+      "size_bytes": 8034
+    },
+    "reports/m2.0b/SERVING_COMPATIBILITY.md": {
+      "sha256": "00807368322222c61f16ba2bf6a170d396a4a90681632618d7720f0e8a4db7e3",
+      "size_bytes": 8087
+    },
+    "reports/m2.0b/DSPARK_QUALIFICATION.md": {
+      "sha256": "50bf8d53d6efd018a3179d03de70ca65ece3ca7b6012ab4272da251c0b578eeb",
+      "size_bytes": 6325
+    },
+    "reports/m2.0b/DS_PARK_QUALIFICATION.md": {
+      "sha256": "3cf53260168f7f078ef59d17b6389a8d2fe663e5d985a39449664fa5546751f0",
+      "size_bytes": 390
+    },
+    "reports/m2.0b/DP4_PARTICIPANT_MANIFEST.json": {
+      "sha256": "8a3559ba2fd8f43b305274d044f49b8c77159c02717334239ee24490ed01b6b1",
+      "size_bytes": 7356
+    },
+    "reports/m2.0b/LIVE_PATCH_QUALIFICATION.md": {
+      "sha256": "9acbaf18b0c8d631d684a665671cb92491dffc30f9dbce7b67784ce2954cb73f",
+      "size_bytes": 5670
+    },
+    "reports/m2.0b/KERNEL_HOT_RELOAD_COVERAGE.md": {
+      "sha256": "2aab60f2aaf720153110517bd0ae7a584f5bcc1e468e8efc4cfe42895dda6850",
+      "size_bytes": 4129
+    },
+    "reports/m2.0b/STATE_PRESERVATION_EVIDENCE.md": {
+      "sha256": "ad95c241d8a639cf1d2d0e8356a600b78f5ccf7517da7b17b9f60a749e92a82e",
+      "size_bytes": 4965
+    },
+    "reports/m2.0b/OVERHEAD_ATTRIBUTION.md": {
+      "sha256": "f669edee6b74ce63078b88403825feabf21dc501b4077c84cea23b4b033bdfda",
+      "size_bytes": 5285
+    },
+    "reports/m2.0b/DIAGNOSTIC_BENCHMARK.md": {
+      "sha256": "4c0b147dc93dbc5deefe2e3db428522c011128886af78094b01c01d02f4ccf7a",
+      "size_bytes": 4986
+    },
+    "reports/m2.0b/RSI_ITERATION_COST_ANALYSIS.md": {
+      "sha256": "c9fa540fe9a55e903187af89b1e7e50f368c2ca8901446b3dfe404b2c13d56d8",
+      "size_bytes": 5372
+    },
+    "reports/m2.0b/CORRECTNESS_REQUALIFICATION.md": {
+      "sha256": "0deff62f84725b01b20ce3f0b325503b7fc78d1928135437726837c3f8cfff32",
+      "size_bytes": 3143
+    },
+    "reports/m2.0b/COMPATIBILITY_CHANGES.md": {
+      "sha256": "5b61a6cbf7fc55bee64ae93464c17126742e60e09bf805a1afd3900a004c6cfc",
+      "size_bytes": 6259
+    },
+    "reports/m2.0b/INDEPENDENT_AUDIT_VERIFICATION.json": {
+      "sha256": "1f4bfb399df6db74f8bab2ee5916e1ea3274c57e5194c11eba21aafe80660b77",
+      "size_bytes": 118960
+    },
+    "experiments/m2.0b/ledger.json": {
+      "sha256": "6b512533175db054845094a2e614e56efce899284bcbe38fbda7a148b3ccea76",
+      "size_bytes": 11712
+    },
+    "docs/m2.0b/HANDOFF_M2_1.md": {
+      "sha256": "dfa7f01dd3a6d2d13545e459af06addf4bfe9302e8d373a8f934a2f46dc399ea",
+      "size_bytes": 5341
+    }
+  }
+}

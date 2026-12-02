@@ -1,0 +1,151 @@
+schema_version: 1
+campaign: RSI-001
+milestone: M2.0B
+created_utc: "2026-12-02T11:00:32Z"
+phase: "Phase 1 — Isolated Environment Preparation"
+status: CPU_QUALIFIED
+
+frozen_environment_unchanged:
+  vllm_image: "vllm/vllm-openai@sha256:13e92fcd97268013d13d07fb97d80803227cf0beae0161f8dce95a8200eaafb0"
+  vllm_version: "0.33.0rc1.dev573+g40941f2c4.d20261103"
+  vllm_commit: 40941f2c4ba96fba0a7e282a5355e89cd74d9ac5
+  python_in_image: "3.12.3"
+  image_modified: false
+  image_rebuilt: false
+  system_packages_modified: false
+  cuda_torch_nccl_flashmla_flashinfer_changed: false
+  model_weights_modified: false
+  model_weight_downloads: 0
+
+rsipod_install:
+  repository: "https://github.com/hao-ai-lab/rsipod"
+  commit: bd7ac16d481190080b712659d080427b2d3476f0
+  tree: 26d1b7fd8a2243dfd73115d57e4b3040417249f8
+  package_version: "0.1.0"
+  license: Apache-2.0
+  python_requires: ">=3.11"
+  dependencies: []
+  source_checkout: "runs/m2.0b/upstream/rsipod (gitignored)"
+  source_manifest: "baselines/rsipod/source-manifest.json"
+  source_integrity: "211/211 materialized files match pinned Git blob SHA1; Lean proof folder excluded"
+  install_method: "python3 -m venv --without-pip + rsipod-src.pth path overlay"
+  venv: ".venv/rsipod (gitignored)"
+  host_python: "3.12.3"
+  network_used_for_install: false
+  system_site_packages_modified: false
+  install_time_s: 0.03
+  disk:
+    source_bytes: 8106373
+    venv_bytes: 14608
+    total_mib: 7.75
+    root_free_gib_before: 162
+    root_free_gib_after: 162
+  source_diff_from_upstream: >-
+    ONE bounded compatibility patch: baselines/rsipod/compat/0001-dp-engine-core-loop-hook.patch
+    (registers the control-channel loop wrapper on DPEngineCoreProc.run_busy_loop). No other
+    source changes; no inference semantics changed. A generated sitecustomize.py outside the
+    upstream tree is also used (see compatibility_changes).
+  compatibility_patch:
+    file: baselines/rsipod/compat/0001-dp-engine-core-loop-hook.patch
+    lines: 70
+    reason: "Frozen vLLM DPEngineCoreProc overrides run_busy_loop; upstream hook patched EngineCoreProc only."
+    validation: "adapter.test_host 13/13 PASS; full adapter suite 121 tests, same 2 environment failures."
+    inference_semantics_changed: false
+  compatibility_changes:
+    - generated_hook: "runs/m2.0b/rsipod/hooks/sitecustomize.py (self-contained sys.path + default RSIPOD_KERNEL_DIR)"
+    - source_patch: "baselines/rsipod/compat/0001-dp-engine-core-loop-hook.patch"
+
+adapter_injection_mechanism:
+  engine: vLLM
+  adapter_path: "repos/vllm/livelab/adapter"
+  pythonpath_in_container:
+    - "/opt/rsipod/core/livelab"
+    - "/opt/rsipod/repos/vllm/livelab"
+    - "/opt/rsipod-site"        # generated sitecustomize.py
+  sitecustomize: "import os; if os.environ.get('RSIPOD_KERNEL_DIR'): import adapter.host"
+  env:
+    RSIPOD_KERNEL_DIR: "/rsipod-ctl"
+    RSIPOD_LIVELAB: "/opt/rsipod/core/livelab"
+  vllm_flag: "--worker-extension-cls adapter.worker_ext.KernelWorkerExtension"
+  distributed_executor_backend: "mp (vLLM default for DP4; workers are separate processes)"
+  control_channel: "file channel: /rsipod-ctl/ctl.json -> /rsipod-ctl/reply/<seq>.json"
+  host_scope: "engine-core process of DP rank 0 only (upstream design)"
+  model_mount: "read-only, unchanged from B1A"
+  gpu_isolation: "unchanged B1A Docker UUID allowlist, non-root, cap-drop=ALL, no-new-privileges"
+
+compatibility_imports:
+  container: "frozen vLLM image, 0 GPUs, no CUDA initialization"
+  result: "10/10 adapter modules import"
+  modules:
+    - {module: adapter.host, result: PASS}
+    - {module: adapter.side, result: PASS}
+    - {module: adapter.worker_ext, result: PASS}
+    - {module: adapter.graphs, result: PASS}
+    - {module: adapter.recapture, result: PASS}
+    - {module: adapter.native, result: PASS}
+    - {module: adapter.pointer_swap, result: PASS}
+    - {module: adapter.graph_guard, result: PASS}
+    - {module: adapter.client, result: PASS}
+    - {module: adapter.conformance_lab, result: PASS}
+  frozen_vllm_apis_present:
+    - vllm.v1.engine.core.EngineCoreProc
+    - vllm.v1.engine.core.DPEngineCoreProc
+    - vllm.v1.engine.core.DPMoEEngineCoreActor
+    - vllm.config.ParallelConfig.data_parallel_size
+    - vllm.config.ParallelConfig.data_parallel_rank
+    - vllm.compilation.cuda_graph.CUDAGraphWrapper
+    - vllm.compilation.breakable_cudagraph.BreakableCUDAGraphWrapper
+    - vllm.v1.worker.worker_base.WorkerWrapperBase.init_worker(worker_extension_cls)
+    - vllm.config.SpeculativeConfig(method='dspark')
+    - vllm.v1.worker.gpu_model_runner.GPUModelRunner(propose_draft_token_ids, take_draft_token_ids)
+
+cpu_test_matrix:
+  doctor:
+    command: "python -m rsipod doctor"
+    result: "core kernel 9/9, conformance 11/11, labs 2/2 ok, 0 GPU import violations"
+    status: PASS
+    log: "runs/m2.0b/logs/rsipod_doctor.log"
+  toy_conformance:
+    command: "python -m rsipod conformance toy"
+    result: "c0-c10 11/11 as expected"
+    status: PASS
+    log: "runs/m2.0b/logs/rsipod_conformance_toy.log"
+  kernel_unit_tests:
+    command: "python -m unittest discover -s core/livelab/kernel -t core/livelab"
+    result: "205 tests, 4 skipped, 0 failures"
+    status: PASS
+    log: "runs/m2.0b/logs/cpu_kernel_tests.log"
+  conformance_unit_tests:
+    command: "python -m unittest discover -s core/livelab/conformance -t core/livelab"
+    result: "7 tests, 0 failures"
+    status: PASS
+    log: "runs/m2.0b/logs/cpu_conformance_tests.log"
+  adapter_golden_tests:
+    command: "python -m unittest discover -s repos/vllm/livelab/adapter -t repos/vllm/livelab (inside frozen image)"
+    result: "121 tests, 2 failures (identical before and after the DP compatibility patch)"
+    status: PASS_WITH_ENVIRONMENT_FAILURES
+    failures:
+      - test: "test_install_and_fresh_check_accept_stacked_unified_diffs_and_refuse_stale_diff"
+        cause: "frozen image has no 'git' binary; upstream documents that diff patches require git. Full-text patches (our path) do not."
+        classification: ENVIRONMENT_ARTIFACT
+      - test: "test_background_build_concurrency_sigterm_ignoring_cancel_and_spec_path"
+        cause: "background native-build subprocess survived cancel() inside the container PID namespace"
+        classification: ENVIRONMENT_SPECIFIC_NOT_SERVING_PATH
+    log: "runs/m2.0b/logs/adapter_golden_tests.log"
+  rsipod_control_plane_tests:
+    command: "python -m unittest discover -s core/livelab/rsipod -t core/livelab"
+    result: "226 tests, 19 failures + 1 error, all in tests that require the full multi-engine repo (Megatron, FastVideo, SGLang, ...)"
+    status: NOT_APPLICABLE_TO_VLLM_SUBSET
+    classification: "The M2.0B audit materializes only the vLLM adapter; doctor/list/preflight tests assert >=7 engine manifests. These are source-subset artifacts, not runtime defects."
+    log: "runs/m2.0b/logs/cpu_rsipod_tests.log"
+  forksafe_tests:
+    command: "python -m unittest test_forksafe (from core/livelab)"
+    result: "33 tests, 1 failure, 1 skipped"
+    status: ENVIRONMENT_SPECIFIC
+    failure: "test_audit_system_environment_reports_all_four_hazards_and_clean_pass"
+    cause: "host has 512 CPUs; the environment audit reports thread_oversubscription in addition to the fake sysfs hazards the test expects"
+    log: "runs/m2.0b/logs/cpu_forksafe_tests.log"
+
+next_gate:
+  phase_2: "DP4 participant manifest + adapter ping/refusal on a live B1P deployment"
+  known_blocker: "Pinned adapter refuses every transaction at data parallel >1 (host.py parallel(); host.py _on_loop_start; recapture.py). DP4 all-rank hot patching is unsupported upstream."

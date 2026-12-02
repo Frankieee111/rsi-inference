@@ -2,11 +2,81 @@ schema_version: 1
 campaign:
   id: RSI-001
   title: "DeepSeek V4.1 Flash on 4x NVIDIA B200 — InferenceX baseline reproduction and budget-bounded optimization"
-  status: BASELINE_FROZEN_AWAITING_M2_APPROVAL
-  milestone: M1_BASELINE_COMPLETE
+  status: M2_0B_COMPLETE_AWAITING_OWNER_SELECTION
+  milestone: M2.0B
+  previous_milestone: M1.1_BASELINE_ALIGNMENT_COMPLETE
+  suspended_milestone: M2.0_RSINFER_SUSPENDED_BY_OWNER
   created: "2026-12-01"
   protocol: docs/RSI_PROTOCOL.md
   budget_policy: docs/OPTIMIZATION_BUDGET_POLICY.md
+
+m2_0b:
+  title: "RSIPod Integration, Compatibility and Overhead Qualification"
+  type: INFRASTRUCTURE_QUALIFICATION
+  objective: >-
+    Determine whether Hao AI Lab's RSIPod can be integrated with the exact frozen
+    B1A vLLM revision and image while preserving DeepSeek V4.1 Flash-1017, DSpark,
+    DP4/EP4, prefix caching, the Rust frontend, the external vllm-router and the
+    existing CUDA Graph path, and whether it enables safe verified all-rank live
+    patching without model reload.
+  candidate_repository: "https://github.com/hao-ai-lab/rsipod"
+  candidate_upstream_lock: baselines/rsipod/upstream-lock.yaml
+  baseline_id: B1A-dsv41flash-1017-vllm-b200-4gpu-dp4-ep4-router-c66
+  proposed_baseline_id: B1P-dsv41flash-1017-vllm-b200-4gpu-dp4-ep4-rsipod-c66
+  status: COMPLETED_AWAITING_OWNER_SELECTION
+  result:
+    serving_compatibility: PARTIAL          # serving preserved; control plane needs the bounded DP-loop patch
+    distributed_hot_patch: UNSUPPORTED      # adapter reaches only DP rank 0 + its own worker
+    kernel_hot_patch: NOT_TESTED
+    correctness_qualification: UNQUALIFIED  # NOT_TESTED: early stop before formal requalification
+    performance_qualification: INCONCLUSIVE # only a 900 s diagnostic; no formal 3,600 s runs
+    infrastructure_recommendation: RETAIN_NATIVE_VLLM
+    key_blocker: >-
+      The pinned RSIPod kernel commits inside one engine-core gap and refuses DP>1
+      transactions (participant_missing for dp1-dp3). The frozen engine has four
+      independent DP engine cores and an EP group spanning all four workers. Safe
+      all-rank patching would require a cross-engine-core transaction coordinator
+      (or vLLM DP-pause integration), i.e. major upstream development outside the
+      approved bounded-adapter scope.
+    compatibility_patch: baselines/rsipod/compat/0001-dp-engine-core-loop-hook.patch
+    source_patch_count: 1
+    weight_downloads: 0
+  authorization:
+    policy: STANDING_FRESH_48H_GPU_WINDOW
+    approved_physical_indices: [0, 1, 2, 3]
+    protected_physical_indices: [4, 5, 6, 7]
+    start_utc: "2026-12-02T10:26:10Z"
+    hard_deadline_utc: "2026-12-04T10:26:10Z"
+    mandatory_cutoff_utc: "2026-12-04T09:56:10Z"
+    cleanup_reserve_minutes: 30
+    additional_confirmation_required: false
+  budgets:
+    approval_status: APPROVED_BY_OWNER
+    preferred_gpu_hours: 36
+    hard_gpu_hours: 48
+    host_dram_gib: 256
+    min_root_fs_free_gib: 100
+    full_rsipod_model_launches: 4
+    fresh_native_vllm_control_launches: 2
+    compatibility_repair_attempts_per_issue: 2
+    total_bounded_adapter_fixes: 3
+    short_diagnostic_benchmarks: 6
+    rsipod_formal_benchmarks: 5
+    profiling_captures: 2
+    live_patch_experiment_classes: 4
+    repetitions_per_supported_patch_class: 3
+  ledger: experiments/m2.0b/ledger.json
+  report: reports/M2.0B_RSIPOD_QUALIFICATION_REPORT.md
+  handoff: docs/m2.0b/HANDOFF_M2_1.md
+  final_status_fields:
+    campaign_status: COMPLETED
+    serving_compatibility: PARTIAL
+    performance_qualification: INCONCLUSIVE
+    correctness_qualification: UNQUALIFIED   # NOT_TESTED; no relaxed threshold
+    distributed_hot_patch: UNSUPPORTED
+    kernel_hot_patch: NOT_TESTED
+    infrastructure_recommendation: RETAIN_NATIVE_VLLM
+    infrastructure_selection_status: PENDING_OWNER_DECISION
 
 objective:
   description: >-
@@ -100,7 +170,7 @@ attempt_policy:
     - unbounded_benchmark_repetition
 
 budgets:
-  approval_status: NOT_APPROVED     # nothing below is authorized yet
+  approval_status: NOT_APPLICABLE_DURING_M2_0B   # M2.0B uses m2_0b.budgets (APPROVED_BY_OWNER)
   m0_gpu_hours: 0
   gpu_hours_total: 240
   gpu_hours:
@@ -171,9 +241,9 @@ stop_conditions:
   - unresolved_baseline_or_environment_blocker
 
 result:
-  campaign_status: NOT_STARTED
+  campaign_status: M2_0B_COMPLETED_AWAITING_OWNER_SELECTION
   target_status: NOT_EVALUATED
-  final_report: null
+  final_report: reports/M2.0B_RSIPOD_QUALIFICATION_REPORT.md
 
 evidence:
   m0_report: reports/M0_PREPARATION_REPORT.md

@@ -3,7 +3,7 @@
   "campaign": "RSI-001",
   "milestone": "M2.0B",
   "baseline_id": "B1P-dsv41flash-1017-vllm-b200-4gpu-dp4-ep4-rsipod-c66",
-  "frozen_utc": "2026-12-02T12:13:58Z",
+  "frozen_utc": "2026-12-02T12:15:09Z",
   "campaign_status": "COMPLETED",
   "serving_compatibility": "PARTIAL",
   "performance_qualification": "INCONCLUSIVE",
@@ -65,8 +65,8 @@
       "size_bytes": 769
     },
     "reports/M2.0B_RSIPOD_QUALIFICATION_REPORT.md": {
-      "sha256": "8005d35af86ffa7a74eafb082223ada6823ac3ea8665d258f6d01f0831cbe3bc",
-      "size_bytes": 16371
+      "sha256": "fb58fcc4056b8aff0447203bea26512b44c9eaebb512f89eb091615decb647a3",
+      "size_bytes": 16564
     },
     "reports/m2.0b/RSIPOD_UPSTREAM_AUDIT.md": {
       "sha256": "c2fd89583825abbe4d68a6a2b261c8068980588765f2b9db96dcff71a1e560d8",

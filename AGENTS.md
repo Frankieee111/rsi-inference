@@ -36,6 +36,8 @@ Build a **budget-bounded, hardware-grounded, correctness-preserving autonomous L
 
 ### 3.1 Standing GPU authorization policy (owner-approved, permanent)
 
+> **Source:** the project owner's M2.0B task specification §3 (committed at `prompts/M2.0B_RSIPod_Qualification.md`, commit `0942f40`). This section restates it so every agent sees it without reopening the prompt.
+
 Physical **GPU 0–3** are exclusively allocated to RSI-001 on a long-term basis. Unless the owner explicitly specifies otherwise:
 
 - Each newly requested experiment or milestone receives a **fresh 48-hour wall-clock GPU authorization window**.

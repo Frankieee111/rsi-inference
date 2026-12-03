@@ -94,13 +94,28 @@ Candidates must come from measured bottlenecks in the **actual baseline** (Profi
 
 Every campaign ends with a report containing baseline, candidate/attempt ledger, correctness evidence, best-so-far patch, negative results, resource usage, incidents, and unresolved questions. `Campaign Status` and `Target Status` are independent: e.g. `COMPLETED` / `NOT_ACHIEVED` is a valid delivery. Missing the +10 % target is not a failure; skipping the report or correctness is.
 
-## 11. Git hygiene
+## 11. Git hygiene and standing publication policy
 
 - Never commit model weights, container images, large logs/traces, caches, secrets, SSH/API keys, internal IPs/hostnames, GPU UUIDs, or real local paths.
 - Real host paths/UUIDs live in gitignored `configs/local/*.yaml`.
 - Keep third-party code out of Git history; use manifests/commits and fetch scripts under `external/`.
 - Protect user changes; no force push; no destructive history rewriting.
 - Preserve upstream provenance and licenses (`THIRD_PARTY_NOTICES.md`, `skills/SOURCES.yaml`).
+
+### 11.1 Standing publication authorization (owner-approved, 2026-12-03)
+
+The project owner grants a standing authorization for routine publication of sanitized project deliverables to the public GitHub repository `https://github.com/Frankieee111/rsi-inference`. Unless the owner explicitly says otherwise:
+
+- After every completed milestone, commit the milestone deliverables (reports, ledgers, source patches, sanitized artifacts, handoffs) to `main`, create an annotated milestone tag, and push `main` and the new tag(s) to `origin`.
+- No further per-push or per-milestone publication confirmation is required for routine sanitized deliverables.
+- Do **not** create GitHub Releases for ordinary milestones. A release requires explicit owner direction.
+- The mandatory pre-publication gates still apply before every push:
+  1. sensitive-data scan: no credentials/tokens/private keys, internal IPs or hostnames, GPU UUIDs/serials, real local paths, container IDs, model weights, or unsanitized logs/traces;
+  2. large-file and license/provenance check;
+  3. campaign correctness/gates complete; the delivery gate is set to PASS only after remote verification.
+- Preserve history: no force push, no tag overwrite, no history rewriting. If a sanitization defect is found after a commit, fix forward in a new commit and disclose the residual historical exposure in the delivery record.
+- Stage explicit files; never `git add -A`/`git add .` over runtime directories. Raw traces, logs, and checkouts remain gitignored.
+- Remote verification is mandatory: confirm the pushed branch head and tag object SHAs with `git ls-remote` (or `gh api`), then record them in the campaign configuration and the delivery record.
 
 ## 12. Current milestone
 
@@ -114,5 +129,5 @@ M2.1 is complete. Stop before M2.2 until explicit owner direction:
 - Do **not** resume RSInfer optimization or RSIPod DP4 live-patching development.
 - Do **not** claim `K01_a1` or any unverified candidate as promoted; `B1A` remains the sole authoritative verified baseline.
 - Do **not** begin M2.2 automatically or launch new GPU workloads without an authorized M2.2 milestone.
-- Do **not** push commits/tags to public `origin` without explicit owner publication approval.
+- Public pushes of routine sanitized milestone deliverables are standing-authorized by §11.1; still never publish credentials, private infrastructure identifiers, model weights, or unsanitized artifacts, and do not create GitHub Releases for ordinary milestones.
 - Do **not** replace the original vLLM engine, modify model weights, access protected GPUs 4–7, alter host/Docker/Kubernetes/clocks/power, or relax correctness gates.

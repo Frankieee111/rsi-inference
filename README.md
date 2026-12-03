@@ -12,7 +12,7 @@ A **budget-bounded, hardware-grounded, correctness-preserving** workflow for opt
 | Matched Formal Control (`3× 3,600 s`, `C=66`) | InferenceX **`3,428.44 tok/s`** (`CV 0.016%`, `-0.033%` vs Frozen B1A `3,429.57`), AIPerf **`3,415.89 tok/s`**, TTFT `1.940 s`, ITL `3.682 ms`, `0` errs |
 | Candidate Search (`8/8` slots, `12/24` attempts) | `F01`: Pareto `+2.18%..+2.53%` tput / `-37%..-53%` TTFT but `+5.36%..+17.9%` ITL; `F02`/`F03`/`F04`: within noise (`-0.59%..+0.34%`); `K02`/`K03`: gated cleanly at 1-GPU; `K04`: `+80.6%` local / `-0.36%` E2E; `K01_a1`: `+15.32%` local, `+0.67%` 2×900s provisional -> **`-0.073%` (`3,425.93 tok/s`) on 3×3,600s** (rejected, rolled back to `B1A`) |
 | Authoritative Restored `B1A` Correctness (`block`) | `GSM8K 5-shot (n=1,319)`: **`97.42%`** strict (`1,285/1,319`, `Δ = 0.0`), **`97.35%`** flex, Real DSpark AL **`3.0164`**; `8/8` functional, `8/8` numerical parity (`max_lp_diff = 0.0`), `7/7` encoding + live `/tokenize`, `2/2` `lang_03 c=1` probe PASS |
-| Resources, Cleanup & Delivery | **`47.1135 GPUh`** across 41 sessions (`12.72 h` wall clock), GPUs 0–3 released (`0 MiB`), GPUs 4–7 untouched, `/` free `136+ GiB`; local tag `m2.1-native-vllm-rsi-v0.1.0`; public push awaits owner confirmation |
+| Resources, Cleanup & Delivery | **`47.1135 GPUh`** across 41 sessions (`12.72 h` wall clock), GPUs 0–3 released (`0 MiB`), GPUs 4–7 untouched, `/` free `136+ GiB`; annotated tag `m2.1-native-vllm-rsi-v0.1.0`; publication authorized and push/remote verification in progress (`reports/M2_GITHUB_DELIVERY.md`) |
 
 ## What M2.0B established (RSIPod vs frozen B1A)
 
@@ -57,7 +57,7 @@ See `reports/M2.0B_RSIPOD_QUALIFICATION_REPORT.md`, `reports/m2.0b/RSIPOD_UPSTRE
 | `CLAUDE.md` | Claude Code entry point (imports AGENTS.md) |
 | `docs/RSI_PROTOCOL.md` | Baseline-first, correctness-first, candidate/attempt, measurement and rollback rules |
 | `docs/OPTIMIZATION_BUDGET_POLICY.md` | Budget categories and proposed RSI-001 budgets (all PROPOSED; M0 = 0 GPU-hours) |
-| `configs/campaigns/RSI-001.yaml` | Machine-readable campaign definition (NOT_STARTED) |
+| `configs/campaigns/RSI-001.yaml` | Machine-readable campaign definition (M2.1 complete; standing publication policy) |
 | `docs/m0/` | Environment, model, baseline audit, skill audit, isolation plan, M1 handoff |
 | `baselines/inferencex/` | Frozen reference recipe, manifest, guarded launch/benchmark scripts |
 | `baselines/aligned/` | Frozen B1A baseline (authoritative performance/correctness reference) |
@@ -106,4 +106,6 @@ The reference launch/benchmark scripts are guarded and refuse to run without exp
 
 ## License and provenance
 
-Third-party skills retain their upstream licenses and commits; see `THIRD_PARTY_NOTICES.md` and `skills/SOURCES.yaml`. No model weights, container images or full upstream repositories are tracked in Git.
+Third-party skills retain their upstream licenses and commits; see `THIRD_PARTY_NOTICES.md` and `skills/SOURCES.yaml`. No model weights, container images or full upstream repositories are tracked in Git. Third-party-derived patches and staged evaluation files are attributed in `THIRD_PARTY_NOTICES.md` (Apache-2.0; license text at `LICENSES/Apache-2.0.txt`).
+
+Project-authored content is © the repository owner. No outbound project-wide license has been selected yet; the owner should add a repo-root `LICENSE` before external reuse.

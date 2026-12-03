@@ -50,7 +50,7 @@ Raw request-level benchmark evidence remains under `runs/m2.0b/*/bench900/aiperf
 
 | Check | Result |
 |---|---|
-| Sensitive scan (real GPU UUIDs, `/home` paths, internal IPs) in staged files | **PASS** (0 findings; see final checks output) |
+| Sensitive scan (real GPU UUIDs, `/home` paths, internal IPs) in staged files | **PASS with disclosed limitation** — the original M2.0B scanner excluded its own script and used an account-specific home-path pattern. The independent pre-publication audit (2026-12-03) found 0 credentials, 0 GPU UUIDs, 0 private IPs, and 2 tracked account-name literals (one already public since M0, one in `scripts/m2_0b_final_checks.sh`); both are sanitized at the tip. See `reports/M2_GITHUB_DELIVERY.md`. |
 | Large-file scan (>10 MiB tracked) | **PASS** (0 files) |
 | Secret scan | **PASS** (0 findings) |
 | Git diff review | **PASS** (reviewed before commit) |

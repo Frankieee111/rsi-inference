@@ -169,36 +169,51 @@ def check_markdown_links(files: list[Path]) -> None:
         ok(f"markdown links resolve ({len(md_files)} files)")
 
 
+# Public, generic detector patterns. Host/account/tenant-specific literals live in
+# the gitignored configs/local/sensitive_patterns.local.yaml overlay so this file
+# never commits the identifiers it is meant to find.
 SENSITIVE_PATTERNS = [
     (re.compile(r"\b(?:10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3})\b"), "private IPv4"),
-    (re.compile(r"\bb200sys\d*\b"), "internal hostname"),
     (re.compile(r"\bGPU-[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-"), "GPU UUID"),
-    (re.compile(r"/home/(?:models|xinyuli)\b"), "real local path"),
-    (re.compile(r"\blarep-"), "foreign container name"),
-    (re.compile(r"deepseekv41sg-predictor"), "production service name"),
+    (re.compile(r"/home/[a-z0-9_.-]+/"), "real local path"),
     (re.compile(r"\b(?:ghp|gho|ghu|ghs)_[A-Za-z0-9]{20,}\b"), "GitHub token"),
     (re.compile(r"\bsk-[A-Za-z0-9]{20,}\b"), "API key"),
     (re.compile(r"BEGIN (?:OPENSSH|RSA|EC) PRIVATE KEY"), "private key"),
     (re.compile(r"(?i)\bpassword\s*[:=]\s*\S+"), "password literal"),
 ]
 ALLOWED_SENSITIVE = {"127.0.0.1", "0.0.0.0", "255.255.255.255"}
+LOCAL_SENSITIVE_FILE = ROOT / "configs" / "local" / "sensitive_patterns.local.yaml"
+
+
+def load_local_sensitive_patterns() -> list[tuple[re.Pattern[str], str]]:
+    """Load host/account-specific detector patterns from the gitignored overlay."""
+    if not LOCAL_SENSITIVE_FILE.is_file():
+        warn("local sensitive-pattern overlay absent; host/account-specific checks skipped")
+        return []
+    import yaml
+
+    data = yaml.safe_load(LOCAL_SENSITIVE_FILE.read_text(encoding="utf-8")) or {}
+    patterns: list[tuple[re.Pattern[str], str]] = []
+    for item in data.get("patterns", []):
+        patterns.append((re.compile(item["regex"]), item.get("label", "local identifier")))
+    ok(f"loaded {len(patterns)} local sensitive-pattern overlay rule(s)")
+    return patterns
 
 
 def check_sensitive(files: list[Path]) -> None:
     section("Sensitive-data scan (tracked files)")
     hits = 0
+    patterns = SENSITIVE_PATTERNS + load_local_sensitive_patterns()
     for p in files:
         if p.is_symlink() or not p.is_file():
             continue
         if not p.is_relative_to(ROOT):
             continue
-        if p == Path(__file__).resolve():
-            continue  # this file contains the detection patterns themselves
         try:
             text = p.read_text(encoding="utf-8", errors="ignore")
         except OSError:
             continue
-        for pat, label in SENSITIVE_PATTERNS:
+        for pat, label in patterns:
             for m in pat.finditer(text):
                 value = m.group(0)
                 if value in ALLOWED_SENSITIVE:

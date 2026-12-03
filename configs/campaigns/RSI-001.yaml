@@ -9,6 +9,23 @@ campaign:
   created: "2026-12-01"
   protocol: docs/RSI_PROTOCOL.md
   budget_policy: docs/OPTIMIZATION_BUDGET_POLICY.md
+  publication:
+    policy: STANDING_OWNER_AUTHORIZATION
+    authorized_by: "Owner directive 2026-12-03"
+    auto_commit_and_push_after_completed_milestone: true
+    annotated_milestone_tags: true
+    github_releases_for_ordinary_milestones: false
+    per_push_confirmation_required: false
+    remote: "https://github.com/Frankieee111/rsi-inference"
+    history_rewrite: FORBIDDEN
+    pre_publication_checks:
+      - sensitive_data_scan
+      - large_file_scan
+      - license_and_provenance_check
+      - campaign_gates_complete
+    remote_verification_required: true
+    delivery_record: reports/M2_GITHUB_DELIVERY.md
+    protocol: docs/RSI_PROTOCOL.md#13-publication-and-github-delivery
 
 m2_1:
   title: "Native vLLM RSI Optimization Campaign"
@@ -62,7 +79,7 @@ m2_0b:
   candidate_upstream_lock: baselines/rsipod/upstream-lock.yaml
   baseline_id: B1A-dsv41flash-1017-vllm-b200-4gpu-dp4-ep4-router-c66
   proposed_baseline_id: B1P-dsv41flash-1017-vllm-b200-4gpu-dp4-ep4-rsipod-c66
-  status: COMPLETED_AWAITING_OWNER_SELECTION
+  status: COMPLETED_AWAITING_OWNER_SELECTION   # recorded at M2.0B close; the M2.1 campaign then selected RETAIN_NATIVE_VLLM (m2_1.infrastructure_selection)
   result:
     serving_compatibility: PARTIAL          # serving preserved; control plane needs the bounded DP-loop patch
     distributed_hot_patch: UNSUPPORTED      # adapter reaches only DP rank 0 + its own worker
@@ -115,7 +132,7 @@ m2_0b:
     distributed_hot_patch: UNSUPPORTED
     kernel_hot_patch: NOT_TESTED
     infrastructure_recommendation: RETAIN_NATIVE_VLLM
-    infrastructure_selection_status: PENDING_OWNER_DECISION
+    infrastructure_selection_status: PENDING_OWNER_DECISION   # historical M2.0B close state; superseded by the M2.1 RETAIN_NATIVE_VLLM selection
 
 objective:
   description: >-

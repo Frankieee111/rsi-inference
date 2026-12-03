@@ -37,7 +37,16 @@ echo "== 5. GPU state =="
 nvidia-smi --query-gpu=index,memory.used,utilization.gpu --format=csv,noheader | head -8
 
 echo "== 6. Tracked-file sensitive scan =="
-git ls-files -z | grep -zvE '^scripts/m2_0b_final_checks\.sh$' | xargs -0 grep -nIE 'GPU-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|/home/xinyuli/|172\.16\.[0-9]+\.[0-9]+|10\.[0-9]+\.[0-9]+\.[0-9]+' 2>/dev/null | head -20 || true
+# Generic patterns only: this scanner must not embed the identifiers it detects.
+# The actual local home path is matched from $HOME at runtime.
+while IFS= read -r -d '' f; do
+  grep -nIE 'GPU-[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|/home/[[:lower:][:digit:]_.-]+/|192\.168\.[0-9]+\.[0-9]+|172\.(1[6-9]|2[0-9]|3[01])\.[0-9]+\.[0-9]+|10\.[0-9]+\.[0-9]+\.[0-9]+' -- "$f" 2>/dev/null || true
+done < <(git ls-files -z)
+if [[ -n "${HOME:-}" ]]; then
+  while IFS= read -r -d '' f; do
+    grep -nF -- "$HOME/" "$f" 2>/dev/null || true
+  done < <(git ls-files -z)
+fi
 
 echo "== 7. Large tracked files (>10 MiB) =="
 git ls-files -z | xargs -0 -I{} sh -c 's=$(stat -c%s "{}" 2>/dev/null || echo 0); [ "$s" -gt 10485760 ] && echo {} $s' | head -20 || true

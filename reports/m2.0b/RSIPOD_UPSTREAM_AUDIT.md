@@ -172,7 +172,7 @@ This patch is necessary just to reach the DP>1 refusal; it does **not** make all
 
 ## 6. Official skills and provenance
 
-The upstream agent skill is `core/agents/livelab_overview.md` (frontmatter name `livelab`), with the fuller reference at `.claude/skills/rsipod/SKILL.md`. Both are Apache-2.0. M2.0B registers them in the project skill inventory (`skills/SOURCES.yaml`, `skills/rsipod-upstream/SKILL.md`) and in the agent discovery directories, preserving provenance and license. Actual runtime discovery is verified separately in `reports/m2.0b/ENVIRONMENT_QUALIFICATION.md`.
+The upstream agent skill is `core/agents/livelab_overview.md` (frontmatter name `livelab`), with the fuller reference at `.claude/skills/rsipod/SKILL.md`. Both are Apache-2.0. M2.0B registers the vendored `livelab` skill in the project skill inventory (`skills/SOURCES.yaml`, `skills/rsipod-livelab/SKILL.md`) and in the agent discovery directories, preserving provenance and license. Actual runtime discovery is verified separately in `reports/m2.0b/ENVIRONMENT_QUALIFICATION.md`.
 
 ---
 

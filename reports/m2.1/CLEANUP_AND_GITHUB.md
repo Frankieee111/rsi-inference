@@ -44,7 +44,7 @@
 - **Frozen `B1A` (`baselines/aligned/`):** `15/15` SHA256 PASS (`git diff baselines/aligned` empty).
 - **Phase 17 Rule:** `baselines/optimized/m2.1/` does **not** exist (`NO_VERIFIED_IMPROVEMENT`, `final_baseline: B1A`).
 - **YAML / JSON / JSONL Validation:** All modified YAML, JSON, and JSONL files parsed cleanly.
-- **Sensitive-Data & Large-File Scan:** `0` GPU UUIDs, `0` `/home/<user>` user paths, `0` credentials/tokens, `0` tracked/staged files `> 5 MiB`.
+- **Sensitive-Data & Large-File Scan:** `0` GPU UUIDs, `0` credentials/tokens, `0` tracked/staged files `> 5 MiB`. Two tracked account-name literals were found by the independent pre-publication audit (2026-12-03): `scripts/validate_m0.py:176` (already public since M0) and `scripts/m2_0b_final_checks.sh:40` (M2.0B scanner, self-excluded); both are sanitized at the tip. See `reports/M2_GITHUB_DELIVERY.md`.
 
 ---
 
@@ -52,4 +52,4 @@
 
 - **Branch:** `main`
 - **Annotated Milestone Tag:** `m2.1-native-vllm-rsi-v0.1.0`
-- **Public Remote (`origin`):** `git@github.com:Frankieee111/rsi-inference.git` — **NOT PUSHED** (`BLOCKED_BY_PUBLICATION_APPROVAL`; awaiting explicit owner confirmation before `git push origin main m2.1-native-vllm-rsi-v0.1.0`).
+- **Public Remote (`origin`):** `git@github.com:Frankieee111/rsi-inference.git` — **PUBLICATION AUTHORIZED; PUSH PENDING REMOTE VERIFICATION**. Push `main` plus both pending annotated tags: `git push origin main m2.0b-rsipod-qualification-v0.1.0 m2.1-native-vllm-rsi-v0.1.0`. The status is changed to `PUSHED` only after remote verification.

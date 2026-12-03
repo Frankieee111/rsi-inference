@@ -1,6 +1,6 @@
 # RSI Protocol — Autonomous LLM Inference Optimization
 
-> Version: 0.1.0 (M0). Applies to every RSI campaign in this repository.
+> Version: 0.2.0 (2026-12-03). Applies to every RSI campaign in this repository.
 > This document defines *how* optimization campaigns run. Machine-readable budgets live in `configs/campaigns/<id>.yaml` and are governed by `docs/OPTIMIZATION_BUDGET_POLICY.md`.
 
 ## 1. Scope and principles
@@ -165,3 +165,24 @@ Every campaign report includes:
 ## 12. M0-specific rules
 
 M0 is preparation only: zero GPU-hours, no model downloads, no inference service launch, no kernel execution, no profiling capture, and no production-service changes. Any M0 document that claims runtime validation is invalid.
+
+## 13. Publication and GitHub delivery
+
+The project owner grants a standing authorization for routine publication of sanitized deliverables to the public repository `https://github.com/Frankieee111/rsi-inference` (see `AGENTS.md` §11.1). No per-push confirmation is required for routine sanitized project deliverables.
+
+After a milestone completes:
+
+1. Confirm every campaign gate is complete and correctness evidence is recorded. A publication never substitutes for a failed gate.
+2. Run the pre-publication checks:
+   - **Sensitive data:** no credentials/tokens/private keys, internal IPs or hostnames, GPU UUIDs/serials, real local paths, foreign container IDs, model weights, or unsanitized logs/traces.
+   - **Large files:** no tracked file above the campaign limit; raw traces/logs/checkouts remain gitignored.
+   - **Licenses and provenance:** third-party-derived patches and staged files are attributed in `THIRD_PARTY_NOTICES.md`; vendored skills keep their upstream license and `PROVENANCE.md`.
+3. Commit the sanitized deliverables to `main`. Stage explicit paths; never `git add -A` over runtime directories.
+4. Create an annotated milestone tag `<milestone>-<slug>-v<version>` with a message stating the verified outcome.
+5. Push `main` and the new tag(s) to `origin`. Never force-push, delete, or overwrite a tag, and never rewrite published history.
+6. Verify the remote branch head and tag object SHAs (`git ls-remote`, optionally `gh api`) and record them in the campaign configuration and the delivery record.
+7. Set the GitHub delivery gate to `PASS` only after step 6 succeeds.
+
+Ordinary milestones do **not** create GitHub Releases. Credentials, private keys, private infrastructure identifiers, model weights, container images, and unsanitized artifacts are never published, even under the standing authorization. If a sanitization defect is discovered after a commit, fix forward in a new commit and disclose the residual historical exposure; do not rewrite history.
+
+The authoritative live record is the `publication` block in `configs/campaigns/<id>.yaml` plus the per-delivery record under `reports/`.

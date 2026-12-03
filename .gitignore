@@ -40,6 +40,19 @@ reports/local/
 *.sqlite
 *.sqlite3
 
+# Raw profiling artifacts: only curated aggregate summaries are tracked
+profiles/**/raw/
+profiles/**/torch_prof/
+profiles/**/kineto*/
+profiles/**/nsys*/
+profiles/**/ncu*/
+profiles/**/*.nsys-rep
+profiles/**/*.ncu-rep
+profiles/**/*.trace.json
+profiles/**/*.trace.json.gz
+profiles/**/*.json.gz
+profiles/**/*.csv
+
 # External upstream checkouts / caches (keep only manifests and fetch scripts)
 external/*
 !external/README.md

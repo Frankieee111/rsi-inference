@@ -4,8 +4,8 @@
 
 ## 1. Executive summary
 
-- 15 canonical project skills are staged under `skills/`, with symlinked compatibility layers for Claude Code (`.claude/skills/`) and Antigravity (`.agents/skills/`).
-- 7 skills are vendored from permissively licensed upstreams (MIT/Apache-2.0) with pinned commits, `UPSTREAM_LICENSE`, and `PROVENANCE.md`.
+- 16 canonical project skills are staged under `skills/`, with symlinked compatibility layers for Claude Code (`.claude/skills/`) and Antigravity (`.agents/skills/`).
+- 8 skills are vendored from permissively licensed upstreams (MIT/Apache-2.0) with pinned commits, `LICENSE` or `UPSTREAM_LICENSE`, and `PROVENANCE.md`.
 - 8 skills are project-authored because the best upstream options are either unlicensed or too repo-specific.
 - All 10 required capability categories are covered.
 - Two high-value upstream skill repositories are **not vendorable**: BBuf/AI-Infra-Auto-Driven-SKILLS and BBuf/KDA-Pilot have **no license**.

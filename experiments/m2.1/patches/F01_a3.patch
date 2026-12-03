@@ -1,0 +1,138 @@
+diff --git a/v1/core/sched/scheduler.py b/v1/core/sched/scheduler.py
+index b6deee4..5f08946 100644
+--- a/v1/core/sched/scheduler.py
++++ b/v1/core/sched/scheduler.py
+@@ -695,7 +695,11 @@ class Scheduler(SchedulerInterface):
+             num_new_tokens -= self.num_prefill_lookahead - remaining
+         return max(num_new_tokens, 0)
+ 
+-    def schedule(self, throttle_prefills: bool = False) -> SchedulerOutput:
++    def schedule(
++        self,
++        throttle_prefills: bool = False,
++        throttle_prefill_chunks: bool | None = None,
++    ) -> SchedulerOutput:
+         self.current_step += 1
+         # NOTE(woosuk) on the scheduling algorithm:
+         # There's no "decoding phase" nor "prefill phase" in the scheduler.
+@@ -745,27 +749,43 @@ class Scheduler(SchedulerInterface):
+         self.kv_cache_manager.new_step_starts()
+ 
+         # DP prefill balancing: on a throttled (non-cadence-aligned) step, defer
+-        # all prefill compute unless saturated.
++        # new prefill admissions; in-flight chunks follow throttle_prefill_chunks.
++        has_decode_running = any(not r.is_prefill_chunk for r in self.running)
+         defer_prefills = (
+             throttle_prefills and not self.prefill_capacity_bound
+-        ) and any(not r.is_prefill_chunk for r in self.running)
++        ) and has_decode_running
++        chunk_throttle = (
++            throttle_prefills
++            if throttle_prefill_chunks is None
++            else throttle_prefill_chunks
++        )
++        defer_prefill_chunks = (
++            chunk_throttle and not self.prefill_capacity_bound
++        ) and has_decode_running
+ 
+         # `long_prefill_token_threshold` exists to stop a long prefill from
+-        # starving other requests of the token budget. When it is the only
+-        # request there is nobody to starve, so let it use the whole budget.
++        # starving other requests of the token budget. Under DP+EP lockstep,
++        # honor the configured 3072 threshold so one rank cannot stall peers
++        # inside MoE barriers with unchunked 32K prefills.
+         num_running, num_waiting = self.get_request_counts()
+         num_eligible_reqs = num_running + num_waiting
+-        long_prefill_token_threshold = (
+-            self.scheduler_config.long_prefill_token_threshold
+-            if num_eligible_reqs > 1
+-            else 0
+-        )
+-        if long_prefill_token_threshold > 0 and self.adaptive_long_prefill_threshold:
+-            # Floor the cap at a fair share of the input budget so it never
+-            # cuts a request below max_num_batched_tokens / num requests.
+-            long_prefill_token_threshold = max(
+-                long_prefill_token_threshold, input_budget // num_eligible_reqs
++        pcfg = self.vllm_config.parallel_config
++        ep_dp_lockstep = pcfg.data_parallel_size > 1 and pcfg.enable_expert_parallel
++        base_lp_thresh = self.scheduler_config.long_prefill_token_threshold
++        if ep_dp_lockstep and base_lp_thresh > 0:
++            long_prefill_token_threshold = base_lp_thresh
++        else:
++            long_prefill_token_threshold = (
++                base_lp_thresh
++                if num_eligible_reqs > 1
++                else 0
+             )
++            if long_prefill_token_threshold > 0 and self.adaptive_long_prefill_threshold:
++                # Floor the cap at a fair share of the input budget so it never
++                # cuts a request below max_num_batched_tokens / num requests.
++                long_prefill_token_threshold = max(
++                    long_prefill_token_threshold, input_budget // num_eligible_reqs
++                )
+ 
+         # Local prefill cadence: hold prefill until the interval since the last
+         # prefill-carrying step has elapsed, so decode runs in longer
+@@ -818,7 +838,7 @@ class Scheduler(SchedulerInterface):
+                 req_index += 1
+                 continue
+ 
+-            if defer_prefills and request.is_prefill_chunk:
++            if defer_prefill_chunks and request.is_prefill_chunk:
+                 # DP prefill balancing: defer this in-progress prefill chunk to a
+                 # cadence-aligned step; decodes still run to fill this step.
+                 req_index += 1
+diff --git a/v1/engine/core.py b/v1/engine/core.py
+index 028f2b7..89b5bc1 100644
+--- a/v1/engine/core.py
++++ b/v1/engine/core.py
+@@ -706,6 +706,10 @@ class EngineCore:
+         Overridden by the DP engine core; never throttles otherwise."""
+         return False
+ 
++    def _should_throttle_prefill_chunks(self) -> bool:
++        """Whether to defer in-flight prefill chunks this step."""
++        return False
++
+     def step(self) -> tuple[dict[int, EngineCoreOutputs], bool]:
+         """Schedule, execute, and make output.
+ 
+@@ -716,7 +720,10 @@ class EngineCore:
+         # or finished and not yet removed from the batch.
+         if not self.scheduler.has_requests():
+             return {}, False
+-        scheduler_output = self.scheduler.schedule(self._should_throttle_prefills())
++        scheduler_output = self.scheduler.schedule(
++            self._should_throttle_prefills(),
++            self._should_throttle_prefill_chunks(),
++        )
+         future = self.model_executor.execute_model(scheduler_output, non_block=True)
+         grammar_output = self.scheduler.get_grammar_bitmask(scheduler_output)
+         with (
+@@ -774,7 +781,10 @@ class EngineCore:
+         model_executed = False
+         deferred_scheduler_output = None
+         if self.scheduler.has_requests():
+-            scheduler_output = self.scheduler.schedule(self._should_throttle_prefills())
++            scheduler_output = self.scheduler.schedule(
++                self._should_throttle_prefills(),
++                self._should_throttle_prefill_chunks(),
++            )
+             with self.log_error_detail(scheduler_output):
+                 exec_future = self.model_executor.execute_model(
+                     scheduler_output, non_block=True
+@@ -2643,6 +2653,14 @@ class DPEngineCoreProc(EngineCoreProc):
+             and self.step_counter % self.prefill_schedule_interval != 0
+         )
+ 
++    def _should_throttle_prefill_chunks(self) -> bool:
++        # Advance already-admitted prefill chunks on a DP-aligned 32-step
++        # cadence (96.9% decode steps) when long_prefill_token_threshold > 0.
++        return (
++            self.prefill_schedule_interval > 1
++            and self.step_counter % 32 != 0
++        )
++
+     @fault_tolerant_wrapper
+     def run_busy_loop(self):
+         """Core busy loop of the EngineCore for data parallel case."""

@@ -1,0 +1,15 @@
+diff --git a/models/deepseek_v41/nvidia/ops/mhc.py b/models/deepseek_v41/nvidia/ops/mhc.py
+index a2207d1..335714b 100644
+--- a/models/deepseek_v41/nvidia/ops/mhc.py
++++ b/models/deepseek_v41/nvidia/ops/mhc.py
+@@ -34,8 +34,8 @@ if TYPE_CHECKING:
+ 
+ logger = init_logger(__name__)
+ 
+-# GB200 TP4/FlashInfer improves through 16 tokens; larger screens tie or regress.
+-MHC_OVERLAP_MAX_TOKENS = 16
++# GB200 TP4/FlashInfer improves through 16 tokens; test 32 tokens on B200 DP4/EP4 TP1.
++MHC_OVERLAP_MAX_TOKENS = 32
+ 
+ # The fused all-reduce + mHC kernel of the overlap path, built once by
+ # init_mhc_all_reduce.

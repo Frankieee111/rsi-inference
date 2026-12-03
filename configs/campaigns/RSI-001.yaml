@@ -2,13 +2,52 @@ schema_version: 1
 campaign:
   id: RSI-001
   title: "DeepSeek V4.1 Flash on 4x NVIDIA B200 — InferenceX baseline reproduction and budget-bounded optimization"
-  status: M2_0B_COMPLETE_AWAITING_OWNER_SELECTION
-  milestone: M2.0B
-  previous_milestone: M1.1_BASELINE_ALIGNMENT_COMPLETE
+  status: M2_1_COMPLETED_NO_VERIFIED_IMPROVEMENT
+  milestone: M2.1
+  previous_milestone: M2.0B_RSIPOD_QUALIFICATION_COMPLETE
   suspended_milestone: M2.0_RSINFER_SUSPENDED_BY_OWNER
   created: "2026-12-01"
   protocol: docs/RSI_PROTOCOL.md
   budget_policy: docs/OPTIMIZATION_BUDGET_POLICY.md
+
+m2_1:
+  title: "Native vLLM RSI Optimization Campaign"
+  infrastructure_selection: RETAIN_NATIVE_VLLM
+  status: COMPLETED
+  baseline_id: B1A-dsv41flash-1017-vllm-b200-4gpu-dp4-ep4-router-c66
+  authoritative_final_baseline: B1A
+  optimization_result: NO_VERIFIED_IMPROVEMENT
+  target_10_percent: NOT_ACHIEVED
+  correctness_qualification: QUALIFIED
+  performance_qualification: QUALIFIED
+  git_delivery: BLOCKED_BY_PUBLICATION_APPROVAL
+  authorization:
+    policy: STANDING_FRESH_48H_GPU_WINDOW
+    approved_physical_indices: [0, 1, 2, 3]
+    protected_physical_indices: [4, 5, 6, 7]
+    start_utc: "2026-12-02T14:13:04Z"
+    hard_deadline_utc: "2026-12-04T14:13:04Z"
+    mandatory_cutoff_utc: "2026-12-04T13:43:04Z"
+  budgets:
+    approval_status: APPROVED_BY_OWNER
+    preferred_gpu_hours: 120.0
+    hard_gpu_hours: 160.0
+    actual_gpu_hours: 47.1135
+    framework_candidates_used: 4
+    kernel_candidates_used: 4
+    total_attempts_used: 12
+    total_attempts_max: 24
+    weight_downloads: 0
+  formal_comparison: experiments/m2.1/formal_comparison.json
+  ledgers:
+    candidate_registry: experiments/m2.1/candidate_registry.json
+    attempt_ledger: experiments/m2.1/attempt_ledger.jsonl
+    best_so_far: experiments/m2.1/best_so_far.json
+    resource_ledger: experiments/m2.1/resource_ledger.json
+    knowledge_base: knowledge/optimization_history/m2.1.jsonl
+  report: reports/M2.1_NATIVE_VLLM_RSI_REPORT.md
+  efficiency_report: reports/m2.1/RSI_EFFICIENCY_ANALYSIS.md
+  handoff: docs/m2.1/HANDOFF_M2_2.md
 
 m2_0b:
   title: "RSIPod Integration, Compatibility and Overhead Qualification"
@@ -241,9 +280,14 @@ stop_conditions:
   - unresolved_baseline_or_environment_blocker
 
 result:
-  campaign_status: M2_0B_COMPLETED_AWAITING_OWNER_SELECTION
-  target_status: NOT_EVALUATED
-  final_report: reports/M2.0B_RSIPOD_QUALIFICATION_REPORT.md
+  campaign_status: COMPLETED
+  infrastructure_selection: RETAIN_NATIVE_VLLM
+  optimization_result: NO_VERIFIED_IMPROVEMENT
+  target_status: NOT_ACHIEVED
+  correctness_qualification: QUALIFIED
+  performance_qualification: QUALIFIED
+  final_baseline: B1A
+  final_report: reports/M2.1_NATIVE_VLLM_RSI_REPORT.md
 
 evidence:
   m0_report: reports/M0_PREPARATION_REPORT.md
@@ -253,3 +297,8 @@ evidence:
   m1_handoff: docs/m1/HANDOFF_M2.md
   m1_gate_matrix: reports/M1_BASELINE_REPORT.md#g-m1-gate-matrix-m1-g01-through-m1-g24
   m1_freeze: baselines/local/BASELINE_FREEZE.json
+  m1_1_report: reports/M1.1_BASELINE_ALIGNMENT_REPORT.md
+  m1_1_freeze: baselines/aligned/BASELINE_FREEZE.json
+  m2_0b_report: reports/M2.0B_RSIPOD_QUALIFICATION_REPORT.md
+  m2_1_report: reports/M2.1_NATIVE_VLLM_RSI_REPORT.md
+  m2_1_handoff: docs/m2.1/HANDOFF_M2_2.md

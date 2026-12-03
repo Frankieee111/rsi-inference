@@ -1,0 +1,288 @@
+{
+  "schema_version": 1,
+  "campaign_id": "RSI-001",
+  "milestone": "M2.1",
+  "baseline_parent": "b1a-base",
+  "limits": {
+    "max_framework_candidates": 4,
+    "max_kernel_candidates": 4,
+    "max_attempts_per_candidate": 3,
+    "max_total_attempts": 24
+  },
+  "candidates": [
+    {
+      "candidate_id": "F01",
+      "category": "framework",
+      "rank": 1,
+      "title": "EP4-aware long_prefill_token_threshold capping in scheduler",
+      "parent_commit": "bd3aaa6",
+      "observed_bottleneck": "In steady-state capture_2, dp3 scheduled 32,768-token unchunked prefills (71.9 ms/step) while dp0/dp1/dp2 decoded M=6..18, causing dp0-dp2 sm100_fp8_fp4_mega_moe_impl avg latency to jump from p50=104 us to 176-180 us (max=31.6 ms; ~880-926 ms NVSHMEM barrier spin-wait per 4s).",
+      "supporting_evidence": [
+        "profiles/m2.1/hotspot_inventory.json (capture_2 dp0..dp3 mega_moe max_us=31641)",
+        "profiles/m2.1/runtime_shape_inventory.json (dp3 execute_context_1(32768) count=16)",
+        "runs/m2.1/src/vllm_worktree/v1/core/sched/scheduler.py:756-768"
+      ],
+      "target_files": [
+        "vllm_worktree/v1/core/sched/scheduler.py"
+      ],
+      "target_functions": [
+        "Scheduler.schedule"
+      ],
+      "target_kernels": [
+        "sm100_fp8_fp4_mega_moe_impl (EP4 cross-rank barrier wait)"
+      ],
+      "expected_mechanism": "Stop local-only adaptive_long_prefill_threshold from overriding --long-prefill-token-threshold 3072 up to 32768 when data_parallel_size > 1 & EP is active, bounding cross-DP prefill step asymmetry while keeping prefill chunks progressing cleanly.",
+      "expected_local_speedup": "-50% to -80% MoE EP4 barrier tail spin-wait",
+      "expected_end_to_end_gain": "+3.0% to +8.0% throughput & large p95/p99 ITL reduction",
+      "correctness_risks": "Zero numerical impact (scheduler chunking only); monitor TTFT vs ITL/throughput trade-off on long-context prefills.",
+      "distributed_execution_risks": "Low; preserve DP wave synchronization and prefill_capacity_bound escape.",
+      "required_build_scope": "vllm_worktree Python check + 4-GPU synthetic 900s + block correctness",
+      "validation_plan": "Test on AgentX 900s diagnostic (verify barrier reduction & throughput/TTFT/ITL); gate promotion with block correctness (8/8, 8/8, 17/17).",
+      "attempts_used": 3,
+      "status": "EXHAUSTED_REJECTED"
+    },
+    {
+      "candidate_id": "F02",
+      "category": "framework",
+      "rank": 2,
+      "title": "mHC capture_aux mega_mhc enablement & B200 TP1 overlap threshold tuning",
+      "parent_commit": "bd3aaa6",
+      "observed_bottleneck": "mHC consumes 10.79% GPU share at M>=12 and 20.46% at M=6 because (a) MHC_OVERLAP_MAX_TOKENS=16 (calibrated for GB200 TP4 AllReduceMHC) forces 3-kernel TileLang+TF32 fallback at M<=16, and (b) can_use_mega_mhc disables sm100_mega_mhc_impl whenever capture_aux=True.",
+      "supporting_evidence": [
+        "profiles/m2.1/hotspot_inventory.json (capture_1 dp1 mhc=20.44%, capture_2 dp1 tilelang+tf32=4.31%)",
+        "runs/m2.1/src/vllm_worktree/models/deepseek_v41/nvidia/ops/mhc.py:38",
+        "runs/m2.1/src/vllm_worktree/models/deepseek_v41/nvidia/ops/mega_mhc.py:31-45"
+      ],
+      "target_files": [
+        "vllm_worktree/models/deepseek_v41/nvidia/ops/mhc.py",
+        "vllm_worktree/models/deepseek_v41/nvidia/ops/mega_mhc.py"
+      ],
+      "target_functions": [
+        "mhc_shifted_post_pre",
+        "can_use_mega_mhc",
+        "mhc_shifted_post_pre_deep_gemm"
+      ],
+      "target_kernels": [
+        "sm100_mega_mhc_impl",
+        "mhc_pre_big_fuse_with_norm_tilelang_kernel",
+        "sm100_tf32_hc_prenorm_gemm_impl"
+      ],
+      "expected_mechanism": "Enable fused single-kernel sm100_mega_mhc_impl on capture_aux=True layers by computing aux = residual.mean(dim=1), and evaluate disabling GB200-specific overlap fallback (MHC_OVERLAP_MAX_TOKENS=0) on B200 DP4/EP4 TP1.",
+      "expected_local_speedup": "-25% to -45% mHC kernel time",
+      "expected_end_to_end_gain": "+1.5% to +4.0% throughput",
+      "correctness_risks": "Low; must verify exact BF16/FP32 mean dtype match vs reference mhc_fused_post_pre_tilelang.",
+      "distributed_execution_risks": "None (intra-rank residual stream op inside decoder CUDA graphs).",
+      "required_build_scope": "vllm_worktree Python check + 1-GPU mhc parity + 4-GPU synthetic 900s + block correctness",
+      "validation_plan": "Isolated mhc numerical parity + CUDA Graph verify, then 4-GPU 900s AgentX + block correctness.",
+      "attempts_used": 3,
+      "status": "EXHAUSTED_REJECTED"
+    },
+    {
+      "candidate_id": "K01",
+      "category": "kernel",
+      "rank": 3,
+      "title": "Extend MXFP8 Warp Split-K / Cluster Split-K kernel coverage to M=18..32 decode batches",
+      "parent_commit": "870364e",
+      "observed_bottleneck": "Dense linear GEMMs consume 23.11% GPU time; at M=12..24 (hottest decode batch sizes), Sm100BlockScaledPersistentDenseGemmKernel runs with grid=[2,1,14] (28/148 SMs = 18.9% SM occupancy) at ~10.4-14.0 us, whereas CpAsyncMxFp8WarpSplitKKernel achieves ~6.0 us on B200.",
+      "supporting_evidence": [
+        "profiles/m2.1/hotspot_inventory.json (Sm100BlockScaledPersistentDenseGemmKernel 8.34%, grid=[2,1,14])",
+        "runs/m2.1/profiles/nsys/m21_stats_cuda_gpu_kern_sum.csv (CpAsyncMxFp8WarpSplitK median=5.98 us)",
+        "runs/m2.1/src/flashinfer_worktree/gemm/kernels/dense_mxfp8_gemm_warp_splitk.py:67"
+      ],
+      "target_files": [
+        "flashinfer_worktree/gemm/kernels/dense_mxfp8_gemm_warp_splitk.py",
+        "flashinfer_worktree/gemm/gemm_base.py",
+        "flashinfer_worktree/gemm/kernels/dense_blockscaled_gemm_sm100_splitk.py"
+      ],
+      "target_functions": [
+        "validate_inputs",
+        "autotune_tactics",
+        "run_mxfp8_warp_splitk",
+        "Sm100BlockScaledSplitKGemmKernel.is_valid_tactic"
+      ],
+      "target_kernels": [
+        "CpAsyncMxFp8WarpSplitKKernel",
+        "Sm100BlockScaledSplitKGemmKernel"
+      ],
+      "expected_mechanism": "Extend low-M MXFP8 warp split-K / cluster split-K K-slice tiling & token tiles (e.g. token_tile=24/32 or split_k=8) and verify on 1-GPU cold-L2 CUDA Graph bench across runtime (N,K) shapes at M=6,12,18,24,30.",
+      "expected_local_speedup": "-20% to -40% on M=12..24 small-N MXFP8 GEMMs",
+      "expected_end_to_end_gain": "+1.0% to +2.8% throughput",
+      "correctness_risks": "Medium; must preserve exact E8M0 scale application and FP32 accumulation without overflow/NaN.",
+      "distributed_execution_risks": "Low; isolated dense GEMM inside FlashInfer runner cache; use clean autotune cache.",
+      "required_build_scope": "flashinfer_worktree check + 1-GPU m2_1_kernel_bench.py + fresh autotune 4-GPU 900s + block correctness",
+      "validation_plan": "1-GPU CUDA Graph microbench & parity on runtime shapes -> 4-GPU fresh autotune dispatch proof -> 900s + block correctness.",
+      "attempts_used": 1,
+      "status": "REJECTED_FORMAL_VALIDATION",
+      "formal_validation_verdict": "REJECTED at Phase 14: 3x3600s formal InfX mean 3,425.93 tok/s (-0.073% vs Fresh Native Control 3,428.44, -0.106% vs Frozen B1A 3,429.57) AND failed Phase 14 local_suite 16/17 (lang_03) with numerical parity 5/8 vs B1A (max_lp_diff=1.5892). Rolled back to b1a-base."
+    },
+    {
+      "candidate_id": "F03",
+      "category": "framework",
+      "rank": 4,
+      "title": "DSpark-aligned FlashInfer autotune M-buckets & persistent dense GEMM bucket alignment",
+      "parent_commit": "bd3aaa6",
+      "observed_bottleneck": "vLLM FlashInfer autotuner only profiles power-of-2 buckets (1,8,16,32), forcing M=12 and M=18 runtime batches to select suboptimal rounded-up tactics (e.g. M=32 non-splitK) during CUDA graph capture.",
+      "supporting_evidence": [
+        "runs/m1/cache/vllm/flashinfer_autotune_cache/.../autotune_configs_dp0_rank0.json (only M=1,8,16,32 tuned)",
+        "profiles/m2.1/runtime_shape_inventory.json (decode M=6,12,18 dominant)",
+        "runs/m2.1/src/vllm_worktree/model_executor/warmup/kernel_warmup.py:417-436"
+      ],
+      "target_files": [
+        "vllm_worktree/model_executor/warmup/kernel_warmup.py",
+        "flashinfer_worktree/gemm/gemm_base.py"
+      ],
+      "target_functions": [
+        "_run_flashinfer_autotune_dummy_runs",
+        "_select_sm100_mm_mxfp8_tactic"
+      ],
+      "target_kernels": [
+        "CpAsyncMxFp8WarpSplitKKernel",
+        "Sm100BlockScaledSplitKGemmKernel",
+        "Sm100BlockScaledPersistentDenseGemmKernel"
+      ],
+      "expected_mechanism": "Include exact DSpark decode capture sizes (6, 12, 18, 24, 30) in FlashInfer autotuning buckets and enable round-up/exact-hit lookup with fresh DP4-consistent autotune cache.",
+      "expected_local_speedup": "-10% to -25% on M=12,18,24 dense GEMMs",
+      "expected_end_to_end_gain": "+0.5% to +1.8% throughput",
+      "correctness_risks": "Very low (selects among existing verified FlashInfer tactics).",
+      "distributed_execution_risks": "Low; _all_ranks_have_matching_cache enforces unanimous autotune configs across ranks.",
+      "required_build_scope": "vllm_worktree/flashinfer_worktree check + fresh autotune cache + 4-GPU 900s + block correctness",
+      "validation_plan": "Verify exact M=6,12,18,24 entries appear in dp0..dp3 autotune JSONs, measure 900s + block correctness.",
+      "attempts_used": 1,
+      "status": "REJECTED_NO_GAIN"
+    },
+    {
+      "candidate_id": "K02",
+      "category": "kernel",
+      "rank": 5,
+      "title": "Fused capture_aux mean output inside DeepGEMM sm100_mega_mhc_impl epilogue",
+      "parent_commit": "bd3aaa6",
+      "observed_bottleneck": "After F02 enables sm100_mega_mhc_impl on capture_aux=True layers, an auxiliary kernel launch (mean across hc_mult=4 streams) remains outside DeepGEMM Mega-mHC.",
+      "supporting_evidence": [
+        "profiles/m2.1/hotspot_inventory.json (mhc 10.8-20.4%)",
+        "runs/m2.1/src/vllm_worktree/third_party/deep_gemm/include/deep_gemm/impls/sm100_mega_mhc.cuh"
+      ],
+      "target_files": [
+        "vllm_worktree/third_party/deep_gemm/include/deep_gemm/impls/sm100_mega_mhc.cuh",
+        "vllm_worktree/models/deepseek_v41/nvidia/ops/mega_mhc.py"
+      ],
+      "target_functions": [
+        "sm100_mega_mhc_impl",
+        "mhc_shifted_post_pre_deep_gemm"
+      ],
+      "target_kernels": [
+        "sm100_mega_mhc_impl"
+      ],
+      "expected_mechanism": "Fuse hc_mult=4 stream averaging into the sm100_mega_mhc_impl epilogue / output store path when requested, eliminating extra global memory round-trip and launch.",
+      "expected_local_speedup": "-15% to -25% on capture_aux mHC layers",
+      "expected_end_to_end_gain": "+0.4% to +1.2% throughput",
+      "correctness_risks": "Medium (C++/CUDA template modification in DeepGEMM).",
+      "distributed_execution_risks": "Low (node-local op; clear DG_JIT cache required).",
+      "required_build_scope": "DeepGEMM JIT clean build + 1-GPU parity/graph + 4-GPU 900s + block correctness",
+      "validation_plan": "1-GPU parity check (max_abs_diff < 1e-2 BF16) + CUDA Graph capture -> 4-GPU 900s + block correctness.",
+      "attempts_used": 1,
+      "status": "REJECTED_NO_LOCAL_SPEEDUP"
+    },
+    {
+      "candidate_id": "K03",
+      "category": "kernel",
+      "rank": 6,
+      "title": "BF16 lm_head (M=6..24, K=5120, N=129280) FlashInfer Split-K vs cuBLAS evaluation",
+      "parent_commit": "870364e",
+      "observed_bottleneck": "Unquantized BF16 F_linear (lm_head [M, 5120] x [129280, 5120]) invokes cuBLAS nvjet_sm100_tst_128x16_64x12 (194.7-204.4 us, 2.70% GPU share) ~30,000+ times per run.",
+      "supporting_evidence": [
+        "profiles/m2.1/runtime_shape_inventory.json (F_linear top shapes M=6..30, K=5120, N=129280)",
+        "runs/m2.1/profiles/baseline_kernel_bench.json (cublas 196-204 us)",
+        "runs/m2.1/profiles/nsys/m21_stats_cuda_gpu_kern_sum.csv"
+      ],
+      "target_files": [
+        "vllm_worktree/model_executor/kernels/linear/unquantized/flashinfer.py",
+        "flashinfer_worktree/gemm/kernels/dense_bf16_gemm_sm100_splitk.py"
+      ],
+      "target_functions": [
+        "run_splitk_dense",
+        "UnquantizedLinearMethod.apply"
+      ],
+      "target_kernels": [
+        "nvjet_sm100_tst_128x16_64x12_2x1_2cta_v_bz_TNT",
+        "dense_bf16_gemm_sm100_splitk"
+      ],
+      "expected_mechanism": "Benchmark FlashInfer SM100 Split-K BF16 GEMM (cluster/warp split-K with PDL) on [6..24, 129280, 5120]; wire lm_head dispatch ONLY if 1-GPU isolated cold+warm benchmark beats cuBLAS by >5% cleanly.",
+      "expected_local_speedup": "-5% to -15% on lm_head (HBM3e SoL bounded ~176 us)",
+      "expected_end_to_end_gain": "+0.2% to +0.5% throughput",
+      "correctness_risks": "Low (BF16 accumulation -> exact FP32 parity check).",
+      "distributed_execution_risks": "Low; isolated dense GEMM.",
+      "required_build_scope": "1-GPU m2_1_kernel_bench.py parity/speedup gate BEFORE any 4-GPU run",
+      "validation_plan": "Gate on 1-GPU isolated speedup >5% at M=6,12,18,24 vs cuBLAS; skip 4-GPU launch if cuBLAS already at HBM SoL.",
+      "attempts_used": 1,
+      "status": "REJECTED_1GPU_GATE"
+    },
+    {
+      "candidate_id": "F04",
+      "category": "framework",
+      "rank": 7,
+      "title": "Reduce CPU prepare_replay_batch / _apply_write GPU idle bubbles & CUDA graph launch splits",
+      "parent_commit": "bd3aaa6",
+      "observed_bottleneck": "GPU idle intervals up to 4.0 ms (total 53-97 ms per 4s) cluster around _apply_write_kernel, _gather_lookback_kernel (_prepare_replay_batch), and _ring_slot_mapping_kernel; cudaGraphLaunch executes ~902-1,104 times/4s (~304-410 us/call).",
+      "supporting_evidence": [
+        "profiles/m2.1/hotspot_inventory.json (capture_2 dp1 top_idle_gaps_gt50us, top_cuda_runtime cudaGraphLaunch=274-457 ms)",
+        "runs/m2.1/src/vllm_worktree/models/deepseek_v41/nvidia/model_state.py:551-642"
+      ],
+      "target_files": [
+        "vllm_worktree/models/deepseek_v41/nvidia/model_state.py",
+        "vllm_worktree/v1/worker/gpu/model_runner.py"
+      ],
+      "target_functions": [
+        "_prepare_replay_batch",
+        "execute_model"
+      ],
+      "target_kernels": [
+        "_gather_lookback_kernel",
+        "_ring_slot_mapping_kernel",
+        "_apply_write_kernel"
+      ],
+      "expected_mechanism": "Eliminate redundant host sync/slice/fill_ steps in _prepare_replay_batch and input preparation between consecutive CUDA graph steps.",
+      "expected_local_speedup": "-20% to -50% host-induced GPU idle bubbles",
+      "expected_end_to_end_gain": "+0.4% to +1.0% throughput",
+      "correctness_risks": "Medium; replay batch buffers must match exact multi-layer KV window semantics.",
+      "distributed_execution_risks": "Medium; _agree_across_dp must remain synchronized across all 4 DP ranks.",
+      "required_build_scope": "vllm_worktree check + 4-GPU 900s + strict block correctness (incl. 32k needle)",
+      "validation_plan": "Profile gap reduction via Kineto + 900s diagnostic + block correctness.",
+      "attempts_used": 1,
+      "status": "REJECTED_NO_GAIN"
+    },
+    {
+      "candidate_id": "K04",
+      "category": "kernel",
+      "rank": 8,
+      "title": "prepare_megamoe_inputs & DeepGEMM bf16_mega_gate / prep micro-kernel tuning",
+      "parent_commit": "bd3aaa6",
+      "observed_bottleneck": "sm100_bf16_mega_gate_impl (1.82%, 8.3 us, grid=48/148 SMs), _prepare_megamoe_inputs_kernel (0.67%, 2.2 us x 13,588), and _prepare_dflash_inputs_kernel (0.41%, 19.1 us) total ~2.9% GPU activity across frequent tiny launches.",
+      "supporting_evidence": [
+        "profiles/m2.1/hotspot_inventory.json (capture_2 dp1 ranks #7, #18, #22)",
+        "runs/m2.1/profiles/baseline_kernel_bench.json (prepare_megamoe_inputs 11.4-12.2 us warm_graph)",
+        "runs/m2.1/src/vllm_worktree/model_executor/layers/fused_moe/prepare_megamoe.py"
+      ],
+      "target_files": [
+        "vllm_worktree/model_executor/layers/fused_moe/prepare_megamoe.py",
+        "vllm_worktree/third_party/deep_gemm/include/deep_gemm/impls/sm100_bf16_mega_gate.cuh"
+      ],
+      "target_functions": [
+        "_prepare_megamoe_inputs_kernel",
+        "sm100_bf16_mega_gate_impl"
+      ],
+      "target_kernels": [
+        "_prepare_megamoe_inputs_kernel",
+        "sm100_bf16_mega_gate_impl"
+      ],
+      "expected_mechanism": "Optimize Triton tile/warp configuration and vectorized packing in _prepare_megamoe_inputs_kernel plus PDL / block-N occupancy in sm100_bf16_mega_gate_impl, gated strictly by 1-GPU microbench.",
+      "expected_local_speedup": "-15% to -30% on prep & gate kernels",
+      "expected_end_to_end_gain": "+0.3% to +0.8% throughput",
+      "correctness_risks": "Low (bitwise routing & FP8 quantization parity checked vs reference).",
+      "distributed_execution_risks": "Low; local per-rank preparation.",
+      "required_build_scope": "1-GPU m2_1_kernel_bench.py parity/speedup gate BEFORE 4-GPU launch",
+      "validation_plan": "1-GPU CUDA Graph microbench on M=6..30 -> if speedup >10%, test 4-GPU 900s + block correctness.",
+      "attempts_used": 1,
+      "status": "REJECTED_NO_GAIN"
+    }
+  ]
+}

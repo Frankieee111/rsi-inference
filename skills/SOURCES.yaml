@@ -1,5 +1,5 @@
 schema_version: 1
-updated: '2026-12-01'
+updated: '2026-12-03'
 policy:
   canonical_source: skills/<name>/SKILL.md
   claude_code_layer: .claude/skills/<name> -> ../../skills/<name>
@@ -377,4 +377,4 @@ harness_compatibility:
     skill_path: .agents/skills/<name>/SKILL.md
     rule_path: AGENTS.md
     status: STATIC_VALIDATED
-    notes: agy 1.5.21 reads .agents/skills; progressive disclosure is supported. Runtime loading not tested in M0.
+    notes: agy 1.5.21 reads .agents/skills; progressive disclosure is supported. Used across M1.1, M2.0B, and M2.1 (ncu blocked at runtime by host RmProfilingAdminOnly=1; nsys 2026.3.2 & torch-profiler verified).

@@ -1,0 +1,175 @@
+{
+  "formal_comparison": {
+    "frozen_b1a_infx": {
+      "mean": 3429.5661,
+      "std": 3.1577,
+      "cv_pct": 0.0921,
+      "min": 3426.5446,
+      "max": 3432.8443,
+      "values": [
+        3426.5446,
+        3432.8443,
+        3429.3095
+      ]
+    },
+    "fresh_ctrl_infx": {
+      "mean": 3428.4432,
+      "std": 0.5394,
+      "cv_pct": 0.0157,
+      "min": 3428.0167,
+      "max": 3429.0496,
+      "values": [
+        3429.0496,
+        3428.2634,
+        3428.0167
+      ]
+    },
+    "k01_a1_infx": {
+      "mean": 3425.9258,
+      "std": 5.2174,
+      "cv_pct": 0.1523,
+      "min": 3420.1394,
+      "max": 3430.2713,
+      "values": [
+        3430.2713,
+        3427.3668,
+        3420.1394
+      ]
+    }
+  },
+  "candidate_900s_deltas_pct": [
+    {
+      "name": "F01_a1 (chunk)",
+      "delta_pct": 2.1827
+    },
+    {
+      "name": "F01_a2 (cadence=16)",
+      "delta_pct": 2.2799
+    },
+    {
+      "name": "F01_a3 (cadence=32)",
+      "delta_pct": 2.5321
+    },
+    {
+      "name": "F02_a1 (no overlap)",
+      "delta_pct": 0.3404
+    },
+    {
+      "name": "F02_a2 (cap_aux)",
+      "delta_pct": -0.4567
+    },
+    {
+      "name": "F02_a3 (cut=32)",
+      "delta_pct": -0.2556
+    },
+    {
+      "name": "F03_a1 (buckets)",
+      "delta_pct": -0.117
+    },
+    {
+      "name": "F04_a1* (host stage)",
+      "delta_pct": -0.591
+    },
+    {
+      "name": "K01_a1 (900s mean)",
+      "delta_pct": 0.6659
+    },
+    {
+      "name": "K01_a1 (3600s formal)",
+      "delta_pct": -0.0734
+    },
+    {
+      "name": "K04_a1* (dflash pad)",
+      "delta_pct": -0.36
+    }
+  ],
+  "hotspots_pct": [
+    [
+      "MoE Mega GEMM (sm100_fp8_fp4)",
+      50.29
+    ],
+    [
+      "Dense Linear GEMM & Gate",
+      23.11
+    ],
+    [
+      "mHC Hyper-Connection",
+      10.79
+    ],
+    [
+      "Sparse MLA Attention",
+      7.28
+    ],
+    [
+      "Norm / RoPE / Quant",
+      2.29
+    ],
+    [
+      "Prep / KV / Other",
+      2.2
+    ],
+    [
+      "Sparse Indexer & Top-K",
+      2.11
+    ],
+    [
+      "PyTorch Elementwise/Mem",
+      1.35
+    ],
+    [
+      "Speculative & Sampling",
+      0.37
+    ],
+    [
+      "Engram Memory",
+      0.2
+    ]
+  ],
+  "phase_gpuh": {
+    "phase3_control": 6.5611,
+    "phase4_5_profiling": 0.8664,
+    "phase7_9_candidates": 16.2337,
+    "phase14_final_validation": 23.4523
+  },
+  "gsm8k": {
+    "source_samples": "runs/m2.1/final_val/b1a_correctness/gsm8k_raw/samples_gsm8k_2026-12-02T21-56-02.396089.jsonl",
+    "reference_samples": "runs/m1.1/gsm8k_raw/samples_gsm8k_2026-12-02T02-18-14.497131.jsonl",
+    "n_eff": 1319,
+    "strict_match": 0.9742228961334344,
+    "flexible_extract": 0.9734647460197119,
+    "b1a_strict_match": 0.9742228961334344,
+    "b1a_flexible_extract": 0.9734647460197119,
+    "delta_strict": 0.0,
+    "identical_responses": 621,
+    "both_correct": 1279,
+    "both_incorrect": 28,
+    "correct_to_incorrect": [
+      87,
+      93,
+      182,
+      306,
+      552,
+      1059
+    ],
+    "incorrect_to_correct": [
+      146,
+      590,
+      640,
+      951,
+      1035,
+      1176
+    ],
+    "correct_to_incorrect_count": 6,
+    "incorrect_to_correct_count": 6,
+    "real_dspark_al": 3.0164,
+    "delta_drafts": 87987,
+    "delta_accepted_tokens": 177418,
+    "per_position_acceptance_rates": {
+      "pos_0": 0.7568,
+      "pos_1": 0.5288,
+      "pos_2": 0.3522,
+      "pos_3": 0.2309,
+      "pos_4": 0.1478
+    }
+  }
+}

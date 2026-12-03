@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "campaign": "RSI-001",
+  "milestone": "M2.1",
+  "title": "Native vLLM Autonomous Framework and Kernel Optimization",
+  "status": "IN_PROGRESS",
+  "infrastructure_selection": {
+    "decision": "RETAIN_NATIVE_VLLM",
+    "selected_engine": "native_vllm",
+    "hot_patch_required": false,
+    "rsinfer": "SUSPENDED_BY_OWNER",
+    "rsipod": "NOT_SELECTED"
+  },
+  "authorization": {
+    "policy": "STANDING_FRESH_48H_GPU_WINDOW",
+    "approved_physical_gpus": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "protected_physical_gpus": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "start_utc": "2026-12-02T14:13:04Z",
+    "hard_deadline_utc": "2026-12-04T14:13:04Z",
+    "mandatory_cutoff_utc": "2026-12-04T13:43:04Z",
+    "cutoff_epoch": 1796391784,
+    "cleanup_reserve_minutes": 30,
+    "local_config": "configs/local/m2_1_resources.local.yaml"
+  },
+  "baseline": {
+    "authoritative_id": "B1A-dsv41flash-1017-vllm-b200-4gpu-dp4-ep4-router-c66",
+    "freeze_file": "baselines/aligned/BASELINE_FREEZE.json",
+    "manifest": "baselines/aligned/manifest.yaml",
+    "frozen_tag": "m1.1-baseline-alignment-v0.1.0",
+    "b1_tag": "m1-baseline-v0.1.0",
+    "b1a_infx_tput_tps": 3429.5661,
+    "b1a_aiperf_tput_tps": 3411.4376,
+    "soft_target_10pct_tps": 3772.53
+  },
+  "model": {
+    "hf_repo": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+    "revision": "1bae0e1088993b9b82de08f59de5be5a34e42170",
+    "shard_count": 48,
+    "mount_mode": "ro",
+    "model_weight_downloads_allowed": false
+  },
+  "engine": {
+    "vllm_base_commit": "40941f2c4ba96fba0a7e282a5355e89cd74d9ac5",
+    "vllm_version": "0.33.0rc1.dev573+g40941f2c4.d20261103.cu134",
+    "image_digest": "sha256:13e92fcd97268013d13d07fb97d80803227cf0beae0161f8dce95a8200eaafb0",
+    "router": "vllm-router==0.1.14 (consistent_hash, dp=4, --disable-retries)"
+  },
+  "git_recovery": {
+    "branch": "main",
+    "base_head_at_start": "cc25f75",
+    "previous_m2_0b_commits": [
+      "fcf196c",
+      "cc25f75"
+    ],
+    "previous_m2_0b_tag": "m2.0b-rsipod-qualification-v0.1.0",
+    "remote_status": "main ahead 2 (public-push confirmation required before pushing)"
+  },
+  "phase3_matched_control": {
+    "bench_300s": {
+      "duration_s": 302.5945,
+      "aiperf_tps": 1375.8605,
+      "infx_tps": 1375.9072,
+      "ttft_avg_ms": 678.5764,
+      "itl_avg_ms": 3.0877,
+      "cache_hit_pct": 86.8924
+    },
+    "bench_900s": {
+      "duration_s": 925.1793,
+      "aiperf_tps": 3043.9421,
+      "infx_tps": 3043.9914,
+      "ttft_avg_ms": 1828.4182,
+      "itl_avg_ms": 3.5758,
+      "tpot_ms": 3.4935,
+      "cache_hit_pct": 93.1802,
+      "spec_al": 3.5091
+    },
+    "control_3600s_1": {
+      "duration_s": 3619.1827,
+      "aiperf_tps": 3418.8302,
+      "infx_tps": 3429.0496,
+      "ttft_avg_ms": 1958.3871,
+      "itl_avg_ms": 3.6805,
+      "tpot_ms": 3.6055,
+      "cache_hit_pct": 95.9498,
+      "spec_al": 3.5096,
+      "errs": 0,
+      "drift_vs_frozen_b1a_infx_pct": -0.0152,
+      "drift_vs_frozen_b1a_aiperf_pct": 0.2166
+    }
+  }
+}

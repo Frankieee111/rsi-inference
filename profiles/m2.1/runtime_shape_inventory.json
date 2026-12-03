@@ -1,0 +1,187 @@
+{
+  "context_distribution_by_rank": {
+    "dp0": {
+      "execute_context_0(0)_generation_1(6)": {
+        "count": 791,
+        "avg_us": 7808.57,
+        "gpu_ms": 6176.582
+      },
+      "execute_context_0(0)_generation_2(12)": {
+        "count": 21,
+        "avg_us": 8211.19,
+        "gpu_ms": 172.435
+      },
+      "execute_context_1(281)_generation_1(6)": {
+        "count": 7,
+        "avg_us": 7481.91,
+        "gpu_ms": 52.373
+      },
+      "execute_context_1(1386)_generation_0(0)": {
+        "count": 7,
+        "avg_us": 3645.94,
+        "gpu_ms": 25.522
+      },
+      "execute_context_1(760)_generation_0(0)": {
+        "count": 15,
+        "avg_us": 1244.56,
+        "gpu_ms": 18.668
+      }
+    },
+    "dp1": {
+      "execute_context_0(0)_generation_2(12)": {
+        "count": 987,
+        "avg_us": 9974.33,
+        "gpu_ms": 9844.663
+      },
+      "execute_context_0(0)_generation_3(18)": {
+        "count": 51,
+        "avg_us": 7605.98,
+        "gpu_ms": 387.905
+      },
+      "execute_context_1(3072)_generation_2(12)": {
+        "count": 21,
+        "avg_us": 7299.21,
+        "gpu_ms": 153.283
+      }
+    },
+    "dp2": {
+      "execute_context_0(0)_generation_3(18)": {
+        "count": 720,
+        "avg_us": 10771.55,
+        "gpu_ms": 7755.519
+      },
+      "execute_context_0(0)_generation_2(12)": {
+        "count": 318,
+        "avg_us": 7785.6,
+        "gpu_ms": 2475.821
+      },
+      "execute_context_1(651)_generation_2(12)": {
+        "count": 7,
+        "avg_us": 7851.97,
+        "gpu_ms": 54.964
+      },
+      "execute_context_1(1140)_generation_2(12)": {
+        "count": 7,
+        "avg_us": 7078.05,
+        "gpu_ms": 49.546
+      },
+      "execute_context_1(2170)_generation_2(12)": {
+        "count": 7,
+        "avg_us": 6960.24,
+        "gpu_ms": 48.722
+      }
+    },
+    "dp3": {
+      "execute_context_0(0)_generation_1(6)": {
+        "count": 1008,
+        "avg_us": 7669.39,
+        "gpu_ms": 7730.75
+      },
+      "execute_context_1(32768)_generation_0(0)": {
+        "count": 16,
+        "avg_us": 71908.58,
+        "gpu_ms": 1150.537
+      },
+      "execute_context_1(15998)_generation_0(0)": {
+        "count": 8,
+        "avg_us": 35431.92,
+        "gpu_ms": 283.455
+      },
+      "execute_context_1(3072)_generation_1(6)": {
+        "count": 21,
+        "avg_us": 7298.91,
+        "gpu_ms": 153.277
+      }
+    }
+  },
+  "decode_token_batch_counts": {
+    "6": 1799,
+    "12": 1326,
+    "18": 771
+  },
+  "prefill_mixed_batch_counts": {
+    "ctx=3072,gen=12": 21,
+    "ctx=3072,gen=6": 21,
+    "ctx=32768,gen=0": 16,
+    "ctx=760,gen=0": 15,
+    "ctx=15998,gen=0": 8,
+    "ctx=281,gen=6": 7,
+    "ctx=1386,gen=0": 7,
+    "ctx=651,gen=12": 7,
+    "ctx=1140,gen=12": 7,
+    "ctx=2170,gen=12": 7
+  },
+  "kernel_template_configs": {
+    "mega_moe": {
+      "H=5120,I=2304,E=384,topk=6,BLOCK_M=16": 50100,
+      "H=5120,I=2304,E=128,topk=3,BLOCK_M=16": 3792,
+      "H=5120,I=2304,E=384,topk=6,BLOCK_M=192": 240,
+      "H=5120,I=2304,E=384,topk=6,BLOCK_M=128": 80,
+      "H=5120,I=2304,E=384,topk=6,BLOCK_M=64": 40,
+      "H=5120,I=2304,E=384,topk=6,BLOCK_M=240": 60
+    }
+  },
+  "runtime_probe_shapes": {
+    "F_linear": {
+      "M=6,K=5120,N=129280,dtype=torch.bfloat16": 18199,
+      "M=12,K=5120,N=129280,dtype=torch.bfloat16": 6298,
+      "M=18,K=5120,N=129280,dtype=torch.bfloat16": 2657,
+      "M=24,K=5120,N=129280,dtype=torch.bfloat16": 1424,
+      "M=30,K=5120,N=129280,dtype=torch.bfloat16": 614,
+      "M=42,K=5120,N=129280,dtype=torch.bfloat16": 375,
+      "M=2,K=5120,N=129280,dtype=torch.bfloat16": 321,
+      "M=36,K=5120,N=129280,dtype=torch.bfloat16": 305,
+      "M=3,K=5120,N=129280,dtype=torch.bfloat16": 290,
+      "M=48,K=5120,N=129280,dtype=torch.bfloat16": 207,
+      "M=11,K=5120,N=129280,dtype=torch.bfloat16": 185,
+      "M=1,K=5120,N=129280,dtype=torch.bfloat16": 182,
+      "M=7,K=5120,N=129280,dtype=torch.bfloat16": 116,
+      "M=4,K=5120,N=129280,dtype=torch.bfloat16": 115,
+      "M=9,K=5120,N=129280,dtype=torch.bfloat16": 80,
+      "M=5,K=5120,N=129280,dtype=torch.bfloat16": 64,
+      "M=60,K=5120,N=129280,dtype=torch.bfloat16": 63,
+      "M=10,K=5120,N=129280,dtype=torch.bfloat16": 59,
+      "M=8,K=5120,N=129280,dtype=torch.bfloat16": 58,
+      "M=72,K=5120,N=129280,dtype=torch.bfloat16": 58,
+      "M=13,K=5120,N=129280,dtype=torch.bfloat16": 37,
+      "M=15,K=5120,N=129280,dtype=torch.bfloat16": 28,
+      "M=640,K=5120,N=129280,dtype=torch.bfloat16": 24,
+      "M=14,K=5120,N=129280,dtype=torch.bfloat16": 24,
+      "M=54,K=5120,N=129280,dtype=torch.bfloat16": 22,
+      "M=66,K=5120,N=129280,dtype=torch.bfloat16": 17,
+      "M=128,K=5120,N=129280,dtype=torch.bfloat16": 16,
+      "M=16,K=5120,N=129280,dtype=torch.bfloat16": 14,
+      "M=20,K=5120,N=129280,dtype=torch.bfloat16": 11,
+      "M=25,K=5120,N=129280,dtype=torch.bfloat16": 9,
+      "M=768,K=5120,N=129280,dtype=torch.bfloat16": 8,
+      "M=580,K=5120,N=129280,dtype=torch.bfloat16": 8,
+      "M=480,K=5120,N=129280,dtype=torch.bfloat16": 8,
+      "M=385,K=5120,N=129280,dtype=torch.bfloat16": 8,
+      "M=290,K=5120,N=129280,dtype=torch.bfloat16": 8,
+      "M=240,K=5120,N=129280,dtype=torch.bfloat16": 8,
+      "M=195,K=5120,N=129280,dtype=torch.bfloat16": 8,
+      "M=145,K=5120,N=129280,dtype=torch.bfloat16": 8,
+      "M=120,K=5120,N=129280,dtype=torch.bfloat16": 8,
+      "M=100,K=5120,N=129280,dtype=torch.bfloat16": 8,
+      "M=75,K=5120,N=129280,dtype=torch.bfloat16": 8,
+      "M=50,K=5120,N=129280,dtype=torch.bfloat16": 8,
+      "M=40,K=5120,N=129280,dtype=torch.bfloat16": 8,
+      "M=896,K=5120,N=129280,dtype=torch.bfloat16": 4,
+      "M=17,K=5120,N=129280,dtype=torch.bfloat16": 4,
+      "M=41,K=5120,N=129280,dtype=torch.bfloat16": 2,
+      "M=19,K=5120,N=129280,dtype=torch.bfloat16": 2,
+      "M=26,K=5120,N=129280,dtype=torch.bfloat16": 2,
+      "M=64,K=5120,N=129280,dtype=torch.bfloat16": 1,
+      "M=57,K=5120,N=129280,dtype=torch.bfloat16": 1
+    }
+  },
+  "flashinfer_autotune_nk_shapes": [
+    "1280, 32768",
+    "1280, 4096",
+    "15360, 5120",
+    "5120, 1536",
+    "5120, 1792",
+    "6144, 25600",
+    "8192, 5120"
+  ]
+}

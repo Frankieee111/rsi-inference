@@ -1,10 +1,10 @@
 # M2.1 Phase 20 — Cleanup, Storage Audit, and GitHub Delivery
 
 > **Campaign / Milestone:** `RSI-001` / `M2.1` (`RETAIN_NATIVE_VLLM`)
-> **Status:** `COMPLETED_LOCAL_COMMIT_TAG_PUSH_BLOCKED`
+> **Status:** `COMPLETED`
 > **Authorization Window:** `2026-12-02T14:13:04Z` → `2026-12-04T14:13:04Z` (Hard cutoff `2026-12-04T13:43:04Z`)
 > **Cleanup Completed:** `2026-12-03T03:02:43Z` (well before cutoff)
-> **Delivery Blocker:** `BLOCKED_BY_PUBLICATION_APPROVAL` — remote `origin` (`git@github.com:Frankieee111/rsi-inference.git`) is public; local commit and annotated tag `m2.1-native-vllm-rsi-v0.1.0` completed cleanly without pushing.
+> **Delivery:** publication completed and remote-verified at `2026-12-03T06:12:26Z`; milestone-push `origin/main` = `97555d0`; annotated tags `m2.0b-rsipod-qualification-v0.1.0` (peeled `cc25f75`) and `m2.1-native-vllm-rsi-v0.1.0` (peeled `5502887`) pushed and verified. See `reports/M2_GITHUB_DELIVERY.md`.
 
 ---
 
@@ -52,4 +52,4 @@
 
 - **Branch:** `main`
 - **Annotated Milestone Tag:** `m2.1-native-vllm-rsi-v0.1.0`
-- **Public Remote (`origin`):** `git@github.com:Frankieee111/rsi-inference.git` — **PUBLICATION AUTHORIZED; PUSH PENDING REMOTE VERIFICATION**. Push `main` plus both pending annotated tags: `git push origin main m2.0b-rsipod-qualification-v0.1.0 m2.1-native-vllm-rsi-v0.1.0`. The status is changed to `PUSHED` only after remote verification.
+- **Public Remote (`origin`):** `git@github.com:Frankieee111/rsi-inference.git` — **PUSHED** (`0942f40..97555d0`); both pending annotated tags were pushed and verified on origin at `2026-12-03T06:12:26Z`. No force push; no tag overwrite.

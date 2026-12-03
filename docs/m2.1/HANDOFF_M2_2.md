@@ -2,7 +2,7 @@
 
 > **From:** M2.1 (`COMPLETED` / `RETAIN_NATIVE_VLLM` / `NO_VERIFIED_IMPROVEMENT`, tag `m2.1-native-vllm-rsi-v0.1.0`)
 > **Authoritative Baseline:** `B1A` (`baselines/aligned/BASELINE_FREEZE.json`, `3,429.57 tok/s` InfX frozen / `3,428.44 tok/s` fresh control, GSM8K `97.42%`, Real AL `3.0164`)
-> **Publication:** standing authorization applies (`AGENTS.md` §11.1); publication of the M2.0B/M2.1 artifacts is in progress and must be remote-verified (see `reports/M2_GITHUB_DELIVERY.md`).
+> **Publication:** completed and remote-verified under the standing authorization (`AGENTS.md` §11.1): milestone-push `origin/main` = `97555d0` at `2026-12-03T06:12:26Z`, with both annotated tags pushed (see `reports/M2_GITHUB_DELIVERY.md`).
 > **Do Not Begin M2.2 Automatically:** Stop after M2.1 and await explicit owner approval for M2.2.
 
 ---

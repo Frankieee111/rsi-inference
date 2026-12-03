@@ -2,8 +2,7 @@
 
 > **Campaign:** `RSI-001` | **Milestones:** `M2.0B`, `M2.1`
 > **Authorization:** owner directive 2026-12-03; standing policy at `AGENTS.md` §11.1 and `docs/RSI_PROTOCOL.md` §13
-> **Status:** `PRE_PUSH_CHECKS_COMPLETE` — remote verification pending; this record is updated after the push
-> **Cost:** 0 GPU-hours; documentation/delivery only. No optimization experiment was started.
+> **Status:** `PUBLISHED_VERIFIED` — Push 1 (`97555d0`) and both annotated tags were remote-verified at `2026-12-03T06:12:26Z`; this gate update is Push 2. GPU-hours: 0.
 
 ---
 
@@ -97,15 +96,20 @@ Non-destructive fixes only; no commit was amended, rebased, or retagged:
 
 ## 5. Remote publication and verification
 
+Push 1 completed successfully and was verified before the delivery gates were changed:
+
 | Item | Value |
 |---|---|
-| Push 1 (milestone commits + tags) | **PENDING** |
-| `origin/main` after Push 1 | **PENDING** |
-| `m2.0b-rsipod-qualification-v0.1.0` on origin | **PENDING** |
-| `m2.1-native-vllm-rsi-v0.1.0` on origin | **PENDING** |
-| Push 2 (gate updates) | **PENDING** |
-| Final `origin/main` | **PENDING** |
-| Verification method | `git ls-remote origin main` plus peeled tag refs; `gh api` branch/tag/content checks |
+| Push 1 (milestone commits + tags) | **PASS** — `0942f40..97555d0 main -> main`; both tags created |
+| `origin/main` after Push 1 | `97555d01d76ee74a45777eeb918f37b203dec58e` |
+| `m2.0b-rsipod-qualification-v0.1.0` on origin | tag object `c17ba0c3f28d5bbe890a4c7769a6256c96e0cea9`; peeled commit `cc25f75495aaaf1f2e0919a9d0fdd61721042b57` |
+| `m2.1-native-vllm-rsi-v0.1.0` on origin | tag object `851948347031e49751276414ef678a6d81b8d590`; peeled commit `5502887a3e238d93924062e8b2713dfe531f2381` |
+| Remote content check | 391-path tree at `97555d0`; reports, ledgers, patches, policy files, and license text present |
+| Verification time | `2026-12-03T06:12:26Z` |
+| Verification method | `git ls-remote origin main` plus peeled tag refs; `gh api` branch, tag-ref, and recursive-tree checks |
+| Push 2 (this gate update) | Published after Push 1 verification; the final remote head is reported in the delivery response and can be confirmed with `git ls-remote origin main` |
+
+No force push, no tag overwrite, and no history rewrite occurred.
 
 ## 6. Delivery gates
 
@@ -114,8 +118,8 @@ Non-destructive fixes only; no commit was amended, rebased, or retagged:
 | Sensitive-information check | **PASS with disclosed historical limitation** (§2.1, §4) |
 | Large-file check | **PASS** |
 | License/provenance check | **PASS for third-party**; project-wide license = **OWNER DECISION REQUIRED** |
-| GitHub delivery (M2.0B gate 32) | **PENDING remote verification** |
-| GitHub delivery (M2.1 gate 40) | **PENDING remote verification** |
+| GitHub delivery (M2.0B gate 32) | **PASS** — commit + tag pushed and remote-verified |
+| GitHub delivery (M2.1 gate 40) | **PASS** — commit + tag pushed and remote-verified |
 
 ## 7. Reproduce the checks
 

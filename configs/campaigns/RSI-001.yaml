@@ -26,6 +26,21 @@ campaign:
     remote_verification_required: true
     delivery_record: reports/M2_GITHUB_DELIVERY.md
     protocol: docs/RSI_PROTOCOL.md#13-publication-and-github-delivery
+    deliveries:
+      M2.0B:
+        commits: ["fcf196c", "cc25f75"]
+        tag: m2.0b-rsipod-qualification-v0.1.0
+        tag_object_sha: "c17ba0c3f28d5bbe890a4c7769a6256c96e0cea9"
+        peeled_commit: "cc25f75495aaaf1f2e0919a9d0fdd61721042b57"
+        origin_main_verified: "97555d01d76ee74a45777eeb918f37b203dec58e"
+        verified_utc: "2026-12-03T06:12:26Z"
+      M2.1:
+        commits: ["5502887", "97555d0"]
+        tag: m2.1-native-vllm-rsi-v0.1.0
+        tag_object_sha: "851948347031e49751276414ef678a6d81b8d590"
+        peeled_commit: "5502887a3e238d93924062e8b2713dfe531f2381"
+        origin_main_verified: "97555d01d76ee74a45777eeb918f37b203dec58e"
+        verified_utc: "2026-12-03T06:12:26Z"
 
 m2_1:
   title: "Native vLLM RSI Optimization Campaign"
@@ -37,7 +52,7 @@ m2_1:
   target_10_percent: NOT_ACHIEVED
   correctness_qualification: QUALIFIED
   performance_qualification: QUALIFIED
-  git_delivery: BLOCKED_BY_PUBLICATION_APPROVAL
+  git_delivery: PUBLISHED_VERIFIED
   authorization:
     policy: STANDING_FRESH_48H_GPU_WINDOW
     approved_physical_indices: [0, 1, 2, 3]
@@ -80,6 +95,7 @@ m2_0b:
   baseline_id: B1A-dsv41flash-1017-vllm-b200-4gpu-dp4-ep4-router-c66
   proposed_baseline_id: B1P-dsv41flash-1017-vllm-b200-4gpu-dp4-ep4-rsipod-c66
   status: COMPLETED_AWAITING_OWNER_SELECTION   # recorded at M2.0B close; the M2.1 campaign then selected RETAIN_NATIVE_VLLM (m2_1.infrastructure_selection)
+  git_delivery: PUBLISHED_VERIFIED
   result:
     serving_compatibility: PARTIAL          # serving preserved; control plane needs the bounded DP-loop patch
     distributed_hot_patch: UNSUPPORTED      # adapter reaches only DP rank 0 + its own worker

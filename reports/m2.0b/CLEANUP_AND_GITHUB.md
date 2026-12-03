@@ -1,9 +1,9 @@
 # M2.0B Phase 15 — Cleanup, Storage Audit and GitHub Delivery
 
-> **Status:** `COMPLETED_EXCEPT_PUSH_BLOCKED`
+> **Status:** `COMPLETED`
 > **Authorization:** `2026-12-02T10:26:10Z` → `2026-12-04T10:26:10Z`; cleanup cutoff `2026-12-04T09:56:10Z`
 > **Cleanup completed:** `2026-12-02T12:10Z` (well before the cutoff)
-> **Delivery blocker:** the harness denied `git push origin main` pending explicit owner confirmation of the public destination; see §5.
+> **Delivery:** publication completed and remote-verified at `2026-12-03T06:12:26Z`; milestone-push `origin/main` = `97555d0`; annotated tag `m2.0b-rsipod-qualification-v0.1.0` (tag object `c17ba0c`, peeled commit `cc25f75`) pushed and verified. See §5 and `reports/M2_GITHUB_DELIVERY.md`.
 
 ---
 
@@ -54,9 +54,9 @@ Raw request-level benchmark evidence remains under `runs/m2.0b/*/bench900/aiperf
 | Large-file scan (>10 MiB tracked) | **PASS** (0 files) |
 | Secret scan | **PASS** (0 findings) |
 | Git diff review | **PASS** (reviewed before commit) |
-| Commit | **PASS** — `fcf196c` (artifacts) + this delivery-record commit |
-| Push | **BLOCKED_PENDING_OWNER_CONFIRMATION** — harness denied the public push |
-| Annotated tag | **CREATED LOCALLY** — `m2.0b-rsipod-qualification-v0.1.0`; tag push also pending confirmation |
+| Commit | **PASS** — `fcf196c` (artifacts) + `cc25f75` (delivery record); both included in `origin/main` |
+| Push | **PASS** — `0942f40..97555d0 main -> main`; verified with `git ls-remote` and the GitHub API |
+| Annotated tag | **PASS** — `m2.0b-rsipod-qualification-v0.1.0` (tag object `c17ba0c`, peeled commit `cc25f75`) pushed and verified on origin |
 | Force push | **No** |
 | Previous tags overwritten | **No** |
 
@@ -64,7 +64,8 @@ Raw request-level benchmark evidence remains under `runs/m2.0b/*/bench900/aiperf
 
 | Item | Value |
 |---|---|
-| Commit (main) | `fcf196c` (artifacts) + this delivery-record commit |
-| Push | **Pending explicit owner confirmation**: `git push origin main` targets the public repo `Frankieee111/rsi-inference`; the harness requires the owner to name that destination. |
-| Tag | `m2.0b-rsipod-qualification-v0.1.0` (annotated, local; push pending the same confirmation) |
+| Commit (main) | `fcf196c` (artifacts) + `cc25f75` (delivery record); milestone-push `origin/main` = `97555d0` |
+| Push | **PASS** — fast-forward `0942f40..97555d0` to `https://github.com/Frankieee111/rsi-inference`; no force push |
+| Tag | `m2.0b-rsipod-qualification-v0.1.0` (annotated; tag object `c17ba0c`, peeled commit `cc25f75`) pushed and verified |
 | Branch | `main` |
+| Verification | `2026-12-03T06:12:26Z` — `git ls-remote origin main` = `97555d0`; GitHub API confirms both new tag refs are annotated tag objects |

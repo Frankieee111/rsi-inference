@@ -12,7 +12,7 @@ A **budget-bounded, hardware-grounded, correctness-preserving** workflow for opt
 | Matched Formal Control (`3× 3,600 s`, `C=66`) | InferenceX **`3,428.44 tok/s`** (`CV 0.016%`, `-0.033%` vs Frozen B1A `3,429.57`), AIPerf **`3,415.89 tok/s`**, TTFT `1.940 s`, ITL `3.682 ms`, `0` errs |
 | Candidate Search (`8/8` slots, `12/24` attempts) | `F01`: Pareto `+2.18%..+2.53%` tput / `-37%..-53%` TTFT but `+5.36%..+17.9%` ITL; `F02`/`F03`/`F04`: within noise (`-0.59%..+0.34%`); `K02`/`K03`: gated cleanly at 1-GPU; `K04`: `+80.6%` local / `-0.36%` E2E; `K01_a1`: `+15.32%` local, `+0.67%` 2×900s provisional -> **`-0.073%` (`3,425.93 tok/s`) on 3×3,600s** (rejected, rolled back to `B1A`) |
 | Authoritative Restored `B1A` Correctness (`block`) | `GSM8K 5-shot (n=1,319)`: **`97.42%`** strict (`1,285/1,319`, `Δ = 0.0`), **`97.35%`** flex, Real DSpark AL **`3.0164`**; `8/8` functional, `8/8` numerical parity (`max_lp_diff = 0.0`), `7/7` encoding + live `/tokenize`, `2/2` `lang_03 c=1` probe PASS |
-| Resources, Cleanup & Delivery | **`47.1135 GPUh`** across 41 sessions (`12.72 h` wall clock), GPUs 0–3 released (`0 MiB`), GPUs 4–7 untouched, `/` free `136+ GiB`; annotated tag `m2.1-native-vllm-rsi-v0.1.0`; publication authorized and push/remote verification in progress (`reports/M2_GITHUB_DELIVERY.md`) |
+| Resources, Cleanup & Delivery | **`47.1135 GPUh`** across 41 sessions (`12.72 h` wall clock), GPUs 0–3 released (`0 MiB`), GPUs 4–7 untouched, `/` free `136+ GiB`; annotated tags `m2.0b-rsipod-qualification-v0.1.0` and `m2.1-native-vllm-rsi-v0.1.0` pushed and remote-verified (milestone-push `origin/main` = `97555d0`, `2026-12-03T06:12:26Z`; `reports/M2_GITHUB_DELIVERY.md`) |
 
 ## What M2.0B established (RSIPod vs frozen B1A)
 

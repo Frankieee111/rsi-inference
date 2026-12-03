@@ -63,7 +63,13 @@
       "cc25f75"
     ],
     "previous_m2_0b_tag": "m2.0b-rsipod-qualification-v0.1.0",
-    "remote_status": "main ahead 2 (public-push confirmation required before pushing)"
+    "remote_status_at_start": "main ahead 2 (public-push confirmation required before pushing)"
+  },
+  "publication": {
+    "status": "PUBLISHED_VERIFIED",
+    "origin_main_verified": "97555d01d76ee74a45777eeb918f37b203dec58e",
+    "verified_utc": "2026-12-03T06:12:26Z",
+    "tags": ["m2.0b-rsipod-qualification-v0.1.0", "m2.1-native-vllm-rsi-v0.1.0"]
   },
   "phase3_matched_control": {
     "bench_300s": {

@@ -122,7 +122,17 @@ m2_2:
   gate_matrix: reports/M2.2_DEP_CRITICAL_PATH_RSI_REPORT.md#11-gate-matrix
   execution_events: experiments/m2.2/execution_events.json
   git_delivery:
-    status: PENDING_VERIFICATION
+    status: PUBLISHED_VERIFIED
+    milestone_commit: 64f17de30fc703388253980c4e21231b62913277
+    tag: m2.2-dep-critical-path-rsi-v0.1.0
+    tag_object_sha: d479502bc0bf5e77c38b26628c25accd640af0f8
+    peeled_commit: 64f17de30fc703388253980c4e21231b62913277
+    origin_main_after_milestone_push: 64f17de30fc703388253980c4e21231b62913277
+    verified_utc: "2026-12-04T02:33:25Z"
+    verification_method: git ls-remote origin main plus peeled tag refs; gh api tag object
+    delivery_update_commit: this follow-up commit (origin/main head at delivery time)
+    force_push_or_tag_overwrite: false
+    github_release: false
 
 m2_1:
   title: "Native vLLM RSI Optimization Campaign"

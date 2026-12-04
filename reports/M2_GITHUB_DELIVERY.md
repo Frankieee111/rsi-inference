@@ -2,7 +2,7 @@
 
 > **Campaign:** `RSI-001` | **Milestones:** `M2.0B`, `M2.1`, `M2.2`
 > **Authorization:** owner directive 2026-12-03; standing policy at `AGENTS.md` §11.1 and `docs/RSI_PROTOCOL.md` §13
-> **Status:** M2.0B/M2.1 `PUBLISHED_VERIFIED` (see §5); M2.2 `PENDING_VERIFICATION` in the milestone commit, completed in the follow-up delivery commit.
+> **Status:** M2.0B/M2.1 `PUBLISHED_VERIFIED` (see §5); M2.2 `PUBLISHED_VERIFIED` — Push 1 (`64f17de`) and the annotated tag were remote-verified at `2026-12-04T02:33:25Z`; this is Push 2 (the follow-up delivery update).
 
 ---
 
@@ -13,11 +13,11 @@
 | Item | Value |
 |---|---|
 | Branch | `main` |
-| Milestone commit | `PENDING_PUBLICATION` |
+| Milestone commit | `64f17de30fc703388253980c4e21231b62913277` |
 | Annotated tag | `m2.2-dep-critical-path-rsi-v0.1.0` |
-| Tag object SHA | `PENDING_PUBLICATION` |
-| Peeled commit | `PENDING_PUBLICATION` |
-| `origin/main` after push | `PENDING_PUBLICATION` |
+| Tag object SHA | `d479502bc0bf5e77c38b26628c25accd640af0f8` |
+| Peeled commit | `64f17de30fc703388253980c4e21231b62913277` |
+| `origin/main` after milestone push | `64f17de30fc703388253980c4e21231b62913277` |
 | Remote verification method | `git ls-remote origin main` + peeled tag refs; `gh api` tree check |
 | Force push / tag overwrite / history rewrite | **None** |
 | GitHub Release | **None** |

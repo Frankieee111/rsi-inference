@@ -4,7 +4,7 @@
 > **Status:** `COMPLETED`
 > **Authorization window:** `2026-12-03T06:32:58Z` → `2026-12-05T06:32:58Z` (mandatory cutoff `2026-12-05T06:02:58Z`)
 > **Cleanup completed:** `2026-12-04T02:28:28Z` (well before the cutoff)
-> **Delivery:** commit `PENDING_PUBLICATION`; annotated tag `m2.2-dep-critical-path-rsi-v0.1.0` object `PENDING_PUBLICATION` → peeled `PENDING_PUBLICATION`; remote-verified `PENDING_PUBLICATION`.
+> **Delivery:** commit `64f17de30fc703388253980c4e21231b62913277`; annotated tag `m2.2-dep-critical-path-rsi-v0.1.0` object `d479502bc0bf5e77c38b26628c25accd640af0f8` → peeled `64f17de30fc703388253980c4e21231b62913277`; remote-verified `2026-12-04T02:33:25Z` (Push 1).
 
 ---
 
@@ -51,11 +51,11 @@
 | Item | Value |
 |---|---|
 | Branch | `main` |
-| Milestone commit | `PENDING_PUBLICATION` |
+| Milestone commit | `64f17de30fc703388253980c4e21231b62913277` |
 | Annotated tag | `m2.2-dep-critical-path-rsi-v0.1.0` |
-| Tag object SHA | `PENDING_PUBLICATION` |
-| Peeled commit | `PENDING_PUBLICATION` |
-| `origin/main` after push | `PENDING_PUBLICATION` |
+| Tag object SHA | `d479502bc0bf5e77c38b26628c25accd640af0f8` |
+| Peeled commit | `64f17de30fc703388253980c4e21231b62913277` |
+| `origin/main` after milestone push | `64f17de30fc703388253980c4e21231b62913277` |
 | Remote verification method | `git ls-remote origin main` + peeled tag refs; `gh api` tree check |
 | Force push / tag overwrite / history rewrite | **None** |
 | GitHub Release | **None** (ordinary milestone) |

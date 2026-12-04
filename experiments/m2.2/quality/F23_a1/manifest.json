@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "candidate_id": "F23_a1",
+  "deployment_commit": "67a1117bfde11414bd303de35dddf773226d1df3",
+  "source_tree_sha256": "68e00f000f7535bf9857eca1a4c4b5193580c01668191e6185bc7fdabd3efd0b",
+  "note": "Sanitized machine-readable quality verdicts. Raw GSM8K samples, numerical token dumps and request logs are not copied. gsm8k_gate_verdict_rerun_hardened.json is a post-audit re-run of the hardened gate on the identical raw evidence; all shared fields match the original.",
+  "files": [
+    {
+      "file": "concurrent_stress_results.json",
+      "sha256": "1abfb6d529fc18456c300b75114fa59340369af438c6011826ca57ef3ef7fadc",
+      "source_path": "runs/m2.2/phase14/F23_a1/correctness_full/concurrent_stress_results.json",
+      "source_sha256": "1abfb6d529fc18456c300b75114fa59340369af438c6011826ca57ef3ef7fadc",
+      "identical_to_source": true
+    },
+    {
+      "file": "correctness_gate.json",
+      "sha256": "f09ab4c7a79d8dd5646e6f7bbeb2204a8844920b5da8d0fcee1e7e08e5e9791d",
+      "source_path": "runs/m2.2/phase14/F23_a1/correctness_full/correctness_gate.json",
+      "source_sha256": "f09ab4c7a79d8dd5646e6f7bbeb2204a8844920b5da8d0fcee1e7e08e5e9791d",
+      "identical_to_source": true
+    },
+    {
+      "file": "functional_results.json",
+      "sha256": "1185eed87c6dae4bb244a1d497d6bbb707194610c50df14927fd9c2465700551",
+      "source_path": "runs/m2.2/phase14/F23_a1/correctness_full/functional_results.json",
+      "source_sha256": "1185eed87c6dae4bb244a1d497d6bbb707194610c50df14927fd9c2465700551",
+      "identical_to_source": true
+    },
+    {
+      "file": "gate_interpretation.json",
+      "sha256": "c9c351f96ccd6ff17c1914782a6dd9319f11fd5540db42f41dcb15f1de2f8dfc",
+      "source_path": "authored-in-experiments",
+      "source_sha256": null,
+      "identical_to_source": null
+    },
+    {
+      "file": "gsm8k_gate_verdict.json",
+      "sha256": "2052b1de410b951c03005071fa23f5498049a88b04811e8f8775bf66189453f2",
+      "source_path": "runs/m2.2/phase14/F23_a1/correctness_full/gsm8k_gate_verdict.json",
+      "source_sha256": "2052b1de410b951c03005071fa23f5498049a88b04811e8f8775bf66189453f2",
+      "identical_to_source": true
+    },
+    {
+      "file": "gsm8k_gate_verdict_rerun_hardened.json",
+      "sha256": "aedc8759b8f95815bd648e078afc5547c26f73a2f7d4f34e12c6c4418505a9b6",
+      "source_path": "authored-in-experiments",
+      "source_sha256": null,
+      "identical_to_source": null
+    },
+    {
+      "file": "local_suite_results.json",
+      "sha256": "5465ab46b9ae9b5a47794486331c1a229f58e83f83cf9f9785d6d2d6f0aa3277",
+      "source_path": "runs/m2.2/phase14/F23_a1/correctness_full/local_suite_results.json",
+      "source_sha256": "5465ab46b9ae9b5a47794486331c1a229f58e83f83cf9f9785d6d2d6f0aa3277",
+      "identical_to_source": true
+    },
+    {
+      "file": "numerical_gate_verdict.json",
+      "sha256": "a362acb86d70f42d8168d5a32a0514940f98f59d600fdca4266fb301b725f931",
+      "source_path": "runs/m2.2/phase14/F23_a1/correctness_full/numerical_gate_verdict.json",
+      "source_sha256": "a362acb86d70f42d8168d5a32a0514940f98f59d600fdca4266fb301b725f931",
+      "identical_to_source": true
+    }
+  ]
+}

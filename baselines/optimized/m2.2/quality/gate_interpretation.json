@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "candidate_id": "F23_a1",
+  "deployment": "f23-a1-formal, commit 67a1117bfde11414bd303de35dddf773226d1df3",
+  "purpose": "Make the M2.2 correctness-gate interpretation explicit where the pre-declared documents admit more than one reading.",
+  "predeclared_sources": [
+    "reports/m2.2/MEASUREMENT_PROTOCOL.md (L1 row: '8/8 func, 8/8 num repeat & vs B1A, 17/17 Local Suite v2 + concurrent stress')",
+    "reports/m2.2/EVALUATOR_V2_QUALIFICATION.md section 2.2 (retains a comparative concurrent suite alongside concurrent_stress requiring 0 HTTP/timeout errors; deterministic_local_suite marked PARTIAL openly; hard non-flaky gates are Numerical v2 + Functional + full GSM8K)"
+  ],
+  "gate_interpretation": {
+    "functional_8_of_8": {
+      "status": "PASS",
+      "evidence": "experiments/m2.2/quality/F23_a1/functional_results.json"
+    },
+    "numerical_v2_repeatability_and_reference_parity": {
+      "status": "PASS",
+      "tolerance": 0.0,
+      "max_logprob_abs_diff": 0.0,
+      "evidence": "experiments/m2.2/quality/F23_a1/numerical_gate_verdict.json"
+    },
+    "local_suite_v2_answer_parity_session_header_concurrent": {
+      "status": "PASS",
+      "passed": 17,
+      "total": 17,
+      "request_errors": 0,
+      "evidence": "experiments/m2.2/quality/F23_a1/local_suite_results.json"
+    },
+    "concurrent_stress_request_reliability": {
+      "status": "PASS",
+      "request_errors": 0,
+      "http_or_timeout_failures": 0,
+      "evidence": "experiments/m2.2/quality/F23_a1/concurrent_stress_results.json"
+    },
+    "concurrent_stress_answer_content": {
+      "status": "PARTIAL",
+      "passed": 16,
+      "total": 17,
+      "failing_case": "lang_04",
+      "observed": "got='NO' under concurrent batching; clean B1A also returns 'NO' deterministically at batch=1 (serial_deterministic 16/17 x3) and failed lang_04/lang_03 in other clean-B1A concurrent runs",
+      "evidence": [
+        "experiments/m2.2/quality/F23_a1/concurrent_stress_results.json",
+        "runs/m2.2/control/b1a_eval_v2_full/local_suite_results.json (legacy_concurrent 16/17, lang_03)",
+        "runs/m2.2/control/b1a_eval_v2/suite_cmp_stable_session_concurrent.json (3/3 reps 17/17)",
+        "runs/m2.2/control/b1a_eval_v2/suite_cmp_serial_deterministic.json (3/3 reps 16/17, lang_04)"
+      ],
+      "why_not_a_candidate_regression": "The failing prompt is batch-state sensitive on unmodified B1A itself; the candidate's answer-parity suite passed 17/17 under the same session-header protocol. No request/timeout errors occurred in either arm."
+    },
+    "deterministic_local_suite": {
+      "status": "PARTIAL",
+      "reason": "lang_04 is batch-size sensitive on unmodified B1A (deterministic NO at batch=1, YES under concurrent batching); the campaign does not relax the scorer or hide the sensitivity.",
+      "evidence": "reports/m2.2/EVALUATOR_V2_QUALIFICATION.md section 2.2"
+    },
+    "gsm8k_5shot_n1319": {
+      "status": "PASS",
+      "n_eff": 1319,
+      "strict_match": 0.9727065959059894,
+      "delta_vs_reference_strict": -0.001516,
+      "net_negative_flips": 2,
+      "empty_outputs": 0,
+      "real_dspark_al": 2.998,
+      "evidence": "experiments/m2.2/quality/F23_a1/gsm8k_gate_verdict.json"
+    }
+  },
+  "hard_promotion_correctness_gates": [
+    "functional_8_of_8",
+    "numerical_v2_repeatability_and_reference_parity",
+    "local_suite_v2_answer_parity_session_header_concurrent",
+    "gsm8k_5shot_n1319",
+    "concurrent_stress_request_reliability"
+  ],
+  "supporting_not_hard_gates": [
+    "concurrent_stress_answer_content (16/17, known clean-B1A batch sensitivity)",
+    "deterministic_local_suite (PARTIAL)"
+  ],
+  "conclusion": "The promotion relies on the pre-declared non-flaky gates and the reliability interpretation of concurrent stress. The 16/17 stress content result and the PARTIAL deterministic suite are disclosed, not used as a PASS claim."
+}

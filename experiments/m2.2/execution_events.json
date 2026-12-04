@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "campaign": "RSI-001",
+  "milestone": "M2.2",
+  "events": [
+    {
+      "event_id": "EV-M22-01",
+      "type": "AGENT_HANDOFF",
+      "from_agent": "Gemini (Google Antigravity harness)",
+      "to_agent": "Claude Code",
+      "reported_cause": "Agent API quota exhausted during Phase 14 formal validation",
+      "last_confirmed_gemini_artifact_utc": "2026-12-03T16:54:13Z",
+      "last_confirmed_artifact": "runs/m2.2/phase14/F23_a1/bench_3600s_r2/analysis.json (F23_a1 R2, 3481.0270 tok/s, 0 profiling errors)",
+      "b1a_r3_service_started_utc": "2026-12-03T16:55:23Z",
+      "claude_recovery_start_utc": "2026-12-04T00:14:14Z",
+      "first_benchmark_restart_utc": "2026-12-04T00:16:21Z",
+      "interruption_interval_s": 26458,
+      "interruption_note": "The B1A R3 control service was left running but never benchmarked. No benchmark client, router, build or profiler process was active at recovery. The service was reused for the formal B1A R3 control after validating its frozen-image identity (no source overlay).",
+      "recovered_state": {
+        "running_container": "rsi-001-m22-b1a-p14-r3",
+        "container_image_digest": "sha256:13e92fcd97268013d13d07fb97d80803227cf0beae0161f8dce95a8200eaafb0",
+        "source_overlay": "none (frozen image vLLM = B1A)",
+        "router_state": "not running; restarted by the benchmark driver",
+        "vllm_worktree_branch": "f23-a1-formal",
+        "vllm_worktree_commit": "67a1117bfde11414bd303de35dddf773226d1df3",
+        "watchdog_state": "pid file absent and no watchdog process; restarted at 2026-12-04T00:16:11Z (pid 691055)"
+      },
+      "reused_results": [
+        "runs/m2.2/control/bench_3600s_r1 (B1A R1, 3424.3590 tok/s)",
+        "runs/m2.2/phase14/B1A/bench_3600s_r2 (B1A R2, 3435.8503 tok/s)",
+        "runs/m2.2/phase14/F23_a1/bench_3600s_r1 (F23_a1 R1, 3478.8084 tok/s)",
+        "runs/m2.2/phase14/F23_a1/bench_3600s_r2 (F23_a1 R2, 3481.0270 tok/s)",
+        "runs/m2.2/phase14/F23_a1/correctness_full (formal-revision correctness, GSM8K, real AL)"
+      ],
+      "invalid_runs": [],
+      "resource_impact": {
+        "idle_gpu_allocation_gpu_hours": 29.4,
+        "accounting": "Charged in full by session m22-gpu-028 via its actual container start/stop timestamps; not fabricated.",
+        "uncertainty": "The exact quota-exhaustion instant is unknown. The interval is bounded by the last F23 R2 artifact (16:54:13Z) and the B1A R3 container start (16:55:23Z); idle duration is measured from the container start to the recovery benchmark start."
+      }
+    },
+    {
+      "event_id": "EV-M22-02",
+      "type": "SAFETY_WATCHDOG_CONTINUITY_GAP",
+      "observed_utc": "2026-12-04T00:14:14Z",
+      "detail": "runs/m2.2/watchdog.pid was missing and no m2_2_watchdog.sh process existed. The last watchdog log entry was its start at 2026-12-03T06:48:39Z. All candidate/control launches until 16:55:23Z were performed through scripts/m2_2_launch.sh, which refuses to start without a live watchdog, so the gap is bounded to the agent-handoff interval.",
+      "impact": "No GPU workload was executing during the gap; the only allocation was the idle B1A R3 service. The mandatory cutoff (2026-12-05T06:02:58Z) had not been reached. Protected GPUs 4-7 were not accessed.",
+      "remediation": "Watchdog restarted at 2026-12-04T00:16:11Z with the original cutoff epoch 1796450578 and disk floor 100 GiB; verified alive before the B1A R3 benchmark started.",
+      "status": "RECOVERED"
+    }
+  ]
+}

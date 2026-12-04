@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "baseline_id": "B1A-RSI1-dsv41flash-1017-vllm-b200-4gpu-dp4-ep4-router-c66-f23a1",
+  "hardware": {
+    "gpu": "NVIDIA B200 SXM",
+    "approved_physical_indices": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "protected_physical_indices": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "host_driver": "580.159.03",
+    "host_kernel": "6.8.0-100-generic"
+  },
+  "container": {
+    "image_digest": "vllm/vllm-openai@sha256:13e92fcd97268013d13d07fb97d80803227cf0beae0161f8dce95a8200eaafb0",
+    "vllm_version": "0.33.0rc1.dev573+g40941f2c4.d20261103.cu134",
+    "python_version": "3.12.3",
+    "torch_version": "2.16.0.dev20261009+cu134",
+    "cuda_version": "13.4",
+    "nccl_version": "2.30.7",
+    "flashinfer_version": "0.7.2.post1"
+  },
+  "model": {
+    "hf_repo": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+    "revision": "1bae0e1088993b9b82de08f59de5be5a34e42170",
+    "local_reuse_only": true,
+    "model_weight_downloads": 0
+  },
+  "isolation": {
+    "mechanism": "docker --gpus '\"device=<four authorized UUIDs>\"' + non-root uid/gid + cap-drop=ALL + no-new-privileges + no restart policy",
+    "cpuset_cpus": "0-31",
+    "memory_limit": "256g",
+    "shm_size": "64g",
+    "worker_bind_address": "127.0.0.1:30001",
+    "router_bind_address": "127.0.0.1:30000"
+  },
+  "router": {
+    "package": "vllm-router==0.1.14",
+    "policy": "consistent_hash",
+    "intra_node_data_parallel_size": 4,
+    "disable_retries": true
+  },
+  "benchmark": {
+    "harness": "agentx-harness",
+    "dataset": "semianalysis_cc_traces_weka_062126",
+    "concurrency": 66,
+    "duration_s": 3600,
+    "speculative_mode": "dspark synthetic AL=3.51"
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "schema_version": 2,
+  "status": "PASS",
+  "source_results": "runs/m2.2/control/b1a_eval_v2_full/gsm8k_raw/results_2026-12-03T01-59-45.366231.json",
+  "source_samples": "runs/m2.2/control/b1a_eval_v2_full/gsm8k_raw/samples_gsm8k_2026-12-03T01-59-45.366231.jsonl",
+  "reference_samples": "runs/m1.1/gsm8k_raw/samples_gsm8k_2026-12-02T02-18-14.497131.jsonl",
+  "n_eff": 1319,
+  "strict_match": 0.974981046247157,
+  "flexible_extract": 0.9742228961334344,
+  "reference_strict_match": 0.974223,
+  "delta_vs_reference_strict": 0.000758,
+  "identical_responses": 714,
+  "paired_docs": 1319,
+  "empty_outputs": 0,
+  "paired_matrix": {
+    "both_correct": 1281,
+    "both_incorrect": 29,
+    "correct_to_incorrect_count": 4,
+    "incorrect_to_correct_count": 5,
+    "net_negative_flips": -1,
+    "mcnemar_chi2_cc": 0.0,
+    "correct_to_incorrect_ids": [
+      184,
+      340,
+      552,
+      1074
+    ],
+    "incorrect_to_correct_ids": [
+      12,
+      119,
+      146,
+      590,
+      1176
+    ]
+  },
+  "speculative_acceptance": {
+    "delta_drafts": 88425,
+    "delta_accepted_tokens": 178730,
+    "real_dspark_al": 3.0213
+  },
+  "real_al_required": true,
+  "thresholds": {
+    "hard_strict_min": 0.96,
+    "max_strict_regression": 0.006,
+    "max_net_negative_flips": 8,
+    "max_empty_or_truncated": 5,
+    "min_real_al": 2.5
+  },
+  "errors": []
+}

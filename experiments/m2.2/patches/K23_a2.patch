@@ -1,0 +1,34 @@
+diff --git a/third_party/deep_gemm/include/deep_gemm/impls/sm100_mega_mhc.cuh b/third_party/deep_gemm/include/deep_gemm/impls/sm100_mega_mhc.cuh
+index eaf618c..adc867d 100644
+--- a/third_party/deep_gemm/include/deep_gemm/impls/sm100_mega_mhc.cuh
++++ b/third_party/deep_gemm/include/deep_gemm/impls/sm100_mega_mhc.cuh
+@@ -322,6 +322,7 @@ CUTLASS_GLOBAL void __launch_bounds__(kNumThreads, 1)
+                 if constexpr (kIsShifted)
+                     sched::mega_mhc::Norm::wait_init<kNumSplits>(gmem_split_barriers, m_block_idx);
+                 uint32_t next_coeff_stage_idx = 0;
++                uint32_t prev_io_stage_idx = 0;
+ 
+                 #pragma unroll 1
+                 for (uint32_t k_block_idx = 0; k_block_idx < num_task_k_blocks; ++ k_block_idx) {
+@@ -354,11 +355,18 @@ CUTLASS_GLOBAL void __launch_bounds__(kNumThreads, 1)
+                         if (should_prefetch_next_coeff)
+                             issue_coeff_tma((task_idx + kNumSMs) / kNumSplits * BLOCK_M, next_coeff_stage_idx);
+ 
+-                        // Complete the destination writes before releasing this IO stage.
+-                        ptx::tma_store_wait<0>();
+-                        smem.empty_io_barriers[io_stage_idx].arrive();
++                        // Pipeline one TMA store stage in flight before releasing the prior IO stage.
++                        if (k_block_idx > 0) {
++                            ptx::tma_store_wait<1>();
++                            smem.empty_io_barriers[prev_io_stage_idx].arrive();
++                        }
++                        prev_io_stage_idx = io_stage_idx;
+                     }
+                 }
++                if (num_task_k_blocks > 0 and cute::elect_one_sync()) {
++                    ptx::tma_store_wait<0>();
++                    smem.empty_io_barriers[prev_io_stage_idx].arrive();
++                }
+ 
+                 if constexpr (kIsShifted) {
+                     // Arrive at Norm only after both Post workers have committed their row statistics.

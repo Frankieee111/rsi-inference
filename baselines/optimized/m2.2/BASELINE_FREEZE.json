@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "baseline_id": "B1A-RSI1-dsv41flash-1017-vllm-b200-4gpu-dp4-ep4-router-c66-f23a1",
+  "label": "B1A-RSI1",
+  "frozen_utc": "2026-12-04T02:31:15Z",
+  "campaign": "RSI-001",
+  "milestone": "M2.2",
+  "files": {
+    "README.md": {
+      "sha256": "268ae56049d27c8f9b5b391b38b4cc125bdf1d5f481705fba6567113321eade7",
+      "size_bytes": 4411
+    },
+    "benchmark.sh": {
+      "sha256": "7942f51cc01d39fd144c1e87f20213eddf9b094d607d2296f5268aac513b5b42",
+      "size_bytes": 3004
+    },
+    "build.sh": {
+      "sha256": "ff3a910e52a40c286668390349516b4b625843e4c881b91a259307ad4ce9e0f6",
+      "size_bytes": 2164
+    },
+    "environment-lock.json": {
+      "sha256": "a64ddec25067cf1acdf3c0adee98583e6a02e5da03953bba0768b4f5c95b568e",
+      "size_bytes": 1664
+    },
+    "launch.sh": {
+      "sha256": "b36f796d6f2adc7144c364e8fb6296ad23fdb8750781fcd762eb0bc01c47e8b4",
+      "size_bytes": 8116
+    },
+    "manifest.yaml": {
+      "sha256": "f40cb0ed02ff31112b5d5ead98ee616643987b31320f008bc752dfbf38e84d4a",
+      "size_bytes": 1798
+    },
+    "patches/F23_a1.patch": {
+      "sha256": "47a2a536fa25c2b0437443bde69ea0204426155db1e943d568bf0e5c2e3ce38c",
+      "size_bytes": 7392
+    },
+    "quality/B1A_control_gsm8k_rerun_hardened.json": {
+      "sha256": "799732b9c55c65874d461c9dc30f3b6a58d54aad7872713fdb308031943e66f3",
+      "size_bytes": 1350
+    },
+    "quality/B1A_control_summary.json": {
+      "sha256": "e992f46e8a0f0f52ddbfeb511804b374ba05ff8b88fa679562fd780028af9d11",
+      "size_bytes": 2383
+    },
+    "quality/concurrent_stress_results.json": {
+      "sha256": "1abfb6d529fc18456c300b75114fa59340369af438c6011826ca57ef3ef7fadc",
+      "size_bytes": 13237
+    },
+    "quality/correctness_gate.json": {
+      "sha256": "f09ab4c7a79d8dd5646e6f7bbeb2204a8844920b5da8d0fcee1e7e08e5e9791d",
+      "size_bytes": 2104
+    },
+    "quality/functional_results.json": {
+      "sha256": "1185eed87c6dae4bb244a1d497d6bbb707194610c50df14927fd9c2465700551",
+      "size_bytes": 1470
+    },
+    "quality/gate_interpretation.json": {
+      "sha256": "c9c351f96ccd6ff17c1914782a6dd9319f11fd5540db42f41dcb15f1de2f8dfc",
+      "size_bytes": 3912
+    },
+    "quality/gsm8k_gate_verdict.json": {
+      "sha256": "2052b1de410b951c03005071fa23f5498049a88b04811e8f8775bf66189453f2",
+      "size_bytes": 1325
+    },
+    "quality/gsm8k_gate_verdict_rerun_hardened.json": {
+      "sha256": "aedc8759b8f95815bd648e078afc5547c26f73a2f7d4f34e12c6c4418505a9b6",
+      "size_bytes": 1376
+    },
+    "quality/local_suite_results.json": {
+      "sha256": "5465ab46b9ae9b5a47794486331c1a229f58e83f83cf9f9785d6d2d6f0aa3277",
+      "size_bytes": 13251
+    },
+    "quality/manifest.json": {
+      "sha256": "c9c225c8306946af857d39dcdabc34987c2e4264b0c17b0151f3109ad4702af0",
+      "size_bytes": 3166
+    },
+    "quality/numerical_gate_verdict.json": {
+      "sha256": "a362acb86d70f42d8168d5a32a0514940f98f59d600fdca4266fb301b725f931",
+      "size_bytes": 2228
+    },
+    "rollback.sh": {
+      "sha256": "40d520c74c1dadd3594fdab1530f517cc99ecbe99ec09f36ee181c432048dc3f",
+      "size_bytes": 1627
+    },
+    "source-lock.json": {
+      "sha256": "77b9636f338d8bef70312c27187e661aff15e70e7696aafed675eeff2537299c",
+      "size_bytes": 1105
+    },
+    "summary.json": {
+      "sha256": "63c1c588d8ad0c5689b79bf5accd66f2ac2b98535dbcfa59419a78588cf5909c",
+      "size_bytes": 11126
+    }
+  }
+}

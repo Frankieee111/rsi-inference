@@ -1,0 +1,729 @@
+diff --git a/models/deepseek_v41/nvidia/ops/mega_mhc.py b/models/deepseek_v41/nvidia/ops/mega_mhc.py
+index bdb5b95..5f04505 100644
+--- a/models/deepseek_v41/nvidia/ops/mega_mhc.py
++++ b/models/deepseek_v41/nvidia/ops/mega_mhc.py
+@@ -2,6 +2,8 @@
+ # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
+ 
+ import functools
++import importlib.util
++import os
+ 
+ import torch
+ 
+@@ -12,6 +14,106 @@ from vllm.utils.deep_gemm import (
+     mega_mhc,
+ )
+ 
++_MHC_FAST_MOD = None
++
++
++def _get_mhc_fast_mod():
++    global _MHC_FAST_MOD
++    if _MHC_FAST_MOD is None:
++        so_path = os.path.join(os.path.dirname(__file__), "_mhc_fast_cuda.so")
++        spec = importlib.util.spec_from_file_location("_mhc_fast_cuda", so_path)
++        if spec is None or spec.loader is None:
++            raise ImportError(f"Cannot load {so_path}")
++        mod = importlib.util.module_from_spec(spec)
++        spec.loader.exec_module(mod)
++        _MHC_FAST_MOD = mod
++    return _MHC_FAST_MOD
++
++
++@torch.library.custom_op(
++    "vllm::mega_mhc_decode_fast",
++    mutates_args=(
++        "new_residual",
++        "new_prev_mix",
++        "new_post_mix",
++        "new_comb_res_mix",
++        "y_bf16",
++    ),
++)
++def _mega_mhc_decode_fast_op(
++    x: torch.Tensor,
++    residual: torch.Tensor,
++    shifted_prev_mix: torch.Tensor,
++    post_mix: torch.Tensor,
++    comb_res_mix: torch.Tensor,
++    fn: torch.Tensor,
++    mix_scales: torch.Tensor,
++    mix_bases: torch.Tensor,
++    hc_norm_eps: float,
++    hc_pre_eps: float,
++    hc_post_scale: float,
++    sinkhorn_eps: float,
++    num_sinkhorn_iters: int,
++    rmsnorm_weight: torch.Tensor,
++    rmsnorm_eps: float,
++    rmsnorm_scale: float,
++    new_residual: torch.Tensor,
++    new_prev_mix: torch.Tensor,
++    new_post_mix: torch.Tensor,
++    new_comb_res_mix: torch.Tensor,
++    y_bf16: torch.Tensor,
++) -> None:
++    _get_mhc_fast_mod().k23_mega_mhc_decode(
++        x,
++        residual,
++        shifted_prev_mix,
++        post_mix,
++        comb_res_mix,
++        fn,
++        mix_scales,
++        mix_bases,
++        hc_norm_eps,
++        hc_pre_eps,
++        hc_post_scale,
++        sinkhorn_eps,
++        num_sinkhorn_iters,
++        rmsnorm_weight,
++        rmsnorm_eps,
++        rmsnorm_scale,
++        new_residual,
++        new_prev_mix,
++        new_post_mix,
++        new_comb_res_mix,
++        y_bf16,
++    )
++
++
++@_mega_mhc_decode_fast_op.register_fake
++def _mega_mhc_decode_fast_fake(
++    x: torch.Tensor,
++    residual: torch.Tensor,
++    shifted_prev_mix: torch.Tensor,
++    post_mix: torch.Tensor,
++    comb_res_mix: torch.Tensor,
++    fn: torch.Tensor,
++    mix_scales: torch.Tensor,
++    mix_bases: torch.Tensor,
++    hc_norm_eps: float,
++    hc_pre_eps: float,
++    hc_post_scale: float,
++    sinkhorn_eps: float,
++    num_sinkhorn_iters: int,
++    rmsnorm_weight: torch.Tensor,
++    rmsnorm_eps: float,
++    rmsnorm_scale: float,
++    new_residual: torch.Tensor,
++    new_prev_mix: torch.Tensor,
++    new_post_mix: torch.Tensor,
++    new_comb_res_mix: torch.Tensor,
++    y_bf16: torch.Tensor,
++) -> None:
++    return None
++
+ 
+ @functools.cache
+ def is_mega_mhc_supported(hidden_size: int, hc_mult: int) -> bool:
+@@ -69,30 +171,72 @@ def mhc_shifted_post_pre_deep_gemm(
+     new_post_mix = torch.empty_like(post_mix)
+     new_comb_res_mix = torch.empty_like(comb_res_mix)
+     y_bf16 = x.new_empty(num_tokens, hidden_size, dtype=torch.bfloat16)
+-    mega_mhc(
+-        x=x,
+-        residual=residual,
+-        shifted_prev_mix=shifted_prev_mix.unsqueeze(-1),
+-        post_mix=post_mix,
+-        comb_res_mix=comb_res_mix,
+-        fn=fn,
+-        mix_scales=mix_scales,
+-        mix_bases=mix_bases,
+-        hc_mult=hc_mult,
+-        hc_norm_eps=hc_norm_eps,
+-        hc_pre_eps=hc_pre_eps,
+-        hc_post_scale=hc_post_scale,
+-        sinkhorn_eps=sinkhorn_eps,
+-        num_sinkhorn_iters=num_sinkhorn_iters,
+-        rmsnorm_weight=rmsnorm_weight,
+-        rmsnorm_eps=rmsnorm_eps,
+-        rmsnorm_scale=1.0,
+-        new_residual=new_residual,
+-        new_prev_mix=new_prev_mix,
+-        new_post_mix=new_post_mix,
+-        new_comb_res_mix=new_comb_res_mix,
+-        y_bf16=y_bf16,
++    use_k23_fast = (
++        0 < num_tokens <= 64
++        and hidden_size == 5120
++        and hc_mult == 4
++        and x.dtype == torch.bfloat16
++        and residual.dtype == torch.bfloat16
++        and os.environ.get("RSI_DISABLE_K23_FAST", "0") != "1"
++        and x.is_contiguous()
++        and residual.is_contiguous()
++        and shifted_prev_mix.is_contiguous()
++        and post_mix.is_contiguous()
++        and comb_res_mix.is_contiguous()
++        and fn.is_contiguous()
++        and mix_scales.is_contiguous()
++        and mix_bases.is_contiguous()
++        and rmsnorm_weight.is_contiguous()
+     )
++    if use_k23_fast:
++        _mega_mhc_decode_fast_op(
++            x,
++            residual,
++            shifted_prev_mix,
++            post_mix,
++            comb_res_mix,
++            fn,
++            mix_scales,
++            mix_bases,
++            hc_norm_eps,
++            hc_pre_eps,
++            hc_post_scale,
++            sinkhorn_eps,
++            num_sinkhorn_iters,
++            rmsnorm_weight,
++            rmsnorm_eps,
++            1.0,
++            new_residual,
++            new_prev_mix,
++            new_post_mix,
++            new_comb_res_mix,
++            y_bf16,
++        )
++    else:
++        mega_mhc(
++            x=x,
++            residual=residual,
++            shifted_prev_mix=shifted_prev_mix.unsqueeze(-1),
++            post_mix=post_mix,
++            comb_res_mix=comb_res_mix,
++            fn=fn,
++            mix_scales=mix_scales,
++            mix_bases=mix_bases,
++            hc_mult=hc_mult,
++            hc_norm_eps=hc_norm_eps,
++            hc_pre_eps=hc_pre_eps,
++            hc_post_scale=hc_post_scale,
++            sinkhorn_eps=sinkhorn_eps,
++            num_sinkhorn_iters=num_sinkhorn_iters,
++            rmsnorm_weight=rmsnorm_weight,
++            rmsnorm_eps=rmsnorm_eps,
++            rmsnorm_scale=1.0,
++            new_residual=new_residual,
++            new_prev_mix=new_prev_mix,
++            new_post_mix=new_post_mix,
++            new_comb_res_mix=new_comb_res_mix,
++            y_bf16=y_bf16,
++        )
+     return (
+         new_residual,
+         new_post_mix,
+--- NEW FILE: models/deepseek_v41/nvidia/ops/_mhc_fast_kernel.cu ---
+--- /dev/null	2026-11-17 17:48:18.483835008 -0500
++++ runs/m2.2/src/vllm_worktree/models/deepseek_v41/nvidia/ops/_mhc_fast_kernel.cu	2026-12-03 06:51:54.244538986 -0500
+@@ -0,0 +1,509 @@
++#include <cuda_bf16.h>
++#include <cuda_runtime.h>
++#include <torch/extension.h>
++#include <c10/cuda/CUDAStream.h>
++#include <array>
++#include <cstdint>
++#include <mutex>
++
++namespace {
++
++constexpr uint32_t kNumCTAs = 80;
++constexpr uint32_t kThreadsPerCTA = 256;
++constexpr uint32_t kMaxM = 64;
++constexpr uint32_t kHidden = 5120;
++constexpr uint32_t kColsPerCTA = kHidden / kNumCTAs;  // 64
++constexpr uint32_t kNumRoutes = 4;
++constexpr uint32_t kNumHCOutputs = 24;
++
++struct DeviceWorkspace {
++    float* gemm_partials = nullptr;     // [kNumCTAs, kMaxM, kNumHCOutputs]
++    float* hc_norm_partials = nullptr;  // [kNumCTAs, kMaxM]
++    float* x1_partials = nullptr;       // [kNumCTAs, kMaxM]
++    uint32_t* barrier_cnt = nullptr;    // [1]
++    uint32_t* barrier_gen = nullptr;    // [1]
++    bool initialized = false;
++};
++
++std::mutex g_ws_mutex;
++std::array<DeviceWorkspace, 16> g_workspaces;
++
++DeviceWorkspace& get_or_init_workspace(int device) {
++    TORCH_CHECK(device >= 0 && device < static_cast<int>(g_workspaces.size()),
++                "Invalid CUDA device index");
++    auto& ws = g_workspaces[device];
++    if (ws.initialized) {
++        return ws;
++    }
++    std::lock_guard<std::mutex> lock(g_ws_mutex);
++    if (ws.initialized) {
++        return ws;
++    }
++    size_t gemm_bytes = static_cast<size_t>(kNumCTAs) * kMaxM * kNumHCOutputs * sizeof(float);
++    size_t stat_bytes = static_cast<size_t>(kNumCTAs) * kMaxM * sizeof(float);
++    cudaError_t err;
++    err = cudaMalloc(&ws.gemm_partials, gemm_bytes);
++    TORCH_CHECK(err == cudaSuccess, "cudaMalloc gemm_partials failed: ", cudaGetErrorString(err));
++    err = cudaMalloc(&ws.hc_norm_partials, stat_bytes);
++    TORCH_CHECK(err == cudaSuccess, "cudaMalloc hc_norm_partials failed: ", cudaGetErrorString(err));
++    err = cudaMalloc(&ws.x1_partials, stat_bytes);
++    TORCH_CHECK(err == cudaSuccess, "cudaMalloc x1_partials failed: ", cudaGetErrorString(err));
++    err = cudaMalloc(&ws.barrier_cnt, sizeof(uint32_t));
++    TORCH_CHECK(err == cudaSuccess, "cudaMalloc barrier_cnt failed: ", cudaGetErrorString(err));
++    err = cudaMalloc(&ws.barrier_gen, sizeof(uint32_t));
++    TORCH_CHECK(err == cudaSuccess, "cudaMalloc barrier_gen failed: ", cudaGetErrorString(err));
++    err = cudaMemset(ws.barrier_cnt, 0, sizeof(uint32_t));
++    TORCH_CHECK(err == cudaSuccess, "cudaMemset barrier_cnt failed: ", cudaGetErrorString(err));
++    err = cudaMemset(ws.barrier_gen, 0, sizeof(uint32_t));
++    TORCH_CHECK(err == cudaSuccess, "cudaMemset barrier_gen failed: ", cudaGetErrorString(err));
++    cudaDeviceSynchronize();
++    ws.initialized = true;
++    return ws;
++}
++
++__device__ __forceinline__ float to_tf32(float x) {
++    uint32_t u;
++    asm("cvt.rna.tf32.f32 %0, %1;" : "=r"(u) : "f"(x));
++    return __uint_as_float(u);
++}
++
++__device__ __forceinline__ float fast_rcp(float x) {
++    float ret;
++    asm volatile("rcp.approx.ftz.f32 %0, %1;" : "=f"(ret) : "f"(x));
++    return ret;
++}
++
++__device__ __forceinline__ uint32_t ld_acq_u32(const uint32_t* ptr) {
++    uint32_t val;
++    asm volatile("ld.acquire.gpu.global.u32 %0, [%1];" : "=r"(val) : "l"(ptr));
++    return val;
++}
++
++__device__ __forceinline__ void st_rel_u32(uint32_t* ptr, uint32_t val) {
++    asm volatile("st.release.gpu.global.u32 [%0], %1;" : : "l"(ptr), "r"(val));
++}
++
++__device__ __forceinline__ uint32_t atom_acq_rel_add_u32(uint32_t* ptr, uint32_t val) {
++    uint32_t old;
++    asm volatile("atom.acq_rel.gpu.global.add.u32 %0, [%1], %2;" : "=r"(old) : "l"(ptr), "r"(val));
++    return old;
++}
++
++template <uint32_t kWidth = 32>
++__device__ __forceinline__ float warp_reduce_sum(float v) {
++    #pragma unroll
++    for (uint32_t offset = kWidth >> 1; offset > 0; offset >>= 1) {
++        v += __shfl_xor_sync(0xffffffff, v, offset);
++    }
++    return v;
++}
++
++template <uint32_t kWidth = 32>
++__device__ __forceinline__ float warp_reduce_max(float v) {
++    #pragma unroll
++    for (uint32_t offset = kWidth >> 1; offset > 0; offset >>= 1) {
++        v = fmaxf(v, __shfl_xor_sync(0xffffffff, v, offset));
++    }
++    return v;
++}
++
++struct SharedMem {
++    union {
++        nv_bfloat162 post[kMaxM][kNumRoutes][32];
++        struct {
++            float partial[8][kNumHCOutputs];
++            float norm_partial[8];
++        } mix;
++    };
++    nv_bfloat162 x1[kMaxM][32];
++    float post_mix[kMaxM][kNumRoutes];
++    float comb[kMaxM][kNumRoutes * kNumRoutes];
++    float pre_mix[kMaxM][kNumRoutes];
++    float rms_scale[kMaxM];
++    float mix_scales[3];
++    float mix_bases[kNumHCOutputs];
++};
++
++__global__ void __launch_bounds__(kThreadsPerCTA, 1)
++k23_mega_mhc_decode_kernel(
++    const nv_bfloat16* __restrict__ x,
++    const nv_bfloat16* __restrict__ residual,
++    const float* __restrict__ shifted_prev_mix,
++    const float* __restrict__ post_mix,
++    const float* __restrict__ comb_res_mix,
++    const float* __restrict__ fn,
++    const float* __restrict__ mix_scales,
++    const float* __restrict__ mix_bases,
++    float hc_norm_eps,
++    float hc_pre_eps,
++    float hc_post_scale,
++    float sinkhorn_eps,
++    uint32_t num_sinkhorn_iters,
++    const nv_bfloat16* __restrict__ rmsnorm_weight,
++    float rmsnorm_eps,
++    float rmsnorm_scale,
++    nv_bfloat16* __restrict__ new_residual,
++    float* __restrict__ new_prev_mix,
++    float* __restrict__ new_post_mix,
++    float* __restrict__ new_comb_res_mix,
++    nv_bfloat16* __restrict__ y_bf16,
++    float* __restrict__ gemm_partials,
++    float* __restrict__ hc_norm_partials,
++    float* __restrict__ x1_partials,
++    uint32_t* __restrict__ barrier_cnt,
++    uint32_t* __restrict__ barrier_gen,
++    uint32_t num_tokens
++) {
++#if defined(__CUDA_ARCH__) && (__CUDA_ARCH__ >= 1000)
++    __shared__ SharedMem smem;
++
++    const uint32_t tid = threadIdx.x;
++    const uint32_t warp_id = tid >> 5;
++    const uint32_t lane = tid & 31u;
++    const uint32_t b = blockIdx.x;
++    const uint32_t k_base = b * kColsPerCTA;
++    const uint32_t col = lane * 2u;
++    const uint64_t h_off = static_cast<uint64_t>(k_base) + col;
++
++    // Coalesced load of per-token coefficients and global biases into shared memory.
++    for (uint32_t i = tid; i < num_tokens * kNumRoutes; i += kThreadsPerCTA) {
++        const uint32_t m = i >> 2;
++        const uint32_t r = i & 3u;
++        smem.post_mix[m][r] = post_mix[i];
++        smem.pre_mix[m][r] = shifted_prev_mix[i];
++    }
++    for (uint32_t i = tid; i < num_tokens * (kNumRoutes * kNumRoutes); i += kThreadsPerCTA) {
++        const uint32_t m = i >> 4;
++        const uint32_t c = i & 15u;
++        smem.comb[m][c] = comb_res_mix[i];
++    }
++    if (tid < 3u) {
++        smem.mix_scales[tid] = mix_scales[tid];
++    }
++    if (tid < kNumHCOutputs) {
++        smem.mix_bases[tid] = mix_bases[tid];
++    }
++    __syncthreads();
++
++    // Phase 1A: Post residual collapse + shifted X1 + partial square sums.
++    for (uint32_t m = warp_id; m < num_tokens; m += 8u) {
++        const uint64_t tok_h = static_cast<uint64_t>(m) * kHidden + h_off;
++        const float2 xv = __bfloat1622float2(*reinterpret_cast<const nv_bfloat162*>(x + tok_h));
++        const uint64_t res_base = static_cast<uint64_t>(m) * kNumRoutes * kHidden + h_off;
++        const float2 r0 = __bfloat1622float2(*reinterpret_cast<const nv_bfloat162*>(residual + res_base));
++        const float2 r1 = __bfloat1622float2(*reinterpret_cast<const nv_bfloat162*>(residual + res_base + kHidden));
++        const float2 r2 = __bfloat1622float2(*reinterpret_cast<const nv_bfloat162*>(residual + res_base + 2ull * kHidden));
++        const float2 r3 = __bfloat1622float2(*reinterpret_cast<const nv_bfloat162*>(residual + res_base + 3ull * kHidden));
++
++        float2 hc_norm_ss = make_float2(0.0f, 0.0f);
++        float2 x1_acc = make_float2(0.0f, 0.0f);
++
++        #pragma unroll
++        for (uint32_t ro = 0; ro < kNumRoutes; ++ro) {
++            const float pc = smem.post_mix[m][ro];
++            float2 pv = __fmul2_rn(xv, make_float2(pc, pc));
++            const float c0 = smem.comb[m][0u * kNumRoutes + ro];
++            const float c1 = smem.comb[m][1u * kNumRoutes + ro];
++            const float c2 = smem.comb[m][2u * kNumRoutes + ro];
++            const float c3 = smem.comb[m][3u * kNumRoutes + ro];
++            pv = __ffma2_rn(r0, make_float2(c0, c0), pv);
++            pv = __ffma2_rn(r1, make_float2(c1, c1), pv);
++            pv = __ffma2_rn(r2, make_float2(c2, c2), pv);
++            pv = __ffma2_rn(r3, make_float2(c3, c3), pv);
++
++            const nv_bfloat162 pv_bf16 = __float22bfloat162_rn(pv);
++            *reinterpret_cast<nv_bfloat162*>(new_residual + res_base + static_cast<uint64_t>(ro) * kHidden) = pv_bf16;
++            smem.post[m][ro][lane] = pv_bf16;
++
++            const float2 pf = __bfloat1622float2(pv_bf16);
++            hc_norm_ss = __ffma2_rn(pf, pf, hc_norm_ss);
++
++            const float prc = smem.pre_mix[m][ro];
++            x1_acc = __ffma2_rn(pf, make_float2(prc, prc), x1_acc);
++        }
++
++        const nv_bfloat162 x1_bf16 = __float22bfloat162_rn(x1_acc);
++        smem.x1[m][lane] = x1_bf16;
++        const float2 x1_f = __bfloat1622float2(x1_bf16);
++        const float2 x1_ss = __fmul2_rn(x1_f, x1_f);
++
++        const float hc_red = warp_reduce_sum(hc_norm_ss.x + hc_norm_ss.y);
++        const float x1_red = warp_reduce_sum(x1_ss.x + x1_ss.y);
++        if (lane == 0u) {
++            hc_norm_partials[b * kMaxM + m] = hc_red;
++            x1_partials[b * kMaxM + m] = x1_red;
++        }
++    }
++
++    // Load and TF32-round fn weights before __syncthreads() to overlap with Phase 1A completion.
++    float2 fn_r[3][kNumRoutes];
++    #pragma unroll
++    for (uint32_t p = 0; p < 3u; ++p) {
++        const uint32_t o = warp_id + p * 8u;
++        #pragma unroll
++        for (uint32_t ro = 0; ro < kNumRoutes; ++ro) {
++            const uint64_t fn_off = (static_cast<uint64_t>(o) * kNumRoutes + ro) * kHidden + h_off;
++            const float2 f2 = *reinterpret_cast<const float2*>(fn + fn_off);
++            fn_r[p][ro] = make_float2(to_tf32(f2.x), to_tf32(f2.y));
++        }
++    }
++    const nv_bfloat162 norm_w = *reinterpret_cast<const nv_bfloat162*>(rmsnorm_weight + h_off);
++
++    __syncthreads();
++
++    // Phase 1B: HC projection over this CTA's 64 hidden columns across all M tokens.
++    for (uint32_t m = 0; m < num_tokens; ++m) {
++        const float2 p0 = __bfloat1622float2(smem.post[m][0][lane]);
++        const float2 p1 = __bfloat1622float2(smem.post[m][1][lane]);
++        const float2 p2 = __bfloat1622float2(smem.post[m][2][lane]);
++        const float2 p3 = __bfloat1622float2(smem.post[m][3][lane]);
++
++        #pragma unroll
++        for (uint32_t p = 0; p < 3u; ++p) {
++            float2 acc = __fmul2_rn(p0, fn_r[p][0]);
++            acc = __ffma2_rn(p1, fn_r[p][1], acc);
++            acc = __ffma2_rn(p2, fn_r[p][2], acc);
++            acc = __ffma2_rn(p3, fn_r[p][3], acc);
++            const float red = warp_reduce_sum(acc.x + acc.y);
++            if (lane == 0u) {
++                gemm_partials[(b * kMaxM + m) * kNumHCOutputs + (warp_id + p * 8u)] = red;
++            }
++        }
++    }
++
++    // Phase 1C: Sense-reversing single-wave cooperative grid barrier across all 80 CTAs.
++    __syncthreads();
++    if (tid == 0u) {
++        __threadfence();
++        const uint32_t expected_gen = ld_acq_u32(barrier_gen) + 1u;
++        const uint32_t old = atom_acq_rel_add_u32(barrier_cnt, 1u);
++        if (old == kNumCTAs - 1u) {
++            *barrier_cnt = 0u;
++            __threadfence();
++            st_rel_u32(barrier_gen, expected_gen);
++        } else {
++            while (ld_acq_u32(barrier_gen) != expected_gen) {
++            }
++        }
++    }
++    __syncthreads();
++
++    // Phase 2A: All CTAs compute RMS scales for X1 and store normalized BF16 y_bf16 directly from SMEM.
++    for (uint32_t m = warp_id; m < num_tokens; m += 8u) {
++        float xs = x1_partials[lane * kMaxM + m] + x1_partials[(lane + 32u) * kMaxM + m];
++        if (lane < 16u) {
++            xs += x1_partials[(lane + 64u) * kMaxM + m];
++        }
++        const float x1_sqr_sum = warp_reduce_sum(xs);
++        if (lane == 0u) {
++            constexpr float kInvHidden = 1.0f / static_cast<float>(kHidden);
++            smem.rms_scale[m] = rsqrtf(x1_sqr_sum * kInvHidden + rmsnorm_eps) * rmsnorm_scale;
++        }
++    }
++    __syncthreads();
++
++    const float2 w_f2 = __bfloat1622float2(norm_w);
++    for (uint32_t m = warp_id; m < num_tokens; m += 8u) {
++        const float rs = smem.rms_scale[m];
++        const float2 x1_f2 = __bfloat1622float2(smem.x1[m][lane]);
++        const float2 scaled = __fmul2_rn(x1_f2, make_float2(rs, rs));
++        const nv_bfloat162 out_bf16 = __float22bfloat162_rn(__fmul2_rn(scaled, w_f2));
++        *reinterpret_cast<nv_bfloat162*>(y_bf16 + static_cast<uint64_t>(m) * kHidden + h_off) = out_bf16;
++    }
++
++    // Phase 2B: CTAs 0..num_tokens-1 finish HC Mix + Sinkhorn cleanly using all 8 warps.
++    if (b < num_tokens) {
++        const uint32_t m = b;
++        float hc_part = 0.0f;
++        float norm_part = 0.0f;
++        const uint32_t cta_begin = warp_id * 10u;
++        const uint32_t cta_end = cta_begin + 10u;
++        for (uint32_t c_idx = cta_begin; c_idx < cta_end; ++c_idx) {
++            if (lane < kNumHCOutputs) {
++                hc_part += gemm_partials[(c_idx * kMaxM + m) * kNumHCOutputs + lane];
++            }
++            if (lane == 0u) {
++                norm_part += hc_norm_partials[c_idx * kMaxM + m];
++            }
++        }
++        if (lane < kNumHCOutputs) {
++            smem.mix.partial[warp_id][lane] = hc_part;
++        }
++        if (lane == 0u) {
++            smem.mix.norm_partial[warp_id] = norm_part;
++        }
++        __syncthreads();
++
++        if (warp_id == 0u) {
++            float hc_norm_sqr_sum = lane < 8u ? smem.mix.norm_partial[lane] : 0.0f;
++            hc_norm_sqr_sum = warp_reduce_sum<8u>(hc_norm_sqr_sum);
++            hc_norm_sqr_sum = __shfl_sync(0xffffffff, hc_norm_sqr_sum, 0);
++
++            float hc_output = 0.0f;
++            if (lane < kNumHCOutputs) {
++                #pragma unroll
++                for (uint32_t w = 0; w < 8u; ++w) {
++                    hc_output += smem.mix.partial[w][lane];
++                }
++            }
++            const float hc_rms_scale = rsqrtf(hc_norm_sqr_sum * (1.0f / static_cast<float>(kNumRoutes * kHidden)) + hc_norm_eps);
++
++            constexpr uint32_t kFirstCombLane = 2u * kNumRoutes;
++            const bool is_hc_output_lane = lane < kNumHCOutputs;
++            const bool is_pre_lane = lane < kNumRoutes;
++            const bool is_pre_or_post_lane = lane < kFirstCombLane;
++            const bool is_comb_lane = is_hc_output_lane && !is_pre_or_post_lane;
++
++            float mix_value = 0.0f;
++            if (is_hc_output_lane) {
++                const uint32_t mix_scale_idx = is_pre_lane ? 0u : is_pre_or_post_lane ? 1u : 2u;
++                const float affine_value = hc_output * hc_rms_scale * smem.mix_scales[mix_scale_idx] + smem.mix_bases[lane];
++                if (is_pre_or_post_lane) {
++                    const float sigmoid = fast_rcp(1.0f + __expf(-affine_value));
++                    mix_value = is_pre_lane ? (sigmoid + hc_pre_eps) : (sigmoid * hc_post_scale);
++                } else {
++                    mix_value = affine_value;
++                }
++            }
++            __syncwarp();
++
++            // Sinkhorn normalization on lanes 8..23 (4 routes x 4 routes).
++            float val = is_comb_lane ? mix_value : 0.0f;
++            const float row_max = warp_reduce_max<kNumRoutes>(val);
++            val = __expf(val - row_max);
++            float row_sum = warp_reduce_sum<kNumRoutes>(val);
++            val = val * fast_rcp(row_sum) + sinkhorn_eps;
++
++            const auto get_col_sum = [](float el) {
++                float sum = el + __shfl_xor_sync(0xffffffff, el, kNumRoutes);
++                sum += __shfl_xor_sync(0xffffffff, sum, 6u * kNumRoutes);
++                return sum;
++            };
++            val *= fast_rcp(get_col_sum(val) + sinkhorn_eps);
++            #pragma unroll 1
++            for (uint32_t it = 1u; it < num_sinkhorn_iters; ++it) {
++                row_sum = warp_reduce_sum<kNumRoutes>(val);
++                val *= fast_rcp(row_sum + sinkhorn_eps);
++                val *= fast_rcp(get_col_sum(val) + sinkhorn_eps);
++            }
++
++            if (is_hc_output_lane) {
++                if (is_pre_lane) {
++                    new_prev_mix[m * kNumRoutes + lane] = mix_value;
++                } else if (is_pre_or_post_lane) {
++                    new_post_mix[m * kNumRoutes + (lane - kNumRoutes)] = mix_value;
++                } else {
++                    new_comb_res_mix[m * (kNumRoutes * kNumRoutes) + (lane - kFirstCombLane)] = val;
++                }
++            }
++        }
++    }
++#endif
++}
++
++}  // namespace
++
++void init_workspace(int64_t device) {
++    get_or_init_workspace(static_cast<int>(device));
++}
++
++void k23_mega_mhc_decode(
++    const torch::Tensor& x,
++    const torch::Tensor& residual,
++    const torch::Tensor& shifted_prev_mix,
++    const torch::Tensor& post_mix,
++    const torch::Tensor& comb_res_mix,
++    const torch::Tensor& fn,
++    const torch::Tensor& mix_scales,
++    const torch::Tensor& mix_bases,
++    double hc_norm_eps,
++    double hc_pre_eps,
++    double hc_post_scale,
++    double sinkhorn_eps,
++    int64_t num_sinkhorn_iters,
++    const torch::Tensor& rmsnorm_weight,
++    double rmsnorm_eps,
++    double rmsnorm_scale,
++    torch::Tensor& new_residual,
++    torch::Tensor& new_prev_mix,
++    torch::Tensor& new_post_mix,
++    torch::Tensor& new_comb_res_mix,
++    torch::Tensor& y_bf16
++) {
++    const uint32_t num_tokens = static_cast<uint32_t>(x.size(0));
++    TORCH_CHECK(num_tokens > 0 && num_tokens <= kMaxM, "num_tokens must be in 1..64");
++    TORCH_CHECK(x.size(1) == kHidden && residual.size(1) == kNumRoutes && residual.size(2) == kHidden,
++                "Shape mismatch for K23 mega_mhc decode fast path");
++
++    const int device = x.get_device();
++    auto& ws = get_or_init_workspace(device);
++
++    const nv_bfloat16* x_ptr = reinterpret_cast<const nv_bfloat16*>(x.data_ptr<at::BFloat16>());
++    const nv_bfloat16* res_ptr = reinterpret_cast<const nv_bfloat16*>(residual.data_ptr<at::BFloat16>());
++    const float* prev_ptr = shifted_prev_mix.data_ptr<float>();
++    const float* post_ptr = post_mix.data_ptr<float>();
++    const float* comb_ptr = comb_res_mix.data_ptr<float>();
++    const float* fn_ptr = fn.data_ptr<float>();
++    const float* sc_ptr = mix_scales.data_ptr<float>();
++    const float* bs_ptr = mix_bases.data_ptr<float>();
++    const nv_bfloat16* nw_ptr = reinterpret_cast<const nv_bfloat16*>(rmsnorm_weight.data_ptr<at::BFloat16>());
++
++    nv_bfloat16* new_res_ptr = reinterpret_cast<nv_bfloat16*>(new_residual.data_ptr<at::BFloat16>());
++    float* new_prev_ptr = new_prev_mix.data_ptr<float>();
++    float* new_post_ptr = new_post_mix.data_ptr<float>();
++    float* new_comb_ptr = new_comb_res_mix.data_ptr<float>();
++    nv_bfloat16* y_ptr = reinterpret_cast<nv_bfloat16*>(y_bf16.data_ptr<at::BFloat16>());
++
++    float f_hc_norm_eps = static_cast<float>(hc_norm_eps);
++    float f_hc_pre_eps = static_cast<float>(hc_pre_eps);
++    float f_hc_post_scale = static_cast<float>(hc_post_scale);
++    float f_sinkhorn_eps = static_cast<float>(sinkhorn_eps);
++    uint32_t u_iters = static_cast<uint32_t>(num_sinkhorn_iters);
++    float f_rms_eps = static_cast<float>(rmsnorm_eps);
++    float f_rms_scale = static_cast<float>(rmsnorm_scale);
++
++    void* kernel_args[] = {
++        &x_ptr,
++        &res_ptr,
++        &prev_ptr,
++        &post_ptr,
++        &comb_ptr,
++        &fn_ptr,
++        &sc_ptr,
++        &bs_ptr,
++        &f_hc_norm_eps,
++        &f_hc_pre_eps,
++        &f_hc_post_scale,
++        &f_sinkhorn_eps,
++        &u_iters,
++        &nw_ptr,
++        &f_rms_eps,
++        &f_rms_scale,
++        &new_res_ptr,
++        &new_prev_ptr,
++        &new_post_ptr,
++        &new_comb_ptr,
++        &y_ptr,
++        &ws.gemm_partials,
++        &ws.hc_norm_partials,
++        &ws.x1_partials,
++        &ws.barrier_cnt,
++        &ws.barrier_gen,
++        const_cast<uint32_t*>(&num_tokens),
++    };
++
++    cudaStream_t stream = at::cuda::getCurrentCUDAStream(device).stream();
++    cudaError_t err = cudaLaunchCooperativeKernel(
++        reinterpret_cast<const void*>(k23_mega_mhc_decode_kernel),
++        dim3(kNumCTAs, 1, 1),
++        dim3(kThreadsPerCTA, 1, 1),
++        kernel_args,
++        0,
++        stream);
++    TORCH_CHECK(err == cudaSuccess, "cudaLaunchCooperativeKernel failed: ", cudaGetErrorString(err));
++}
++
++PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
++    m.def("init_workspace", &init_workspace, "Initialize persistent K23 workspace");
++    m.def("k23_mega_mhc_decode", &k23_mega_mhc_decode, "K23 fast decode mHC kernel");
++}

@@ -2,7 +2,19 @@
 
 A **budget-bounded, hardware-grounded, correctness-preserving** workflow for optimizing real LLM inference serving. The first campaign, **RSI-001**, targets **DeepSeek V4.1 Flash on 4× NVIDIA B200**, starting from a traceable InferenceX baseline and pursuing framework- and kernel-level optimizations toward a **soft +10 % throughput target**.
 
-> Current milestone: **M2.1 — Native vLLM RSI Optimization Campaign: COMPLETED** (`2026-12-03`). Verdict: **`RETAIN_NATIVE_VLLM`**, **`NO_VERIFIED_IMPROVEMENT`**, **`+10%` soft target `NOT_ACHIEVED`**, **`correctness_qualification: QUALIFIED`**, **`performance_qualification: QUALIFIED`**, authoritative **`final_baseline: B1A`**. Evaluated all 8 candidate slots (`F01–F04`, `K01–K04`, `12/24` attempts, `47.1135 / 120.0 GPUh`, `0` weight downloads); candidate `K01_a1` (`+15.32%` 1-GPU kernel, `+0.67%` 2×900s provisional) was rejected at formal 3×3,600s validation (`3,425.93 tok/s`, `-0.073%` vs Fresh Native Control `3,428.44 tok/s`, and `16/17` `local_suite`), and worktrees were rolled back cleanly to `B1A`. Report: `reports/M2.1_NATIVE_VLLM_RSI_REPORT.md`.
+> Current milestone: **M2.2 — DEP Critical-Path Driven Native vLLM RSI: COMPLETED** (`2026-12-04`). Verdict: **`RETAIN_NATIVE_VLLM`**, **`VERIFIED_IMPROVEMENT`**, **`+10%` soft target `NOT_ACHIEVED`**, **`correctness_qualification: QUALIFIED`**, **`performance_qualification: QUALIFIED`**, final baseline **`B1A-RSI1`** (parent `B1A` preserved). `F23_a1` — a two-file framework scheduler patch for global cross-DP prefill/decode coordination — was promoted after 3×3,600 s formal runs: **`3,482.2771 tok/s` InferenceX** (`+1.605%` vs matched fresh control, `+1.537%` vs frozen `B1A`), **`+1.415%` AIPerf**, mean TTFT **`-52.42%`**, mean ITL `+2.81%`, request TPOT `+2.83%`, p99 ITL `-6.09%`; GSM8K **`97.27%`** (`n=1319`), real DSpark AL **`2.998`**. Evaluated `5/8` candidate slots and `8/24` attempts (`74.7216 GPUh`, `0` weight downloads, GPUs 0–3 only). Reports: `reports/M2.2_DEP_CRITICAL_PATH_RSI_REPORT.md`; handoff: `docs/m2.2/HANDOFF_M2_3.md`.
+
+## What M2.2 established (DEP critical-path RSI vs frozen B1A)
+
+| Area | Result |
+|---|---|
+| Integrity repairs | Fail-closed Numerical Gate v2 (`8/8`, `max_lp_diff=0.0`, tolerance 0), sandboxed Local Suite v2, lineage/parent enforcement, corrected InfX/AIPerf error accounting, duration-dependence audit |
+| Critical-path attribution | 19,551 aligned DP steps: `59.09%` with 1–3 dummy ranks; ramp MoE arrival skew `26.63%`; steady-state Mega-MoE `45.32%`, dense GEMM `23.64%`, mHC `10.30%`, Sparse MLA `9.05%`; `cudaGraphLaunch` `99.35%` overlapped; NCU `BLOCKED` (`ERR_NVGPUCTRPERM`) |
+| Framework candidates | `F22` (3 attempts): +3.65–4.57% short-window but mean ITL +15–16% → rejected/rolled back. `F23_a1`: formal `3,482.2771 tok/s` (`+1.605%`), TTFT halved, p99 ITL improved → **promoted `B1A-RSI1`** |
+| Kernel candidates | `K21` 4-GPU replay parity exact but <1.1% timing gain; `K22` <0.8% projected E2E; `K23` slower/0% → all rejected before 4-GPU serving |
+| Correctness | Functional `8/8`, numerical repeatability/reference parity `8/8` (`0.0`), local suite `17/17` session-header, GSM8K `0.9727066`, real AL `2.998`; concurrent-stress content `16/17` with `0` request errors (known clean-B1A batch flake), deterministic suite `PARTIAL` |
+| Execution continuity | Gemini → Claude Code handoff after quota exhaustion; no budget/counter reset; F23 R2 reused; `29.40 GPUh` idle allocation charged; watchdog restarted; 0 invalid runs |
+| Resources & delivery | `74.7216 GPUh` of 120 preferred / 160 hard; GPUs 0–3 released; GPUs 4–7 untouched; milestone commit and annotated tag `m2.2-dep-critical-path-rsi-v0.1.0` delivered under the standing policy; remote verification recorded in `reports/M2_GITHUB_DELIVERY.md` |
 
 ## What M2.1 established (Native vLLM RSI Campaign vs frozen B1A)
 

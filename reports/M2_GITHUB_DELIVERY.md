@@ -1,8 +1,28 @@
-# M2.0B + M2.1 — GitHub Publication Delivery Record
+# M2.0B, M2.1 and M2.2 — GitHub Publication Delivery Record
 
-> **Campaign:** `RSI-001` | **Milestones:** `M2.0B`, `M2.1`
+> **Campaign:** `RSI-001` | **Milestones:** `M2.0B`, `M2.1`, `M2.2`
 > **Authorization:** owner directive 2026-12-03; standing policy at `AGENTS.md` §11.1 and `docs/RSI_PROTOCOL.md` §13
-> **Status:** `PUBLISHED_VERIFIED` — Push 1 (`97555d0`) and both annotated tags were remote-verified at `2026-12-03T06:12:26Z`; this gate update is Push 2. GPU-hours: 0.
+> **Status:** M2.0B/M2.1 `PUBLISHED_VERIFIED` (see §5); M2.2 `PENDING_VERIFICATION` in the milestone commit, completed in the follow-up delivery commit.
+
+---
+
+## 0. M2.2 delivery (2026-12-04)
+
+**Milestone:** `M2.2` — DEP Critical-Path Driven Native vLLM RSI (`VERIFIED_IMPROVEMENT`, final baseline `B1A-RSI1`).
+
+| Item | Value |
+|---|---|
+| Branch | `main` |
+| Milestone commit | `PENDING_PUBLICATION` |
+| Annotated tag | `m2.2-dep-critical-path-rsi-v0.1.0` |
+| Tag object SHA | `PENDING_PUBLICATION` |
+| Peeled commit | `PENDING_PUBLICATION` |
+| `origin/main` after push | `PENDING_PUBLICATION` |
+| Remote verification method | `git ls-remote origin main` + peeled tag refs; `gh api` tree check |
+| Force push / tag overwrite / history rewrite | **None** |
+| GitHub Release | **None** |
+
+Pre-publication checks are recorded in `reports/m2.2/CLEANUP_AND_GITHUB.md`: sensitive-data scan 0 findings, 0 files > 5 MiB, vLLM/DeepGEMM patch attribution updated, campaign gates complete, `B1` 9/9 and `B1A` 15/15 checksums, and `B1A-RSI1` freeze hashes verified.
 
 ---
 

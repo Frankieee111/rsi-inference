@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "candidate_id": "F23_a1",
+  "baseline_label": "B1A-RSI1",
+  "purpose": "Prove that the patched scheduler/engine core executed in the formal deployment, not merely that they exist in a manifest.",
+  "deployment": {
+    "branch": "f23-a1-formal",
+    "commit": "67a1117bfde11414bd303de35dddf773226d1df3",
+    "base_commit": "fcaeb8d907263fd0e5110d1182d64082cc5573ff",
+    "worktree_rel": "runs/m2.2/src/vllm_worktree",
+    "source_tree_sha256": "68e00f000f7535bf9857eca1a4c4b5193580c01668191e6185bc7fdabd3efd0b",
+    "vllm_tree_sha256": "2dcba7a29c4c7cadb259bce6b0c562966f60d76a38e0db905a17a62b4b6dd9fc",
+    "binary_provenance_sha256": "02292fbb8c0f776c403b73c5c79cb4b3c205683e9ae44fe66f2c9673b7745f89"
+  },
+  "patch": {
+    "path": "experiments/m2.2/patches/F23_a1.patch",
+    "sha256": "47a2a536fa25c2b0437443bde69ea0204426155db1e943d568bf0e5c2e3ce38c",
+    "files_changed": ["v1/core/sched/scheduler.py", "v1/engine/core.py"],
+    "kernel_or_flashinfer_changes": false,
+    "identical_to_git_diff_b1a_base_to_f23_a1_formal": true
+  },
+  "formal_r3_deployment": {
+    "container": "rsi-001-m22-f23-p14-r3",
+    "image": "vllm/vllm-openai@sha256:13e92fcd97268013d13d07fb97d80803227cf0beae0161f8dce95a8200eaafb0",
+    "container_started_utc": "2026-12-04T01:21:12Z",
+    "provenance_captured_utc": "2026-12-04T01:23:20Z",
+    "runtime_probe": {
+      "vllm_file": "/usr/local/lib/python3.12/dist-packages/vllm/__init__.py",
+      "vllm_version": "0.33.0rc1.dev573+g40941f2c4.d20261103",
+      "flashinfer_version": "0.7.2.post1"
+    },
+    "mounts": {
+      "worktree": {
+        "source_rel": "runs/m2.2/src/vllm_worktree",
+        "destination": "/usr/local/lib/python3.12/dist-packages/vllm",
+        "mode": "ro"
+      },
+      "model": {"destination": "/models/dsv41flash", "mode": "ro"},
+      "cache": {"source_rel": "runs/m2.2/cache/default", "destination": "/cache", "mode": "rw"},
+      "results": {"destination": "/results", "mode": "rw"}
+    },
+    "isolation": {
+      "gpus_visible_inside_container": 4,
+      "user": "1002:1002",
+      "privileged": false,
+      "cap_drop": ["ALL"],
+      "security_opt": ["no-new-privileges"],
+      "pid_mode": "private"
+    },
+    "source_file_hashes": {
+      "v1/core/sched/scheduler.py": {
+        "host_sha256": "ae19bc1a64756631b0ed4c4c7facc4469334bedb2048e0cb881265fc5cc12c64",
+        "in_container_sha256": "ae19bc1a64756631b0ed4c4c7facc4469334bedb2048e0cb881265fc5cc12c64",
+        "match": true
+      },
+      "v1/engine/core.py": {
+        "host_sha256": "dfdec49f4e66006c3a950e39298fba463f94a6e41e5fb7ce19ed9ba0082cea83",
+        "in_container_sha256": "dfdec49f4e66006c3a950e39298fba463f94a6e41e5fb7ce19ed9ba0082cea83",
+        "match": true
+      }
+    }
+  },
+  "behavioral_evidence": {
+    "formal_runs": [
+      {
+        "run": "F23_a1 R1",
+        "dir": "runs/m2.2/phase14/F23_a1/bench_3600s_r1",
+        "infx_tps": 3478.8084,
+        "matched_gain_pct": 1.590,
+        "ttft_pct_vs_control": -52.96,
+        "itl_avg_ms": 3.7829,
+        "p99_itl_ms": 4.7904
+      },
+      {
+        "run": "F23_a1 R2",
+        "dir": "runs/m2.2/phase14/F23_a1/bench_3600s_r2",
+        "infx_tps": 3481.0270,
+        "matched_gain_pct": 1.315,
+        "ttft_pct_vs_control": -52.36,
+        "itl_avg_ms": 3.7859,
+        "p99_itl_ms": 4.8686
+      },
+      {
+        "run": "F23_a1 R3",
+        "dir": "runs/m2.2/phase14/F23_a1/bench_3600s_r3",
+        "infx_tps": null,
+        "matched_gain_pct": null,
+        "note": "Final formal run in progress at capture time; the session accounting and analysis complete it."
+      }
+    ],
+    "signature": "The formal runs show the coordinated-cadence signature (roughly halved TTFT, mean ITL within the 5% hard guardrail, improved p99 ITL) that the 900 s and 1,800 s diagnostics produced with the patch, and which is absent from matched B1A controls on the same image, router and workload.",
+    "r1_r2_note": "R1/R2 services mounted the same pinned worktree per the launch-session notes (vllm_wt=1) and used the same f23-a1-formal checkout; their file-level hashes were not separately captured before container removal. R3 provides the explicit in-container proof for the same source tree."
+  },
+  "sessions": [
+    "m22-gpu-025-f23_a1_p14_synth_r1",
+    "m22-gpu-027-f23_a1_p14_synth_r2",
+    "m22-gpu-029-f23_a1_p14_synth_r3"
+  ]
+}

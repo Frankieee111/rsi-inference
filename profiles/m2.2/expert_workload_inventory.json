@@ -1,0 +1,309 @@
+{
+  "schema_version": 1,
+  "step_probe_piecewise_samples": {
+    "target_384E_topk6": {
+      "samples": 212,
+      "M_p50": 9216,
+      "M_max": 32768,
+      "active_experts_p50": 348,
+      "active_experts_max": 384,
+      "max_toks_single_expert_observed": 26036,
+      "mean_max_toks_per_expert": 6446.24
+    },
+    "draft_128E_topk3": {
+      "samples": 4,
+      "mean_num_tokens": 40,
+      "mean_active_experts": 3,
+      "max_toks_single_expert_observed": 40,
+      "mean_max_toks_per_expert": 40
+    }
+  },
+  "kineto_mega_moe_kernels": {
+    "C0_ramp": {
+      "dp0": {
+        "E128_topk3_BM16": {
+          "count": 492,
+          "total_ms": 73.7,
+          "mean_us": 149.8,
+          "p50_us": 55.84,
+          "p95_us": 493.63
+        },
+        "E384_topk6_BM16": {
+          "count": 5500,
+          "total_ms": 840.04,
+          "mean_us": 152.73,
+          "p50_us": 93.73,
+          "p95_us": 121.41
+        },
+        "E384_topk6_BM240": {
+          "count": 540,
+          "total_ms": 1085.78,
+          "mean_us": 2010.71,
+          "p50_us": 1368.55,
+          "p95_us": 2712.93
+        },
+        "E384_topk6_BM32": {
+          "count": 520,
+          "total_ms": 151.35,
+          "mean_us": 291.05,
+          "p50_us": 279.97,
+          "p95_us": 365.63
+        }
+      },
+      "dp1": {
+        "E128_topk3_BM16": {
+          "count": 492,
+          "total_ms": 41.27,
+          "mean_us": 83.87,
+          "p50_us": 52.61,
+          "p95_us": 92.48
+        },
+        "E384_topk6_BM16": {
+          "count": 5500,
+          "total_ms": 784.97,
+          "mean_us": 142.72,
+          "p50_us": 80.9,
+          "p95_us": 117.95
+        },
+        "E384_topk6_BM192": {
+          "count": 20,
+          "total_ms": 78.74,
+          "mean_us": 3937.05,
+          "p50_us": 3813.72,
+          "p95_us": 6118.01
+        },
+        "E384_topk6_BM240": {
+          "count": 520,
+          "total_ms": 953.61,
+          "mean_us": 1833.87,
+          "p50_us": 1111.04,
+          "p95_us": 2427.01
+        },
+        "E384_topk6_BM32": {
+          "count": 520,
+          "total_ms": 134.3,
+          "mean_us": 258.27,
+          "p50_us": 247.87,
+          "p95_us": 333.89
+        }
+      },
+      "dp2": {
+        "E128_topk3_BM16": {
+          "count": 492,
+          "total_ms": 50.1,
+          "mean_us": 101.84,
+          "p50_us": 52.61,
+          "p95_us": 703.17
+        },
+        "E384_topk6_BM16": {
+          "count": 5500,
+          "total_ms": 778.76,
+          "mean_us": 141.59,
+          "p50_us": 80.42,
+          "p95_us": 111.55
+        },
+        "E384_topk6_BM240": {
+          "count": 540,
+          "total_ms": 1199.71,
+          "mean_us": 2221.69,
+          "p50_us": 1524.29,
+          "p95_us": 2545.82
+        },
+        "E384_topk6_BM32": {
+          "count": 520,
+          "total_ms": 150.32,
+          "mean_us": 289.08,
+          "p50_us": 279.07,
+          "p95_us": 355.23
+        }
+      },
+      "dp3": {
+        "E128_topk3_BM16": {
+          "count": 492,
+          "total_ms": 40.1,
+          "mean_us": 81.51,
+          "p50_us": 50.4,
+          "p95_us": 78.4
+        },
+        "E384_topk6_BM16": {
+          "count": 5500,
+          "total_ms": 985.47,
+          "mean_us": 179.18,
+          "p50_us": 80.61,
+          "p95_us": 110.05
+        },
+        "E384_topk6_BM240": {
+          "count": 520,
+          "total_ms": 728.54,
+          "mean_us": 1401.03,
+          "p50_us": 1108.07,
+          "p95_us": 2170.31
+        },
+        "E384_topk6_BM32": {
+          "count": 520,
+          "total_ms": 131.19,
+          "mean_us": 252.29,
+          "p50_us": 244.38,
+          "p95_us": 326.53
+        },
+        "E384_topk6_BM64": {
+          "count": 20,
+          "total_ms": 111.23,
+          "mean_us": 5561.47,
+          "p50_us": 5427.75,
+          "p95_us": 9272.53
+        }
+      }
+    },
+    "C1_steady": {
+      "dp0": {
+        "E128_topk3_BM16": {
+          "count": 1047,
+          "total_ms": 72.43,
+          "mean_us": 69.18,
+          "p50_us": 57.73,
+          "p95_us": 116.32
+        },
+        "E384_topk6_BM16": {
+          "count": 13820,
+          "total_ms": 1721.63,
+          "mean_us": 124.58,
+          "p50_us": 121.15,
+          "p95_us": 155.46
+        },
+        "E384_topk6_BM192": {
+          "count": 60,
+          "total_ms": 57.4,
+          "mean_us": 956.69,
+          "p50_us": 912.26,
+          "p95_us": 1819.88
+        },
+        "E384_topk6_BM240": {
+          "count": 20,
+          "total_ms": 27.45,
+          "mean_us": 1372.46,
+          "p50_us": 1220.55,
+          "p95_us": 2171.78
+        },
+        "E384_topk6_BM32": {
+          "count": 60,
+          "total_ms": 20.8,
+          "mean_us": 346.74,
+          "p50_us": 328.16,
+          "p95_us": 547.2
+        }
+      },
+      "dp1": {
+        "E128_topk3_BM16": {
+          "count": 1047,
+          "total_ms": 70.38,
+          "mean_us": 67.22,
+          "p50_us": 59.74,
+          "p95_us": 114.08
+        },
+        "E384_topk6_BM16": {
+          "count": 13820,
+          "total_ms": 1735.3,
+          "mean_us": 125.56,
+          "p50_us": 122.59,
+          "p95_us": 154.66
+        },
+        "E384_topk6_BM192": {
+          "count": 60,
+          "total_ms": 54.65,
+          "mean_us": 910.88,
+          "p50_us": 850.72,
+          "p95_us": 1746.05
+        },
+        "E384_topk6_BM240": {
+          "count": 20,
+          "total_ms": 18.41,
+          "mean_us": 920.69,
+          "p50_us": 859.17,
+          "p95_us": 1218.24
+        },
+        "E384_topk6_BM32": {
+          "count": 60,
+          "total_ms": 19.29,
+          "mean_us": 321.57,
+          "p50_us": 308.45,
+          "p95_us": 539.97
+        }
+      },
+      "dp2": {
+        "E128_topk3_BM16": {
+          "count": 1047,
+          "total_ms": 75.15,
+          "mean_us": 71.77,
+          "p50_us": 59.84,
+          "p95_us": 124.19
+        },
+        "E384_topk6_BM16": {
+          "count": 13820,
+          "total_ms": 1737.1,
+          "mean_us": 125.69,
+          "p50_us": 122.62,
+          "p95_us": 155.71
+        },
+        "E384_topk6_BM192": {
+          "count": 60,
+          "total_ms": 43.69,
+          "mean_us": 728.13,
+          "p50_us": 728.32,
+          "p95_us": 1347.27
+        },
+        "E384_topk6_BM240": {
+          "count": 20,
+          "total_ms": 27.44,
+          "mean_us": 1371.94,
+          "p50_us": 1235.84,
+          "p95_us": 2087.62
+        },
+        "E384_topk6_BM32": {
+          "count": 60,
+          "total_ms": 18.98,
+          "mean_us": 316.33,
+          "p50_us": 312.64,
+          "p95_us": 452.86
+        }
+      },
+      "dp3": {
+        "E128_topk3_BM16": {
+          "count": 1047,
+          "total_ms": 61.34,
+          "mean_us": 58.59,
+          "p50_us": 56.9,
+          "p95_us": 74.05
+        },
+        "E384_topk6_BM16": {
+          "count": 13820,
+          "total_ms": 1699.78,
+          "mean_us": 122.99,
+          "p50_us": 120.32,
+          "p95_us": 150.85
+        },
+        "E384_topk6_BM192": {
+          "count": 60,
+          "total_ms": 44.41,
+          "mean_us": 740.09,
+          "p50_us": 734.88,
+          "p95_us": 1009.95
+        },
+        "E384_topk6_BM240": {
+          "count": 20,
+          "total_ms": 15.29,
+          "mean_us": 764.42,
+          "p50_us": 772.07,
+          "p95_us": 855.33
+        },
+        "E384_topk6_BM32": {
+          "count": 60,
+          "total_ms": 16.12,
+          "mean_us": 268.64,
+          "p50_us": 267.3,
+          "p95_us": 302.21
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,56 @@
+diff --git a/third_party/deep_gemm/include/deep_gemm/impls/sm100_fp8_fp4_mega_moe.cuh b/third_party/deep_gemm/include/deep_gemm/impls/sm100_fp8_fp4_mega_moe.cuh
+index 05d8502..f9d26cb 100644
+--- a/third_party/deep_gemm/include/deep_gemm/impls/sm100_fp8_fp4_mega_moe.cuh
++++ b/third_party/deep_gemm/include/deep_gemm/impls/sm100_fp8_fp4_mega_moe.cuh
+@@ -398,18 +398,21 @@ sm100_fp8_fp4_mega_moe_impl(void* y,
+             [=]() { ptx::sync_aligned(kNumDispatchThreads, kDispatchBarrierIdx); }
+         );
+ 
+-        // Write expert count
++        // Write expert count in parallel across kNumRanks SMs (1 SM per destination rank)
++        DG_STATIC_ASSERT(kNumRanks <= kNumSMs, "Insufficient SMs for parallel rank count push");
+         if (sm_idx == 0) {
+             // Push this launch's grid index to every peer for tagging combine readiness; +1 differs from a zeroed workspace
+             DG_STATIC_ASSERT(kNumRanks <= kNumDispatchThreads, "Insufficient threads for the grid index push");
+             if (thread_idx < kNumRanks)
+                 *sym_buffer.map(workspace.get_peer_grid_idx_ptr(sym_buffer.rank_idx), thread_idx) = ptx::get_grid_idx() + 1;
+-            __syncwarp();
+-
++        }
++        if (sm_idx < kNumRanks) {
++            const auto dst_rank_idx = sm_idx;
+             #pragma unroll
+-            for (uint32_t i = thread_idx; i < kNumExperts; i += kNumDispatchThreads) {
+-                const auto dst_rank_idx = i / kNumExpertsPerRank;
+-                const auto dst_local_expert_idx = i % kNumExpertsPerRank;
++            for (uint32_t dst_local_expert_idx = thread_idx;
++                 dst_local_expert_idx < kNumExpertsPerRank;
++                 dst_local_expert_idx += kNumDispatchThreads) {
++                const auto i = dst_rank_idx * kNumExpertsPerRank + dst_local_expert_idx;
+                 const auto expert_status = *workspace.get_expert_send_count_ptr(i);
+                 *sym_buffer.map(
+                     workspace.get_expert_recv_count_ptr(sym_buffer.rank_idx, dst_local_expert_idx),
+@@ -418,16 +421,17 @@ sm100_fp8_fp4_mega_moe_impl(void* y,
+                     sym_buffer.map(workspace.get_expert_recv_count_sum_ptr(dst_local_expert_idx), dst_rank_idx),
+                     expert_status);
+             }
++            ptx::sync_aligned(kNumDispatchThreads, kDispatchBarrierIdx);
++            if (thread_idx == 0)
++                __threadfence_system();
+         }
+         ptx::sync_aligned(kNumDispatchThreads, kDispatchBarrierIdx);
+ 
+-        // Barrier before pulling
+-        comm::nvlink_barrier<kNumRanks, kNumSMs, kNumDispatchThreads,
+-                             kDispatchGridSyncIndex, kBeforeDispatchPullBarrierTag>(
++        // Pre-signal grid sync + direct all-CTA NVLink barrier (eliminates post-NVLink grid sync)
++        comm::nvlink_barrier_all_ctas<kNumRanks, kNumSMs, kNumDispatchThreads,
++                                      kDispatchGridSyncIndex, kBeforeDispatchPullBarrierTag>(
+             workspace, sym_buffer, sm_idx, thread_idx,
+-            [=]() { ptx::sync_aligned(kNumDispatchThreads, kDispatchBarrierIdx); },
+-            /* After the grid sync above, there is no more writes by other SMs (except 0) */ false,
+-            /* After the NVLink barrier, there is a grid sync */ true
++            [=]() { ptx::sync_aligned(kNumDispatchThreads, kDispatchBarrierIdx); }
+         );
+ 
+         // Ensure the epilogue barrier cannot run with the pull barrier

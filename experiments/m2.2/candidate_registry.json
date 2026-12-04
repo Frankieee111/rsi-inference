@@ -1,0 +1,264 @@
+{
+  "schema_version": 2,
+  "campaign_id": "RSI-001",
+  "milestone": "M2.2",
+  "baseline_parent": "B1A",
+  "baseline_parent_source_tree_sha256": "365d44a1da68c3eb2acbc21b19d098e353f0de55d6f82e08229189529f8603a0",
+  "limits": {
+    "max_framework_candidates": 4,
+    "max_kernel_candidates": 4,
+    "max_attempts_per_candidate": 3,
+    "max_total_attempts": 24
+  },
+  "usage": {
+    "framework_candidates_used": 2,
+    "kernel_candidates_used": 3,
+    "total_candidates_used": 5,
+    "total_attempts_used": 8
+  },
+  "evidence_index": {
+    "critical_path": "reports/m2.2/DEP_CRITICAL_PATH.md",
+    "critical_path_budget": "profiles/m2.2/critical_path_budget.json",
+    "aligned_step_inventory": "profiles/m2.2/aligned_step_inventory.json",
+    "expert_workload_inventory": "profiles/m2.2/expert_workload_inventory.json",
+    "measurement_protocol": "reports/m2.2/MEASUREMENT_PROTOCOL.md",
+    "evaluator_v2": "reports/m2.2/EVALUATOR_V2_QUALIFICATION.md",
+    "attempt_ledger": "experiments/m2.2/attempt_ledger.jsonl"
+  },
+  "candidates": [
+    {
+      "candidate_id": "F22",
+      "category": "framework",
+      "parent_id": "B1A",
+      "parent_eligible": true,
+      "hypothesis": "Cross-DP prefill/decode coordination: close the local-only scheduler bypasses (zero-local-decode throttle bypass and single-eligible-request threshold bypass) using peer decode/prefill presence piggybacked on the existing per-step DP CPU all-reduce, and fit prefill chunks into the 4092 CUDA-graph bucket after reserving decode tokens.",
+      "source_files": [
+        "v1/core/sched/scheduler.py",
+        "v1/engine/core.py"
+      ],
+      "evidence": [
+        "reports/m2.2/DEP_CRITICAL_PATH.md#4-finding-2-cross-dp-prefilldecode-asymmetry-2663-ramp-skew--scheduler-bypass",
+        "profiles/m2.2/critical_path_budget.json",
+        "profiles/m2.2/aligned_step_inventory.json"
+      ],
+      "mechanism_family": "cross-DP prefill/decode coordination; predecessor of F23_a1",
+      "attempts": [
+        {
+          "attempt_no": 1,
+          "revision": "f22-a1",
+          "patch_path": "experiments/m2.2/patches/F22_a1.patch",
+          "patch_sha256": "96f4efc9e3ed3f5a1f205f1f44e51346ab9976bedc87eba63e1e36d62d46ed5e",
+          "decision": "PROVISIONAL_ACCEPT_PARETO_TRADEOFF",
+          "screen_900s_infx_tps": 3161.5832,
+          "diag_1800s_infx_tps": 3335.1536,
+          "delta_1800s_pct_vs_matched_control": 4.3359,
+          "correctness": "PASS (functional 8/8, numerical v2 8/8/8, max_lp_diff=0.0, local suite 17/17 session_header, concurrent stress 17/17 with 0 errors)",
+          "guardrail": "PARETO_TRADEOFF_ONLY: TTFT avg 421.53 ms (-78.9%) but mean ITL +15.25% vs matched 1800s control, above the 5% hard guardrail",
+          "final_status": "ROLLED_BACK_NOT_PROMOTED"
+        },
+        {
+          "attempt_no": 2,
+          "revision": "f22-a2",
+          "patch_path": "experiments/m2.2/patches/F22_a2.patch",
+          "patch_sha256": "7cc9a120edfad36b593def3e920abe525f4739e7f82a2a333d6bb1223a5b7d1a",
+          "decision": "PROVISIONAL_ACCEPT_PARETO_TRADEOFF",
+          "screen_900s_infx_tps": 3189.4758,
+          "diag_1800s_infx_tps": 3338.9238,
+          "delta_1800s_pct_vs_matched_control": 4.4538,
+          "correctness": "PASS (functional 8/8, numerical v2 8/8/8, max_lp_diff=0.0, local suite session_header 16/17 known B1A flake, concurrent stress 17/17 with 0 errors)",
+          "guardrail": "PARETO_TRADEOFF_ONLY: TTFT avg 247.0 ms (-87.7%) but mean ITL +16.15%, p99 ITL +58.0%",
+          "final_status": "ROLLED_BACK_NOT_PROMOTED",
+          "notes": "Highest 1800s throughput of the F22 family, but ineligible for promotion because latency guardrails were exceeded."
+        },
+        {
+          "attempt_no": 3,
+          "revision": "f22-a3",
+          "patch_path": "experiments/m2.2/patches/F22_a3.patch",
+          "patch_sha256": "beb15490252911b303e0e9c1afa345356d16c2ad88df783d2567de17551a14dd",
+          "decision": "REJECT",
+          "screen_900s_infx_tps": 3165.2874,
+          "delta_900s_pct_vs_matched_control": 3.7743,
+          "correctness": "NOT_RUN_BELOW_F22_A2_SCREEN",
+          "failure_mechanism": "900s screen beat B1A (+3.774%) and trimmed p99 ITL to 5.93 ms, but trailed F22_a2 (3189.48 tok/s, TTFT 246.3 ms); no reason to spend an L3/L4 run.",
+          "final_status": "REJECTED"
+        }
+      ],
+      "final_status": "NOT_PROMOTED_ALL_ATTEMPTS_ROLLED_BACK",
+      "formal_3600s": "NONE"
+    },
+    {
+      "candidate_id": "F23",
+      "category": "framework",
+      "parent_id": "B1A",
+      "parent_eligible": true,
+      "hypothesis": "Zero-extra-sync cross-DP prefill/decode coordination at cadence 48 (3 x dp_sync_interval=16) with 4092 CUDA-graph bucket fit, closing the zero-local-decode and single-request bypasses; global decode/prefill presence is piggybacked on the existing per-step CPU all-reduce (no additional collective).",
+      "source_files": [
+        "v1/core/sched/scheduler.py",
+        "v1/engine/core.py"
+      ],
+      "evidence": [
+        "reports/m2.2/DEP_CRITICAL_PATH.md#4-finding-2-cross-dp-prefilldecode-asymmetry-2663-ramp-skew--scheduler-bypass",
+        "profiles/m2.2/critical_path_budget.json",
+        "experiments/m2.2/formal_comparison.json#candidates.F23_a1",
+        "runs/m2.2/candidates/F23_a1/bench_900s/analysis.json",
+        "runs/m2.2/candidates/F23_a1/bench_1800s/analysis.json"
+      ],
+      "mechanism_family": "F22 evolution: 3x longer aligned cadence, bucket-fit threshold and both bypass closures",
+      "formal_deployment": {
+        "git_branch": "f23-a1-formal",
+        "git_commit": "67a1117bfde11414bd303de35dddf773226d1df3",
+        "base_commit": "fcaeb8d907263fd0e5110d1182d64082cc5573ff",
+        "worktree": "runs/m2.2/src/vllm_worktree",
+        "source_tree_sha256": "68e00f000f7535bf9857eca1a4c4b5193580c01668191e6185bc7fdabd3efd0b",
+        "binary_provenance_sha256": "02292fbb8c0f776c403b73c5c79cb4b3c205683e9ae44fe66f2c9673b7745f89",
+        "files_changed": [
+          "v1/core/sched/scheduler.py",
+          "v1/engine/core.py"
+        ],
+        "kernel_or_flashinfer_changes": false,
+        "f22_or_kernel_inheritance": false
+      },
+      "attempts": [
+        {
+          "attempt_no": 1,
+          "revision": "f23-a1",
+          "patch_path": "experiments/m2.2/patches/F23_a1.patch",
+          "patch_sha256": "47a2a536fa25c2b0437443bde69ea0204426155db1e943d568bf0e5c2e3ce38c",
+          "decision": "ACCEPT",
+          "screen_900s_infx_tps": 3111.4379,
+          "delta_900s_pct_vs_matched_control": 2.0088,
+          "diag_1800s_infx_tps": 3317.4395,
+          "delta_1800s_pct_vs_matched_control": 3.7817,
+          "correctness": "PASS on formal revision: functional 8/8, numerical v2 repeatability 8/8 and reference parity 8/8 with max logprob abs diff 0.0, local suite v2 session_header 17/17, concurrent stress 16/17 content with 0 request errors (known lang_04 batch-size flake), GSM8K 5-shot n=1319 strict 0.9727066 (delta -0.001516 vs frozen B1A 0.974223; net negative flips 2; empty 0; real DSpark AL 2.998)",
+          "guardrail_1800s": "PASS: TTFT -50.13%, ITL avg +3.37%, p99 ITL -6.12%, TPOT +3.05%",
+          "formal_3600s_runs": [
+            "runs/m2.2/phase14/F23_a1/bench_3600s_r1",
+            "runs/m2.2/phase14/F23_a1/bench_3600s_r2",
+            "runs/m2.2/phase14/F23_a1/bench_3600s_r3"
+          ],
+          "final_status": "VERIFIED_PROMOTED",
+          "formal_tps": 3482.2771,
+          "formal_aiperf_tps": 3463.227033333333,
+          "formal_gain_vs_matched_control_pct": 1.6047201139142597
+        }
+      ],
+      "final_status": "VERIFIED_PROMOTED",
+      "formal_3600s": "PENDING"
+    },
+    {
+      "candidate_id": "K21",
+      "category": "kernel",
+      "parent_id": "B1A",
+      "parent_eligible": true,
+      "hypothesis": "Parallelize the per-rank dispatch count push across kNumRanks and use a system memory fence plus NVLink barrier in sm100_fp8_fp4_mega_moe.cuh to reduce dispatch serialization.",
+      "source_files": [
+        "third_party/deep_gemm/include/deep_gemm/impls/sm100_fp8_fp4_mega_moe.cuh"
+      ],
+      "evidence": [
+        "reports/m2.2/DEP_CRITICAL_PATH.md#5-finding-3-steady-state-decode-kernel-critical-path-c1_steady",
+        "profiles/m2.2/expert_workload_inventory.json"
+      ],
+      "attempts": [
+        {
+          "attempt_no": 1,
+          "revision": "k21-a1",
+          "patch_path": "experiments/m2.2/patches/K21_a1.patch",
+          "patch_sha256": "f3a513075ece09bfd648813701bae578a7aed8588a62b170d40cbc6742e4e836",
+          "decision": "REJECT",
+          "correctness": "4-GPU distributed replay parity max_abs_diff=0.0 across M=6..48",
+          "microbench_delta_pct": {
+            "M6": -0.8,
+            "M12": -0.55,
+            "M18": -0.9,
+            "M24": -0.65,
+            "M30": -1.06,
+            "M48": -0.43
+          },
+          "failure_mechanism": "0.43-1.06% isolated timing gain is below the >=2.0% serving gate; decode Mega-MoE at M=6..48 is bounded by ~84-148 us of local FP4 expert weight reads at HBM3e bandwidth.",
+          "final_status": "REJECTED"
+        }
+      ],
+      "final_status": "REJECTED"
+    },
+    {
+      "candidate_id": "K22",
+      "category": "kernel",
+      "parent_id": "B1A",
+      "parent_eligible": true,
+      "hypothesis": "Fuse or optimize the MoE gate and Mega-MoE metadata preparation kernels (bf16_mega_gate, prepare_megamoe_inputs, global_topk_indices_and_lens) inside CUDA Graph.",
+      "source_files": [
+        "third_party/deep_gemm/include/deep_gemm/impls/sm100_bf16_mega_gate.cuh",
+        "vllm/model_executor/layers/quantization/deep_gemm_mega_moe.py"
+      ],
+      "evidence": [
+        "reports/m2.2/DEP_CRITICAL_PATH.md#5-finding-3-steady-state-decode-kernel-critical-path-c1_steady"
+      ],
+      "attempts": [
+        {
+          "attempt_no": 1,
+          "revision": "k22-a1",
+          "patch_path": "",
+          "decision": "REJECT",
+          "correctness": "MICROBENCH_ONLY_EXACT",
+          "in_graph_us": {
+            "bf16_mega_gate": "6.77-7.03",
+            "prepare_megamoe_inputs": "1.54-1.95",
+            "global_topk_1024": "2.05-2.26",
+            "global_topk_2048": "1.95-2.06"
+          },
+          "failure_mechanism": "In-graph ceiling <0.8% projected E2E (prepare_megamoe 1.54 us = 0.84% of C1 total; global_topk 1024->2048 saves 0.10 us = +0.03% E2E); rejected before 4-GPU serving burn.",
+          "final_status": "REJECTED"
+        }
+      ],
+      "final_status": "REJECTED"
+    },
+    {
+      "candidate_id": "K23",
+      "category": "kernel",
+      "parent_id": "B1A",
+      "parent_eligible": true,
+      "hypothesis": "Reduce sm100_mega_mhc latency for M<=64 via a cooperative scalar/SMEM fast path (a1) and TMA-store pipelining (a2).",
+      "source_files": [
+        "third_party/deep_gemm/include/deep_gemm/impls/sm100_mega_mhc.cuh"
+      ],
+      "evidence": [
+        "reports/m2.2/DEP_CRITICAL_PATH.md#5-finding-3-steady-state-decode-kernel-critical-path-c1_steady"
+      ],
+      "attempts": [
+        {
+          "attempt_no": 1,
+          "revision": "k23-a1",
+          "patch_path": "experiments/m2.2/patches/K23_a1.patch",
+          "patch_sha256": "8b856c89c2fbd16877b6863092429551449cf2e661b7a51866623f8f8ed0419b",
+          "decision": "REJECT",
+          "correctness": "MICROBENCH_ONLY_PARITY (bitwise 0.0 diff on new_residual and y_bf16; <=2.5e-6 on mix)",
+          "microbench_delta_pct": {
+            "M6": -0.43,
+            "M12": -19.76,
+            "M24": -49.73,
+            "M48": -99.95,
+            "M64": -133.24
+          },
+          "failure_mechanism": "Cooperative barrier (~10.26 us floor) plus scalar FP32 projection (+0.33 us/token) loses to the DeepGEMM tcgen05 TF32 UMMA kernel, which is flat at ~10.8-12.3 us for M=6..64.",
+          "final_status": "REJECTED"
+        },
+        {
+          "attempt_no": 2,
+          "revision": "k23-a2",
+          "patch_path": "experiments/m2.2/patches/K23_a2.patch",
+          "patch_sha256": "6b3a96fdc02b59512ca11e55c94e2565183b55db4b6c9549539dec4597ab4374",
+          "decision": "REJECT",
+          "correctness": "MICROBENCH_ONLY_EXACT (0.0 diff on y_bf16 and new_residual)",
+          "microbench_delta_pct": {
+            "M6": 0.0,
+            "M12": 0.0,
+            "M18_64": 0.0
+          },
+          "failure_mechanism": "Pipelining tma_store_wait<1>() across k_block_idx stages produced zero in-graph speedup (0.0%, M=6..64: 11.06-12.30 us vs 10.81-12.30 us baseline); TMA store wait is already hidden inside persistent task execution.",
+          "final_status": "REJECTED"
+        }
+      ],
+      "final_status": "REJECTED"
+    }
+  ]
+}

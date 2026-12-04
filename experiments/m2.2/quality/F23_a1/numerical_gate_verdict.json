@@ -1,0 +1,101 @@
+{
+  "schema_version": 2,
+  "status": "PASS",
+  "policy": {
+    "tolerance": 0.0,
+    "owner_approved_tolerance": false,
+    "allow_null_indices": [],
+    "require_reference": true
+  },
+  "repeatability_gate": {
+    "status": "PASS",
+    "text_matches": 8,
+    "token_matches": 8,
+    "total": 8,
+    "max_logprob_abs_diff": 0.0,
+    "errors": []
+  },
+  "reference_parity_gate": {
+    "status": "PASS",
+    "text_matches": 8,
+    "token_matches": 8,
+    "total": 8,
+    "max_logprob_abs_diff": 0.0,
+    "per_case": [
+      {
+        "id": "num_00",
+        "len_cur": 50,
+        "len_ref": 50,
+        "text_match": true,
+        "token_match": true,
+        "finish_reason_match": true,
+        "max_lp_diff": 0.0
+      },
+      {
+        "id": "num_01",
+        "len_cur": 63,
+        "len_ref": 63,
+        "text_match": true,
+        "token_match": true,
+        "finish_reason_match": true,
+        "max_lp_diff": 0.0
+      },
+      {
+        "id": "num_02",
+        "len_cur": 27,
+        "len_ref": 27,
+        "text_match": true,
+        "token_match": true,
+        "finish_reason_match": true,
+        "max_lp_diff": 0.0
+      },
+      {
+        "id": "num_03",
+        "len_cur": 64,
+        "len_ref": 64,
+        "text_match": true,
+        "token_match": true,
+        "finish_reason_match": true,
+        "max_lp_diff": 0.0
+      },
+      {
+        "id": "num_04",
+        "len_cur": 1,
+        "len_ref": 1,
+        "text_match": true,
+        "token_match": true,
+        "finish_reason_match": true,
+        "max_lp_diff": 0.0
+      },
+      {
+        "id": "num_05",
+        "len_cur": 9,
+        "len_ref": 9,
+        "text_match": true,
+        "token_match": true,
+        "finish_reason_match": true,
+        "max_lp_diff": 0.0
+      },
+      {
+        "id": "num_06",
+        "len_cur": 37,
+        "len_ref": 37,
+        "text_match": true,
+        "token_match": true,
+        "finish_reason_match": true,
+        "max_lp_diff": 0.0
+      },
+      {
+        "id": "num_07",
+        "len_cur": 64,
+        "len_ref": 64,
+        "text_match": true,
+        "token_match": true,
+        "finish_reason_match": true,
+        "max_lp_diff": 0.0
+      }
+    ],
+    "errors": []
+  },
+  "schema_errors": []
+}

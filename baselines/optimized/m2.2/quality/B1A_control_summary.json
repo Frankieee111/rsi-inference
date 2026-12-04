@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "baseline": "B1A",
+  "purpose": "Consolidated machine-readable summary of the clean-B1A M2.2 control correctness evidence. Raw artifacts remain under the gitignored runs/m2.2/control/ directories.",
+  "formal_revision_control": {
+    "functional": {"status": "PASS", "passed": 8, "total": 8, "path": "runs/m2.2/control/b1a_eval_v2_full/functional_results.json"},
+    "numerical_v2": {"status": "PASS", "max_logprob_abs_diff": 0.0, "path": "runs/m2.2/control/b1a_eval_v2_full/numerical_gate_verdict.json"},
+    "gsm8k": {
+      "status": "PASS",
+      "n_eff": 1319,
+      "strict_match": 0.974981046247157,
+      "flexible_extract": 0.9742228961334344,
+      "delta_vs_reference_strict": 0.000758,
+      "real_dspark_al": 3.0213,
+      "path": "runs/m2.2/control/b1a_eval_v2_full/gsm8k_gate_verdict.json"
+    },
+    "local_suite_legacy_concurrent": {
+      "status": "FAIL",
+      "passed": 16,
+      "total": 17,
+      "failing_case": "lang_03",
+      "note": "Known clean-B1A concurrent batching sensitivity; the scorer was not relaxed.",
+      "path": "runs/m2.2/control/b1a_eval_v2_full/local_suite_results.json"
+    }
+  },
+  "protocol_comparison_3_reps": {
+    "legacy_concurrent": {"status": "PASS", "passed": 17, "total": 17, "path": "runs/m2.2/control/b1a_eval_v2/suite_cmp_legacy_concurrent.json"},
+    "session_header_concurrent_unstable_ids": {"status": "FAIL", "passed": 16, "total": 17, "path": "runs/m2.2/control/b1a_eval_v2/suite_cmp_session_header_concurrent.json"},
+    "session_header_concurrent_stable_ids": {"status": "PASS", "passed": 17, "total": 17, "path": "runs/m2.2/control/b1a_eval_v2/suite_cmp_stable_session_concurrent.json"},
+    "serial_deterministic": {"status": "FAIL", "passed": 16, "total": 17, "failing_case": "lang_04", "note": "Deterministic NO at batch=1; not a candidate regression.", "path": "runs/m2.2/control/b1a_eval_v2/suite_cmp_serial_deterministic.json"}
+  },
+  "conclusion": "Unmodified B1A passes the hard gates (functional, numerical, GSM8K, real AL) and is itself batch-state sensitive on lang_03/lang_04 under concurrent modes. The deterministic local suite is PARTIAL on the baseline, so candidate promotion relies on the pre-declared hard gates plus the session-header answer-parity suite, with stress evaluated for request reliability. See experiments/m2.2/quality/F23_a1/gate_interpretation.json."
+}

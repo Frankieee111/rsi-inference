@@ -25,6 +25,8 @@ These tracked files contain or are derived from third-party source and are distr
 |---|---|---|---|---|
 | `experiments/m2.1/patches/{F01_a1,F01_a2,F01_a3,F02_a1,F02_a2,F02_a3,F04_a1,K04_a1}.patch` | vLLM (https://github.com/vllm-project/vllm) | `v0.33.0rc1.dev573+g40941f2c4` (`40941f2c4ba96fba0a7e282a5355e89cd74d9ac5`) | Apache-2.0 | Diffs against vLLM source; upstream code remains under the vLLM license |
 | `experiments/m2.1/patches/{F03_a1,K01_a1}.patch` | FlashInfer (https://github.com/flashinfer-ai/flashinfer) | `0.7.2.post1` (pinned in `baselines/local/environment-manifest.yaml`) | Apache-2.0 | Diffs against FlashInfer source; upstream code remains under the FlashInfer license |
+| `experiments/m2.2/patches/{F22_a1,F22_a2,F22_a3,F23_a1}.patch` and `baselines/optimized/m2.2/patches/F23_a1.patch` | vLLM (https://github.com/vllm-project/vllm) | `v0.33.0rc1.dev573+g40941f2c4` (`40941f2c4ba96fba0a7e282a5355e89cd74d9ac5`) | Apache-2.0 | Project-authored framework diffs against vLLM source; upstream code remains under the vLLM license |
+| `experiments/m2.2/patches/{K21_a1,K23_a1,K23_a2}.patch` | DeepGEMM (https://github.com/deepseek-ai/DeepGEMM), as bundled in the frozen vLLM image | Bundled at image digest `sha256:13e92fcd…`; no standalone DeepGEMM checkout is vendored | MIT | Project-authored experimental kernel diffs against DeepGEMM sources inside the frozen vLLM tree |
 | `baselines/rsipod/compat/0001-dp-engine-core-loop-hook.patch` | RSIPod (https://github.com/hao-ai-lab/rsipod) | `bd7ac16d481190080b712659d080427b2d3476f0` | Apache-2.0 | One project-authored compatibility patch against RSIPod |
 | `baselines/local/quality/tasks/gsm8k.yaml`, `baselines/local/quality/tasks/lm_eval_sitecustomize.py` | SemiAnalysisAI/InferenceX (https://github.com/SemiAnalysisAI/InferenceX) | `8cda79a16d9e00778f2cf808d5225c3051a652ff` | Apache-2.0 | Evaluation task configuration and a compatibility hook staged from InferenceX; the underlying `lm-evaluation-harness` base is MIT (`EleutherAI/lm-evaluation-harness@b315ef3b05176acc9732bb7fdec116abe1ecc476`) |
 
@@ -64,6 +66,6 @@ NVIDIA, CUDA, Nsight, Blackwell, B200 are trademarks of NVIDIA Corporation. Deep
 
 ## 6. Compliance notes
 
-- Third-party source code is limited to: vendored skills under `skills/`; project-authored patches against vLLM, FlashInfer, and RSIPod under `experiments/m2.1/patches/` and `baselines/rsipod/compat/`; and staged evaluation task files under `baselines/local/quality/tasks/`. All are Apache-2.0 (or MIT for `ncu-report-skill`), attributed above, with license texts included.
+- Third-party source code is limited to: vendored skills under `skills/`; project-authored patches against vLLM, DeepGEMM, FlashInfer, and RSIPod under `experiments/m2.1/patches/`, `experiments/m2.2/patches/`, `baselines/optimized/m2.2/patches/`, and `baselines/rsipod/compat/`; and staged evaluation task files under `baselines/local/quality/tasks/`. All are Apache-2.0 (vLLM/FlashInfer/RSIPod) or MIT (DeepGEMM and `ncu-report-skill`), attributed above, with license texts included.
 - No model weights, safetensors, container images, or large datasets are tracked.
 - Upstream files were fetched read-only at pinned commits. If a license is found to be incompatible, the corresponding skill must be removed; the provenance table makes this auditable.

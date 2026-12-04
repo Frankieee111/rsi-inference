@@ -1,0 +1,30 @@
+test_duplicate_doc_id_fails_closed (tests.test_m2_2_gates.TestGSM8KGate.test_duplicate_doc_id_fails_closed) ... ok
+test_low_strict_or_wrong_neff_fails (tests.test_m2_2_gates.TestGSM8KGate.test_low_strict_or_wrong_neff_fails) ... ok
+test_m21_b1a_gsm8k_passes_against_m11 (tests.test_m2_2_gates.TestGSM8KGate.test_m21_b1a_gsm8k_passes_against_m11) ... ok
+test_missing_real_al_metrics_fails_closed_when_required (tests.test_m2_2_gates.TestGSM8KGate.test_missing_real_al_metrics_fails_closed_when_required) ... ok
+test_truncated_paired_intersection_fails (tests.test_m2_2_gates.TestGSM8KGate.test_truncated_paired_intersection_fails) ... ok
+test_attempt_category_and_reserve_limits_enforced (tests.test_m2_2_gates.TestLineageAndBudgetLedger.test_attempt_category_and_reserve_limits_enforced) ... ok
+test_incomplete_promotion_refused (tests.test_m2_2_gates.TestLineageAndBudgetLedger.test_incomplete_promotion_refused) ... ok
+test_provisional_and_failed_parent_refused (tests.test_m2_2_gates.TestLineageAndBudgetLedger.test_provisional_and_failed_parent_refused) ... ok
+test_stale_binary_or_source_parent_refused (tests.test_m2_2_gates.TestLineageAndBudgetLedger.test_stale_binary_or_source_parent_refused) ... ok
+test_host_or_fs_write_blocked_in_sandbox (tests.test_m2_2_gates.TestLocalSuiteSandbox.test_host_or_fs_write_blocked_in_sandbox) ... ok
+test_infinite_loop_cpu_limit_blocked_in_sandbox (tests.test_m2_2_gates.TestLocalSuiteSandbox.test_infinite_loop_cpu_limit_blocked_in_sandbox) ... ok
+test_network_blocked_in_sandbox (tests.test_m2_2_gates.TestLocalSuiteSandbox.test_network_blocked_in_sandbox) ... ok
+test_valid_code_passes_sandbox (tests.test_m2_2_gates.TestLocalSuiteSandbox.test_valid_code_passes_sandbox) ... ok
+test_above_tolerance_diff_fails_and_unapproved_tolerance_fails (tests.test_m2_2_gates.TestNumericalGateV2.test_above_tolerance_diff_fails_and_unapproved_tolerance_fails) ... ok
+test_array_level_null_token_logprobs_fails_closed (tests.test_m2_2_gates.TestNumericalGateV2.test_array_level_null_token_logprobs_fails_closed) ... ok
+test_clean_reference_passes (tests.test_m2_2_gates.TestNumericalGateV2.test_clean_reference_passes) ... ok
+test_duplicate_case_id_fails (tests.test_m2_2_gates.TestNumericalGateV2.test_duplicate_case_id_fails) ... ok
+test_empty_arrays_fail_not_zero_diff (tests.test_m2_2_gates.TestNumericalGateV2.test_empty_arrays_fail_not_zero_diff) ... ok
+test_historical_k01_a1_fails_strict_gate (tests.test_m2_2_gates.TestNumericalGateV2.test_historical_k01_a1_fails_strict_gate) ... ok
+test_inf_in_run1_fails (tests.test_m2_2_gates.TestNumericalGateV2.test_inf_in_run1_fails) ... ok
+test_missing_case_id_fails (tests.test_m2_2_gates.TestNumericalGateV2.test_missing_case_id_fails) ... ok
+test_nan_in_run2_fails (tests.test_m2_2_gates.TestNumericalGateV2.test_nan_in_run2_fails) ... ok
+test_repeatable_but_wrong_vs_ref_fails (tests.test_m2_2_gates.TestNumericalGateV2.test_repeatable_but_wrong_vs_ref_fails) ... ok
+test_shortened_token_and_logprob_array_fails (tests.test_m2_2_gates.TestNumericalGateV2.test_shortened_token_and_logprob_array_fails) ... ok
+test_unexpected_null_logprob_fails (tests.test_m2_2_gates.TestNumericalGateV2.test_unexpected_null_logprob_fails) ... ok
+
+----------------------------------------------------------------------
+Ran 25 tests in 6.242s
+
+OK

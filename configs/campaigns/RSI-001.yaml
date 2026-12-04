@@ -2,8 +2,8 @@ schema_version: 1
 campaign:
   id: RSI-001
   title: "DeepSeek V4.1 Flash on 4x NVIDIA B200 — InferenceX baseline reproduction and budget-bounded optimization"
-  status: M2_1_COMPLETED_NO_VERIFIED_IMPROVEMENT
-  milestone: M2.1
+  status: M2_2_COMPLETED_VERIFIED_IMPROVEMENT
+  milestone: M2.2
   previous_milestone: M2.0B_RSIPOD_QUALIFICATION_COMPLETE
   suspended_milestone: M2.0_RSINFER_SUSPENDED_BY_OWNER
   created: "2026-12-01"
@@ -41,6 +41,88 @@ campaign:
         peeled_commit: "5502887a3e238d93924062e8b2713dfe531f2381"
         origin_main_verified: "97555d01d76ee74a45777eeb918f37b203dec58e"
         verified_utc: "2026-12-03T06:12:26Z"
+
+m2_2:
+  title: "DEP Critical-Path Driven Autonomous RSI"
+  infrastructure_selection: RETAIN_NATIVE_VLLM
+  status: COMPLETED
+  baseline_id: B1A-dsv41flash-1017-vllm-b200-4gpu-dp4-ep4-router-c66
+  authoritative_starting_baseline: B1A
+  authorization:
+    policy: STANDING_FRESH_48H_GPU_WINDOW
+    approved_physical_indices: [0, 1, 2, 3]
+    protected_physical_indices: [4, 5, 6, 7]
+    local_resource_config: configs/local/m2_2_resources.local.yaml
+    start_utc: "2026-12-03T06:32:58Z"
+    hard_deadline_utc: "2026-12-05T06:32:58Z"
+    mandatory_cutoff_utc: "2026-12-05T06:02:58Z"
+    cleanup_reserve_minutes: 30
+  budgets:
+    approval_status: APPROVED_BY_OWNER
+    approved_by: "Owner directive M2.2_DEP_Critical_Path_RSI.md"
+    preferred_gpu_hours: 120.0
+    hard_gpu_hours: 160.0
+    reserved_final_validation_gpu_hours: 32.0
+    four_card_hours_preferred: 30.0
+    four_card_hours_hard: 40.0
+    profiling_target_gpu_hours: 12.0
+    profiling_max_4rank_sessions: 6
+    profiling_max_1gpu_sessions: 4
+    framework_candidates_max: 4
+    kernel_candidates_max: 4
+    total_candidates_max: 8
+    attempts_per_candidate_max: 3
+    total_attempts_max: 24
+    diagnostic_repeats_per_variant_max: 2
+    intermediate_confirm_max: 1
+    formal_attempts_per_condition_max: 5
+    formal_valid_reps_target: 3
+    infra_retry_per_failure_class_max: 2
+    host_dram_gib_max: 256
+    root_fs_free_floor_gib: 100
+    root_fs_planning_warn_gib: 150
+    weight_downloads: 0
+  ledgers:
+    campaign: experiments/m2.2/campaign.json
+    budget_ledger: experiments/m2.2/budget_ledger.json
+    candidate_registry: experiments/m2.2/candidate_registry.json
+    attempt_ledger: experiments/m2.2/attempt_ledger.jsonl
+    best_so_far: experiments/m2.2/best_so_far.json
+    resource_ledger: experiments/m2.2/resource_ledger.json
+    formal_comparison: experiments/m2.2/formal_comparison.json
+    knowledge_base: knowledge/optimization_history/m2.2.jsonl
+  reports_dir: reports/m2.2/
+  handoff: docs/m2.2/HANDOFF_M2_3.md
+  optimization_result: VERIFIED_IMPROVEMENT
+  target_10_percent: NOT_ACHIEVED
+  correctness_qualification: QUALIFIED
+  performance_qualification: QUALIFIED
+  final_baseline: B1A-RSI1
+  parent_baseline: B1A
+  finished_utc: "2026-12-04T02:28:28Z"
+  actual_gpu_hours: 74.7216
+  actual_four_card_hours: 74.6656
+  candidates_used: 5
+  attempts_used: 8
+  verified_gain_vs_matched_control_pct: 1.604720
+  verified_gain_vs_frozen_b1a_pct: 1.536958
+  formal_3600s:
+    control_infx_tps: [3424.3590, 3435.8503, 3421.6273]
+    candidate_infx_tps: [3478.8084, 3481.0270, 3486.9959]
+    control_mean_infx_tps: 3427.2789
+    candidate_mean_infx_tps: 3482.2771
+    candidate_mean_aiperf_tps: 3463.2270
+    matched_gain_pct: 1.604720
+    cumulative_gain_pct: 1.536958
+    welch_ci95_low_pct: 1.152663
+    latency_guardrails_pass: true
+    three_of_three_strict: true
+  promotion_decision: experiments/m2.2/promotion_decision.json
+  baseline_freeze: baselines/optimized/m2.2/BASELINE_FREEZE.json
+  gate_matrix: reports/M2.2_DEP_CRITICAL_PATH_RSI_REPORT.md#11-gate-matrix
+  execution_events: experiments/m2.2/execution_events.json
+  git_delivery:
+    status: PENDING_VERIFICATION
 
 m2_1:
   title: "Native vLLM RSI Optimization Campaign"
@@ -219,7 +301,7 @@ candidates:
     knowledge notes. M0 knowledge records are hints only.
 
 attempt_policy:
-  status: PROPOSED              # awaits campaign-owner approval
+  status: SUPERSEDED_BY_M2_2_BUDGETS   # Historical M0 proposal; active M2.2 limits are in m2_2.budgets (APPROVED_BY_OWNER)
   max_attempts_per_candidate: 3
   max_total_attempts: 24
   charged_events:
@@ -242,7 +324,7 @@ attempt_policy:
     - unbounded_benchmark_repetition
 
 budgets:
-  approval_status: NOT_APPLICABLE_DURING_M2_0B   # M2.0B uses m2_0b.budgets (APPROVED_BY_OWNER)
+  approval_status: SUPERSEDED_BY_M2_2_BUDGETS   # Historical M0 proposal; active M2.2 uses m2_2.budgets (APPROVED_BY_OWNER)
   m0_gpu_hours: 0
   gpu_hours_total: 240
   gpu_hours:

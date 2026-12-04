@@ -1,0 +1,43 @@
+schema_version: 1
+baseline_id: B1A-RSI1-dsv41flash-1017-vllm-b200-4gpu-dp4-ep4-router-c66-f23a1
+label: B1A-RSI1
+parent_baseline: B1A
+parent_record: baselines/aligned/BASELINE_FREEZE.json
+campaign: RSI-001
+milestone: M2.2
+created_utc: '2026-12-04T02:31:15Z'
+classification: VERIFIED_IMPROVEMENT
+mechanism:
+  name: F23_a1 global cross-DP prefill/decode coordination
+  files:
+  - v1/core/sched/scheduler.py
+  - v1/engine/core.py
+  summary: Peer-aware prefill deferral and threshold enforcement on the existing per-step
+    CPU all-reduce; local prefill cadence capped at 48 = 3 x dp_sync_interval(16);
+    prefill chunk fitted to the 4092 CUDA-graph bucket after reserving decode tokens.
+  patch: patches/F23_a1.patch
+  patch_sha256: 47a2a536fa25c2b0437443bde69ea0204426155db1e943d568bf0e5c2e3ce38c
+source_lock: source-lock.json
+environment_lock: environment-lock.json
+performance_summary: summary.json
+quality_evidence: quality/
+launch_script: launch.sh
+benchmark_script: benchmark.sh
+build_script: build.sh
+rollback_script: rollback.sh
+formal_inferencex_mean_tps: 3482.2771
+formal_aiperf_mean_tps: 3463.227033333333
+matched_control_inferencex_mean_tps: 3427.278866666667
+matched_gain_pct: 1.6047201139142597
+cumulative_gain_vs_frozen_b1a_pct: 1.5369582758588463
+target_10pct_status: NOT_ACHIEVED
+correctness_status: QUALIFIED
+performance_status: QUALIFIED
+publication_tag: m2.2-dep-critical-path-rsi-v0.1.0
+limitations:
+- Mean ITL/TPOT increase inside the pre-declared guardrails; p99 ITL improves.
+- NCU hardware counters unavailable on the host (ERR_NVGPUCTRPERM).
+- binary_provenance_sha256 attests source/image identity, not compiled-kernel identity.
+- Concurrent-stress answer content is 16/17 with 0 request errors (known clean-B1A
+  batch sensitivity); deterministic local suite is PARTIAL.
+

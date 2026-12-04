@@ -1,0 +1,417 @@
+{
+  "schema_version": 2,
+  "mode": "session_header_concurrent",
+  "reps": 1,
+  "status": "PASS",
+  "total_passed": 17,
+  "total_cases": 17,
+  "request_errors": 0,
+  "runs": [
+    {
+      "rep": 0,
+      "mode": "session_header_concurrent",
+      "total_passed": 17,
+      "total_cases": 17,
+      "request_errors": 0,
+      "pass_rate": 1.0,
+      "by_category": {
+        "math_reasoning": {
+          "passed": 5,
+          "total": 5
+        },
+        "coding": {
+          "passed": 4,
+          "total": 4
+        },
+        "language_understanding": {
+          "passed": 4,
+          "total": 4
+        },
+        "multi_turn": {
+          "passed": 2,
+          "total": 2
+        },
+        "long_context": {
+          "passed": 2,
+          "total": 2
+        }
+      },
+      "results": [
+        {
+          "id": "math_01",
+          "category": "math_reasoning",
+          "session_id": "m22-suite-math_01",
+          "passed": true,
+          "error": null,
+          "detail": "extracted='112'",
+          "latency_ms": 539.13,
+          "usage": {
+            "prompt_tokens": 51,
+            "total_tokens": 159,
+            "completion_tokens": 108,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": {
+              "reasoning_tokens": 67
+            }
+          },
+          "content_preview": "The prime numbers strictly between 10 and 30 are 11, 13, 17, 19, 23, and 29. Their sum is 112.\n\n#### 112",
+          "resp_headers": {
+            "x-request-id": "m22-suite-math_01-r0"
+          }
+        },
+        {
+          "id": "math_02",
+          "category": "math_reasoning",
+          "session_id": "m22-suite-math_02",
+          "passed": true,
+          "error": null,
+          "detail": "extracted='75'",
+          "latency_ms": 819.1,
+          "usage": {
+            "prompt_tokens": 73,
+            "total_tokens": 163,
+            "completion_tokens": 90,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": {
+              "reasoning_tokens": 41
+            }
+          },
+          "content_preview": "Total distance = 180 + 120 = 300 km  \nTotal time = 2.5 + 1.5 = 4 hours  \nAverage speed = 300 \u00f7 4 = 75 km/h\n\n#### 75",
+          "resp_headers": {
+            "x-request-id": "m22-suite-math_02-r0"
+          }
+        },
+        {
+          "id": "math_03",
+          "category": "math_reasoning",
+          "session_id": "m22-suite-math_03",
+          "passed": true,
+          "error": null,
+          "detail": "extracted='47'",
+          "latency_ms": 838.98,
+          "usage": {
+            "prompt_tokens": 53,
+            "total_tokens": 130,
+            "completion_tokens": 77,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": {
+              "reasoning_tokens": 70
+            }
+          },
+          "content_preview": "47\n\n#### 47",
+          "resp_headers": {
+            "x-request-id": "m22-suite-math_03-r0"
+          }
+        },
+        {
+          "id": "math_04",
+          "category": "math_reasoning",
+          "session_id": "m22-suite-math_04",
+          "passed": true,
+          "error": null,
+          "detail": "extracted='18'",
+          "latency_ms": 922.75,
+          "usage": {
+            "prompt_tokens": 65,
+            "total_tokens": 216,
+            "completion_tokens": 151,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": {
+              "reasoning_tokens": 61
+            }
+          },
+          "content_preview": "f(4) = 2(4\u00b2) - 3(4) + 5 = 32 - 12 + 5 = 25  \nf(2) = 2(2\u00b2) - 3(2) + 5 = 8 - 6 + 5 = 7  \nf(4) - f(2) = 25 - 7 = 18\n\n#### 18",
+          "resp_headers": {
+            "x-request-id": "m22-suite-math_04-r0"
+          }
+        },
+        {
+          "id": "math_05",
+          "category": "math_reasoning",
+          "session_id": "m22-suite-math_05",
+          "passed": true,
+          "error": null,
+          "detail": "extracted='15'",
+          "latency_ms": 779.3,
+          "usage": {
+            "prompt_tokens": 56,
+            "total_tokens": 127,
+            "completion_tokens": 71,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": {
+              "reasoning_tokens": 46
+            }
+          },
+          "content_preview": "The hypotenuse is \\(\\sqrt{9^2+12^2}=\\sqrt{225}=15\\).\n\n#### 15",
+          "resp_headers": {
+            "x-request-id": "m22-suite-math_05-r0"
+          }
+        },
+        {
+          "id": "code_01",
+          "category": "coding",
+          "session_id": "m22-suite-code_01",
+          "passed": true,
+          "error": null,
+          "detail": "tests_passed_sandboxed",
+          "latency_ms": 1288.17,
+          "usage": {
+            "prompt_tokens": 76,
+            "total_tokens": 318,
+            "completion_tokens": 242,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": {
+              "reasoning_tokens": 127
+            }
+          },
+          "content_preview": "```python\ndef merge_intervals(intervals: list[list[int]]) -> list[list[int]]:\n    if not intervals:\n        return []\n\n    intervals = sorted(intervals, key=lambda x: x[0])\n    merged = [intervals[0][",
+          "resp_headers": {
+            "x-request-id": "m22-suite-code_01-r0"
+          }
+        },
+        {
+          "id": "code_02",
+          "category": "coding",
+          "session_id": "m22-suite-code_02",
+          "passed": true,
+          "error": null,
+          "detail": "tests_passed_sandboxed",
+          "latency_ms": 1186.28,
+          "usage": {
+            "prompt_tokens": 67,
+            "total_tokens": 305,
+            "completion_tokens": 238,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": {
+              "reasoning_tokens": 145
+            }
+          },
+          "content_preview": "```python\ndef longest_unique_substr(s: str) -> int:\n    last = {}\n    left = 0\n    best = 0\n\n    for right, ch in enumerate(s):\n        if ch in last and last[ch] >= left:\n            left = last[ch] ",
+          "resp_headers": {
+            "x-request-id": "m22-suite-code_02-r0"
+          }
+        },
+        {
+          "id": "code_03",
+          "category": "coding",
+          "session_id": "m22-suite-code_03",
+          "passed": true,
+          "error": null,
+          "detail": "tests_passed_sandboxed",
+          "latency_ms": 1257.52,
+          "usage": {
+            "prompt_tokens": 71,
+            "total_tokens": 268,
+            "completion_tokens": 197,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": {
+              "reasoning_tokens": 158
+            }
+          },
+          "content_preview": "```python\nimport heapq\n\ndef kth_largest(nums: list[int], k: int) -> int:\n    return heapq.nlargest(k, nums)[-1]\n```",
+          "resp_headers": {
+            "x-request-id": "m22-suite-code_03-r0"
+          }
+        },
+        {
+          "id": "code_04",
+          "category": "coding",
+          "session_id": "m22-suite-code_04",
+          "passed": true,
+          "error": null,
+          "detail": "tests_passed_sandboxed",
+          "latency_ms": 6456.92,
+          "usage": {
+            "prompt_tokens": 62,
+            "total_tokens": 1685,
+            "completion_tokens": 1623,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": {
+              "reasoning_tokens": 1528
+            }
+          },
+          "content_preview": "```python\ndef is_valid_parens(s: str) -> bool:\n    stack = []\n    pairs = {')': '(', ']': '[', '}': '{'}\n    for ch in s:\n        if ch in '([{':\n            stack.append(ch)\n        elif ch in pairs:",
+          "resp_headers": {
+            "x-request-id": "m22-suite-code_04-r0"
+          }
+        },
+        {
+          "id": "lang_01",
+          "category": "language_understanding",
+          "session_id": "m22-suite-lang_01",
+          "passed": true,
+          "error": null,
+          "detail": "got='NO'",
+          "latency_ms": 629.62,
+          "usage": {
+            "prompt_tokens": 68,
+            "total_tokens": 130,
+            "completion_tokens": 62,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": {
+              "reasoning_tokens": 59
+            }
+          },
+          "content_preview": "NO",
+          "resp_headers": {
+            "x-request-id": "m22-suite-lang_01-r0"
+          }
+        },
+        {
+          "id": "lang_02",
+          "category": "language_understanding",
+          "session_id": "m22-suite-lang_02",
+          "passed": true,
+          "error": null,
+          "detail": "got='B'",
+          "latency_ms": 440.17,
+          "usage": {
+            "prompt_tokens": 73,
+            "total_tokens": 95,
+            "completion_tokens": 22,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": {
+              "reasoning_tokens": 19
+            }
+          },
+          "content_preview": "B",
+          "resp_headers": {
+            "x-request-id": "m22-suite-lang_02-r0"
+          }
+        },
+        {
+          "id": "lang_03",
+          "category": "language_understanding",
+          "session_id": "m22-suite-lang_03",
+          "passed": true,
+          "error": null,
+          "detail": "parsed={'entity': 'NVIDIA', 'year': 2024}",
+          "latency_ms": 697.61,
+          "usage": {
+            "prompt_tokens": 64,
+            "total_tokens": 177,
+            "completion_tokens": 113,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": {
+              "reasoning_tokens": 100
+            }
+          },
+          "content_preview": "{\"entity\":\"NVIDIA\",\"year\":2024}",
+          "resp_headers": {
+            "x-request-id": "m22-suite-lang_03-r0"
+          }
+        },
+        {
+          "id": "lang_04",
+          "category": "language_understanding",
+          "session_id": "m22-suite-lang_04",
+          "passed": true,
+          "error": null,
+          "detail": "got='YES'",
+          "latency_ms": 394.31,
+          "usage": {
+            "prompt_tokens": 67,
+            "total_tokens": 119,
+            "completion_tokens": 52,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": {
+              "reasoning_tokens": 49
+            }
+          },
+          "content_preview": "YES",
+          "resp_headers": {
+            "x-request-id": "m22-suite-lang_04-r0"
+          }
+        },
+        {
+          "id": "multi_01",
+          "category": "multi_turn",
+          "session_id": "m22-suite-multi_01",
+          "passed": true,
+          "error": null,
+          "detail": "extracted='69'",
+          "latency_ms": 547.98,
+          "usage": {
+            "prompt_tokens": 98,
+            "total_tokens": 156,
+            "completion_tokens": 58,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": {
+              "reasoning_tokens": 53
+            }
+          },
+          "content_preview": "#### 69",
+          "resp_headers": {
+            "x-request-id": "m22-suite-multi_01-r0"
+          }
+        },
+        {
+          "id": "multi_02",
+          "category": "multi_turn",
+          "session_id": "m22-suite-multi_02",
+          "passed": true,
+          "error": null,
+          "detail": "got='ORION-9:30007'",
+          "latency_ms": 448.93,
+          "usage": {
+            "prompt_tokens": 107,
+            "total_tokens": 153,
+            "completion_tokens": 46,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": {
+              "reasoning_tokens": 37
+            }
+          },
+          "content_preview": "ORION-9:30007",
+          "resp_headers": {
+            "x-request-id": "m22-suite-multi_02-r0"
+          }
+        },
+        {
+          "id": "long_01",
+          "category": "long_context",
+          "session_id": "m22-suite-long_01",
+          "passed": true,
+          "error": null,
+          "detail": "got='COBALT-7741'",
+          "latency_ms": 1623.71,
+          "usage": {
+            "prompt_tokens": 13259,
+            "total_tokens": 13301,
+            "completion_tokens": 42,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": {
+              "reasoning_tokens": 34
+            }
+          },
+          "content_preview": "COBALT-7741",
+          "resp_headers": {
+            "x-request-id": "m22-suite-long_01-r0"
+          }
+        },
+        {
+          "id": "long_02",
+          "category": "long_context",
+          "session_id": "m22-suite-long_02",
+          "passed": true,
+          "error": null,
+          "detail": "got='QUARTZ-4490'",
+          "latency_ms": 3576.15,
+          "usage": {
+            "prompt_tokens": 30859,
+            "total_tokens": 30901,
+            "completion_tokens": 42,
+            "prompt_tokens_details": null,
+            "completion_tokens_details": {
+              "reasoning_tokens": 34
+            }
+          },
+          "content_preview": "QUARTZ-4490",
+          "resp_headers": {
+            "x-request-id": "m22-suite-long_02-r0"
+          }
+        }
+      ]
+    }
+  ]
+}

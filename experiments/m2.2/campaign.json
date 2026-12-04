@@ -1,0 +1,96 @@
+{
+  "schema_version": 2,
+  "campaign_id": "RSI-001",
+  "milestone": "M2.2",
+  "title": "DEP Critical-Path Driven Autonomous RSI",
+  "infrastructure_selection": "RETAIN_NATIVE_VLLM",
+  "status": "COMPLETED",
+  "started_utc": "2026-12-03T06:32:58Z",
+  "authorization": {
+    "policy": "STANDING_FRESH_48H_GPU_WINDOW",
+    "approved_gpus": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "protected_gpus": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "start_utc": "2026-12-03T06:32:58Z",
+    "hard_deadline_utc": "2026-12-05T06:32:58Z",
+    "mandatory_cutoff_utc": "2026-12-05T06:02:58Z",
+    "cutoff_epoch": 1796450578,
+    "cleanup_reserve_minutes": 30,
+    "additional_confirmation_required": false
+  },
+  "base_provenance": {
+    "image_digest": "vllm/vllm-openai@sha256:13e92fcd97268013d13d07fb97d80803227cf0beae0161f8dce95a8200eaafb0",
+    "upstream_vllm_sha": "40941f2c4ba96fba0a7e282a5355e89cd74d9ac5",
+    "vllm_tree_sha256": "197b1ec202db29b371aa61b939d2156a6da39dffa2d6fa287987feb679d39c91",
+    "flashinfer_tree_sha256": "2c99d66fba8d1251536a07a505799d622ca0dc612b045a1b7383a90237eedc9a",
+    "source_tree_sha256": "365d44a1da68c3eb2acbc21b19d098e353f0de55d6f82e08229189529f8603a0",
+    "binary_provenance_sha256": "9f2a4001734a3710b4e95e05496aa5dd4e268ecf3ec483ebad93565705b8f64c"
+  },
+  "execution_events": "experiments/m2.2/execution_events.json",
+  "execution_continuity": {
+    "handoff_from": "Gemini (Google Antigravity harness)",
+    "handoff_to": "Claude Code",
+    "interruption_start_utc": "2026-12-03T16:55:23Z",
+    "recovery_start_utc": "2026-12-04T00:14:14Z",
+    "authorization_window_reset": false,
+    "candidate_or_attempt_counters_reset": false,
+    "watchdog_restarted_utc": "2026-12-04T00:16:11Z",
+    "invalid_runs": [],
+    "reused_results": [
+      "B1A R1",
+      "B1A R2",
+      "F23_a1 R1",
+      "F23_a1 R2",
+      "F23_a1 formal correctness/GSM8K"
+    ],
+    "idle_gpu_hours_charged": 29.4
+  },
+  "optimization_result": "VERIFIED_IMPROVEMENT",
+  "target_10_percent": "NOT_ACHIEVED",
+  "correctness_qualification": "QUALIFIED",
+  "performance_qualification": "QUALIFIED",
+  "final_baseline": "B1A-RSI1",
+  "parent_baseline": "B1A",
+  "finished_utc": "2026-12-04T02:28:28Z",
+  "actual_gpu_hours": 74.7216,
+  "actual_four_card_hours": 74.6656,
+  "candidates_used": 5,
+  "attempts_used": 8,
+  "verified_gain_vs_matched_control_pct": 1.6047201139142597,
+  "verified_gain_vs_frozen_b1a_pct": 1.5369582758588463,
+  "formal_3600s": {
+    "control_infx_tps": [
+      3424.359,
+      3435.8503,
+      3421.6273
+    ],
+    "candidate_infx_tps": [
+      3478.8084,
+      3481.027,
+      3486.9959
+    ],
+    "control_mean_infx_tps": 3427.278866666667,
+    "candidate_mean_infx_tps": 3482.2771,
+    "candidate_mean_aiperf_tps": 3463.227033333333,
+    "matched_gain_pct": 1.6047201139142597,
+    "cumulative_gain_pct": 1.5369582758588463,
+    "aiperf_matched_gain_pct": 1.4148904704110565,
+    "welch_ci95_low_pct": 1.1526630803964577,
+    "welch_ci95_high_pct": 2.0567771474320677,
+    "latency_guardrails_pass": true,
+    "three_of_three_strict": true
+  },
+  "promotion_decision": "experiments/m2.2/promotion_decision.json",
+  "baseline_freeze": "baselines/optimized/m2.2/BASELINE_FREEZE.json",
+  "gate_matrix": "reports/M2.2_DEP_CRITICAL_PATH_RSI_REPORT.md#11-gate-matrix",
+  "git_delivery": "PENDING_VERIFICATION"
+}

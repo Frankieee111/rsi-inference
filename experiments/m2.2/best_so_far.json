@@ -1,0 +1,194 @@
+{
+  "schema_version": 2,
+  "campaign": "RSI-001",
+  "milestone": "M2.2",
+  "baseline_denominator": {
+    "baseline_id": "B1A-dsv41flash-1017-vllm-b200-4gpu-dp4-ep4-router-c66",
+    "infx_output_tput_tps": 3429.5661,
+    "aiperf_output_tput_tps": 3411.4376,
+    "mean_ttft_ms": 1957.6568,
+    "mean_itl_ms": 3.6843,
+    "mean_tpot_ms": 3.6042
+  },
+  "verified_parents": {
+    "B1A": {
+      "id": "B1A",
+      "revision": "b1a-base",
+      "status": "VERIFIED_BASELINE",
+      "eligible_as_parent": true,
+      "source_tree_sha256": "365d44a1da68c3eb2acbc21b19d098e353f0de55d6f82e08229189529f8603a0",
+      "binary_provenance_sha256": "9f2a4001734a3710b4e95e05496aa5dd4e268ecf3ec483ebad93565705b8f64c",
+      "vllm_tree_sha256": "197b1ec202db29b371aa61b939d2156a6da39dffa2d6fa287987feb679d39c91",
+      "flashinfer_tree_sha256": "2c99d66fba8d1251536a07a505799d622ca0dc612b045a1b7383a90237eedc9a",
+      "correctness_gate": "PASS",
+      "formal_3x3600_gate": "PASS",
+      "infx_output_tput_tps": 3429.5661,
+      "aiperf_output_tput_tps": 3411.4376,
+      "cumulative_gain_pct": 0.0,
+      "patch_series": []
+    },
+    "F23_a1": {
+      "id": "F23_a1",
+      "revision": "f23-a1-formal",
+      "status": "VERIFIED_PROMOTED",
+      "eligible_as_parent": true,
+      "parent_id": "B1A",
+      "source_tree_sha256": "68e00f000f7535bf9857eca1a4c4b5193580c01668191e6185bc7fdabd3efd0b",
+      "binary_provenance_sha256": "02292fbb8c0f776c403b73c5c79cb4b3c205683e9ae44fe66f2c9673b7745f89",
+      "formal_deployment_commit": "67a1117bfde11414bd303de35dddf773226d1df3",
+      "correctness_gate": "PASS",
+      "formal_3x3600_gate": "PASS",
+      "infx_output_tput_tps": 3482.2771,
+      "aiperf_output_tput_tps": 3463.227033333333,
+      "cumulative_gain_pct": 1.5369582758588463,
+      "matched_control_gain_pct": 1.6047201139142597,
+      "patch_series": [
+        "experiments/m2.2/patches/F23_a1.patch"
+      ]
+    }
+  },
+  "current_verified_best": {
+    "id": "F23_a1",
+    "baseline_label": "B1A-RSI1",
+    "revision": "f23-a1-formal",
+    "status": "VERIFIED_PROMOTED",
+    "source_tree_sha256": "68e00f000f7535bf9857eca1a4c4b5193580c01668191e6185bc7fdabd3efd0b",
+    "binary_provenance_sha256": "02292fbb8c0f776c403b73c5c79cb4b3c205683e9ae44fe66f2c9673b7745f89",
+    "infx_output_tput_tps": 3482.2771,
+    "aiperf_output_tput_tps": 3463.227033333333,
+    "cumulative_gain_pct": 1.5369582758588463,
+    "matched_control_gain_pct": 1.6047201139142597,
+    "patch_series": [
+      "experiments/m2.2/patches/F23_a1.patch"
+    ]
+  },
+  "provisional_best": null,
+  "trajectory": [
+    {
+      "step": 0,
+      "id": "B1A",
+      "infx_output_tput_tps": 3429.5661,
+      "gpu_hours_cumulative": 0.0,
+      "status": "VERIFIED_BASELINE"
+    },
+    {
+      "step": 1,
+      "id": "F23_a1",
+      "infx_output_tput_tps": 3482.2771,
+      "matched_control_infx_tps": 3427.278866666667,
+      "gain_vs_matched_control_pct": 1.6047201139142597,
+      "cumulative_gain_pct": 1.5369582758588463,
+      "gpu_hours_cumulative": 74.7216,
+      "status": "VERIFIED_PROMOTED"
+    }
+  ],
+  "diagnostic_trajectory": [
+    {
+      "attempt_index": 1,
+      "candidate_id": "F22",
+      "attempt_no": 1,
+      "revision": "f22-a1",
+      "decision": "PROVISIONAL_ACCEPT",
+      "screen_900s_infx_tps": 3161.5832,
+      "diag_1800s_infx_tps": 3335.1536,
+      "delta_1800s_pct_vs_matched_control": 4.336,
+      "gpu_hours_cumulative": 13.3188
+    },
+    {
+      "attempt_index": 2,
+      "candidate_id": "F22",
+      "attempt_no": 2,
+      "revision": "f22-a2",
+      "decision": "PROVISIONAL_ACCEPT",
+      "screen_900s_infx_tps": 3189.4758,
+      "diag_1800s_infx_tps": 3338.9238,
+      "delta_1800s_pct_vs_matched_control": 4.454,
+      "gpu_hours_cumulative": 17.3188
+    },
+    {
+      "attempt_index": 3,
+      "candidate_id": "K21",
+      "attempt_no": 1,
+      "revision": "k21-a1",
+      "decision": "REJECT",
+      "screen_900s_infx_tps": null,
+      "diag_1800s_infx_tps": null,
+      "delta_1800s_pct_vs_matched_control": null,
+      "gpu_hours_cumulative": 17.4152
+    },
+    {
+      "attempt_index": 4,
+      "candidate_id": "K23",
+      "attempt_no": 1,
+      "revision": "k23-a1",
+      "decision": "REJECT",
+      "screen_900s_infx_tps": null,
+      "diag_1800s_infx_tps": null,
+      "delta_1800s_pct_vs_matched_control": null,
+      "gpu_hours_cumulative": 17.4279
+    },
+    {
+      "attempt_index": 5,
+      "candidate_id": "K23",
+      "attempt_no": 2,
+      "revision": "k23-a2",
+      "decision": "REJECT",
+      "screen_900s_infx_tps": null,
+      "diag_1800s_infx_tps": null,
+      "delta_1800s_pct_vs_matched_control": null,
+      "gpu_hours_cumulative": 17.4373
+    },
+    {
+      "attempt_index": 6,
+      "candidate_id": "K22",
+      "attempt_no": 1,
+      "revision": "k22-a1",
+      "decision": "REJECT",
+      "screen_900s_infx_tps": null,
+      "diag_1800s_infx_tps": null,
+      "delta_1800s_pct_vs_matched_control": null,
+      "gpu_hours_cumulative": 17.4482
+    },
+    {
+      "attempt_index": 7,
+      "candidate_id": "F22",
+      "attempt_no": 3,
+      "revision": "f22-a3",
+      "decision": "REJECT",
+      "screen_900s_infx_tps": 3165.2874,
+      "diag_1800s_infx_tps": null,
+      "delta_1800s_pct_vs_matched_control": 3.774,
+      "gpu_hours_cumulative": 18.9349
+    },
+    {
+      "attempt_index": 8,
+      "candidate_id": "F23",
+      "attempt_no": 1,
+      "revision": "f23-a1",
+      "decision": "ACCEPT_VERIFIED_PROMOTED",
+      "screen_900s_infx_tps": 3111.4379,
+      "diag_1800s_infx_tps": 3317.4395,
+      "delta_1800s_pct_vs_matched_control": 3.782,
+      "gpu_hours_cumulative": 22.7904
+    }
+  ],
+  "verified_trajectory": [
+    {
+      "step": 0,
+      "id": "B1A",
+      "infx_output_tput_tps": 3429.5661,
+      "gpu_hours_cumulative": 0.0,
+      "status": "VERIFIED_BASELINE"
+    },
+    {
+      "step": 1,
+      "id": "F23_a1",
+      "infx_output_tput_tps": 3482.2771,
+      "matched_control_infx_tps": 3427.278866666667,
+      "gain_vs_matched_control_pct": 1.6047201139142597,
+      "cumulative_gain_pct": 1.5369582758588463,
+      "gpu_hours_cumulative": 74.7216,
+      "status": "VERIFIED_PROMOTED"
+    }
+  ]
+}

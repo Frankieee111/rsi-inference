@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "baseline_id": "B1A-RSI1-dsv41flash-1017-vllm-b200-4gpu-dp4-ep4-router-c66-f23a1",
+  "image_digest": "vllm/vllm-openai@sha256:13e92fcd97268013d13d07fb97d80803227cf0beae0161f8dce95a8200eaafb0",
+  "upstream_vllm_sha": "40941f2c4ba96fba0a7e282a5355e89cd74d9ac5",
+  "formal_deployment": {
+    "branch": "f23-a1-formal",
+    "commit": "67a1117bfde11414bd303de35dddf773226d1df3",
+    "base_commit": "fcaeb8d907263fd0e5110d1182d64082cc5573ff"
+  },
+  "vllm_tree_sha256": "2dcba7a29c4c7cadb259bce6b0c562966f60d76a38e0db905a17a62b4b6dd9fc",
+  "flashinfer_tree_sha256": "2c99d66fba8d1251536a07a505799d622ca0dc612b045a1b7383a90237eedc9a",
+  "source_tree_sha256": "68e00f000f7535bf9857eca1a4c4b5193580c01668191e6185bc7fdabd3efd0b",
+  "binary_provenance_sha256": "02292fbb8c0f776c403b73c5c79cb4b3c205683e9ae44fe66f2c9673b7745f89",
+  "patch": {
+    "path": "patches/F23_a1.patch",
+    "sha256": "47a2a536fa25c2b0437443bde69ea0204426155db1e943d568bf0e5c2e3ce38c"
+  },
+  "files_changed": [
+    "v1/core/sched/scheduler.py",
+    "v1/engine/core.py"
+  ],
+  "kernel_or_flashinfer_changes": false
+}

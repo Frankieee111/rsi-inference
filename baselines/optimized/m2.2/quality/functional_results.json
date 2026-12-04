@@ -1,0 +1,68 @@
+{
+  "all_passed": true,
+  "passed_count": 8,
+  "total_count": 8,
+  "checks": [
+    {
+      "name": "basic_completion",
+      "pass": true,
+      "finish_reason": "stop",
+      "sample": " Paris."
+    },
+    {
+      "name": "chat_and_reasoning",
+      "pass": true,
+      "finish_reason": "stop",
+      "has_reasoning": true,
+      "content": "391",
+      "reasoning_len": 81,
+      "usage": {
+        "prompt_tokens": 45,
+        "total_tokens": 69,
+        "completion_tokens": 24,
+        "prompt_tokens_details": null,
+        "completion_tokens_details": {
+          "reasoning_tokens": 21
+        }
+      }
+    },
+    {
+      "name": "multi_turn_dialogue",
+      "pass": true,
+      "content": "ALBATROSS-42"
+    },
+    {
+      "name": "long_context_needle_32k",
+      "pass": true,
+      "prompt_tokens": 26457,
+      "content": "EMERALD-9184"
+    },
+    {
+      "name": "eos_stop_handling",
+      "pass": true,
+      "finish_reason": "stop",
+      "stop_reason": "5",
+      "text": ", 8, 9, 10, 11, 12, 13, 14, 1"
+    },
+    {
+      "name": "agentx_streaming_include_usage",
+      "pass": true,
+      "chunks": 35,
+      "saw_usage": true,
+      "saw_spec_field": false
+    },
+    {
+      "name": "request_cancellation_recovery",
+      "pass": true,
+      "aborted_after_chunks": 5,
+      "post_cancel_health": 200
+    },
+    {
+      "name": "concurrent_32_requests",
+      "pass": true,
+      "passed": 32,
+      "total": 32,
+      "elapsed_s": 1.77
+    }
+  ]
+}

@@ -1,0 +1,150 @@
+diff --git a/v1/core/sched/scheduler.py b/v1/core/sched/scheduler.py
+index b6deee4..3fa5a20 100644
+--- a/v1/core/sched/scheduler.py
++++ b/v1/core/sched/scheduler.py
+@@ -745,21 +745,26 @@ class Scheduler(SchedulerInterface):
+         self.kv_cache_manager.new_step_starts()
+ 
+         # DP prefill balancing: on a throttled (non-cadence-aligned) step, defer
+-        # all prefill compute unless saturated.
++        # all prefill compute unless saturated (also respecting peer DP decode ranks).
++        any_peer_decoding = getattr(self, "global_decode_ranks", 0) > 0
++        has_local_decode = any(not r.is_prefill_chunk for r in self.running)
+         defer_prefills = (
+             throttle_prefills and not self.prefill_capacity_bound
+-        ) and any(not r.is_prefill_chunk for r in self.running)
++        ) and (has_local_decode or any_peer_decoding)
+ 
+         # `long_prefill_token_threshold` exists to stop a long prefill from
+-        # starving other requests of the token budget. When it is the only
+-        # request there is nobody to starve, so let it use the whole budget.
++        # starving other requests (or peer DP decode ranks) of the token budget.
++        # Fit chunk into the 4092 CUDA-graph bucket after reserving decode tokens.
+         num_running, num_waiting = self.get_request_counts()
+         num_eligible_reqs = num_running + num_waiting
+-        long_prefill_token_threshold = (
+-            self.scheduler_config.long_prefill_token_threshold
+-            if num_eligible_reqs > 1
+-            else 0
+-        )
++        base_prefill_thresh = self.scheduler_config.long_prefill_token_threshold
++        if base_prefill_thresh > 0 and (num_eligible_reqs > 1 or any_peer_decoding):
++            est_decode_toks = sum(
++                1 + self.num_spec_tokens for r in self.running if not r.is_prefill_chunk
++            )
++            long_prefill_token_threshold = max(512, 4092 - est_decode_toks)
++        else:
++            long_prefill_token_threshold = 0
+         if long_prefill_token_threshold > 0 and self.adaptive_long_prefill_threshold:
+             # Floor the cap at a fair share of the input budget so it never
+             # cuts a request below max_num_batched_tokens / num requests.
+@@ -768,24 +773,18 @@ class Scheduler(SchedulerInterface):
+             )
+ 
+         # Local prefill cadence: hold prefill until the interval since the last
+-        # prefill-carrying step has elapsed, so decode runs in longer
+-        # uninterrupted stretches. Mirrors the DP gate above, including its
+-        # capacity escape: once a release step cannot drain the waiting queue,
+-        # throttling stops (#44558, test_throttle_capacity_bound_guard_admits).
+-        # Without that escape a backed-up engine holds both admissions and
+-        # in-flight chunks for interval-1 of every interval steps, capping
+-        # prefill at roughly one budget per interval and growing the waiting
+-        # queue without bound.
++        # prefill-carrying step has elapsed, capped at 48 steps (3 x dp_sync_interval).
++        eff_local_interval = min(self.local_prefill_interval, 48)
+         if (
+             not defer_prefills
+-            and self.local_prefill_interval > 1
++            and eff_local_interval > 1
+             and not self.prefill_capacity_bound
+             # This call becomes executed step num_executed_steps + 1 if it
+             # schedules anything, and last_prefill_step is stamped on the same
+             # convention below.
+             and (self.num_executed_steps + 1) - self.last_prefill_step
+-            < self.local_prefill_interval
+-            and any(not r.is_prefill_chunk for r in self.running)
++            < eff_local_interval
++            and (has_local_decode or any_peer_decoding)
+         ):
+             defer_prefills = True
+ 
+diff --git a/v1/engine/core.py b/v1/engine/core.py
+index 028f2b7..04e4804 100644
+--- a/v1/engine/core.py
++++ b/v1/engine/core.py
+@@ -2507,6 +2507,8 @@ class DPEngineCoreProc(EngineCoreProc):
+             engine_index=dp_rank,
+             tensor_queue=tensor_queue,
+         )
++        self.scheduler.global_decode_ranks = 0
++        self.scheduler.global_prefill_ranks = 0
+ 
+     def _init_data_parallel(self, vllm_config: VllmConfig):
+         # Configure GPUs and stateless process group for data parallel.
+@@ -2635,12 +2637,12 @@ class DPEngineCoreProc(EngineCoreProc):
+             self.output_queue.put_nowait((-1, EngineCoreOutputs(scheduler_stats=stats)))
+ 
+     def _should_throttle_prefills(self) -> bool:
+-        # Throttle new prefills to cadence-aligned steps for DP balancing.
+-        # step_counter is identical across DP ranks. On a fresh wave the
+-        # counter is 0, so prefills are admitted immediately after idle.
++        # Throttle new prefills to cadence-aligned steps for DP balancing, capped
++        # at 48 steps (3 x dp_sync_interval) so global state is always fresh on release.
++        eff_interval = min(self.prefill_schedule_interval, 48)
+         return (
+-            self.prefill_schedule_interval > 1
+-            and self.step_counter % self.prefill_schedule_interval != 0
++            eff_interval > 1
++            and self.step_counter % eff_interval != 0
+         )
+ 
+     @fault_tolerant_wrapper
+@@ -2717,6 +2719,8 @@ class DPEngineCoreProc(EngineCoreProc):
+                 # Increment wave count and reset step counter.
+                 self.current_wave += 1
+                 self.step_counter = 0
++                self.scheduler.global_decode_ranks = 0
++                self.scheduler.global_prefill_ranks = 0
+             elif (
+                 not was_running
+                 and self.has_coordinator
+@@ -2734,17 +2738,36 @@ class DPEngineCoreProc(EngineCoreProc):
+         raise SystemExit
+ 
+     def _has_global_unfinished_reqs(self, local_unfinished: bool) -> bool:
++        import torch
++        from vllm.distributed.utils import cpu_all_reduce_
++
+         # Sync step 1 too: an idle pause needs one dummy batch, not a full interval.
+         self.step_counter += 1
+         if self.step_counter != 1 and self.step_counter % self.dp_sync_interval != 0:
+             return True
+ 
+         parallel_config = self.vllm_config.parallel_config
+-        has_unfinished, pause_consensus = parallel_config.sync_dp_state(
++        has_decode = int(any(not r.is_prefill_chunk for r in self.scheduler.running))
++        has_prefill = int(
++            bool(self.scheduler.waiting)
++            or any(r.is_prefill_chunk for r in self.scheduler.running)
++        )
++        tensor = torch.tensor(
++            [int(local_unfinished), int(self.pending_pause), has_decode, has_prefill],
++            dtype=torch.int32,
++            device="cpu",
++        )
++        cpu_all_reduce_(
++            tensor,
+             self.dp_group,
+-            has_unfinished=local_unfinished,
+-            pending_pause=self.pending_pause,
++            timeout=parallel_config.cpu_distributed_timeout,
+         )
++        dp_size = self.dp_group.size()
++        pause_count = int(tensor[1].item())
++        has_unfinished = int(tensor[0].item()) > 0 or pause_count % dp_size != 0
++        pause_consensus = pause_count == dp_size
++        self.scheduler.global_decode_ranks = int(tensor[2].item())
++        self.scheduler.global_prefill_ranks = int(tensor[3].item())
+ 
+         if pause_consensus:
+             self.ignore_start_dp_wave = True
